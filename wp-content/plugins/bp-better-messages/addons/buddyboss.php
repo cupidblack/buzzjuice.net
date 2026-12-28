@@ -28,9 +28,6 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
             add_action('wp_ajax_buddyboss_theme_get_header_unread_messages', array($this, 'buddyboss_theme_get_header_unread_messages'), 9);
 
-            /**
-             * BuddyBoss moderation
-             */
             if( function_exists('bp_is_moderation_member_blocking_enable') ){
                 $bb_blocking_enabled = bp_is_moderation_member_blocking_enable();
                 if( $bb_blocking_enabled ){
@@ -58,9 +55,6 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                 add_filter( 'bp_disable_group_messages', '__return_false' );
             }
 
-            /**
-             * BuddyBoss Pushs
-             */
             if (function_exists('bb_onesingnal_send_notification') && $this->bb_pushs_active() ) {
                 add_filter( 'better_messages_send_onesignal_push', array( $this, 'send_pushs' ), 10, 7 );
                 add_filter( 'better_messages_bulk_pushs', array( $this, 'send_bulk_pushs' ), 10, 4 );
@@ -95,13 +89,13 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                 if( ! parents.length ) return;
 
                 parents.forEach(function( parent ){
-                    var element = parent.querySelector('.bp-better-messages-unread');
+                    var element = parent.querySelector('.bm-menu-unread');
                     if( ! element ){
                         var staticCount = parent.querySelector('span.count');
                         if( staticCount ) staticCount.remove();
 
                         element = document.createElement('span');
-                        element.className = 'count bp-better-messages-unread';
+                        element.className = 'count bm-menu-unread';
                         parent.appendChild(element);
                     }
                     element.textContent = unread;
@@ -112,7 +106,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             (function(){
                 function relocateBBPressPMLink(){
                     document.querySelectorAll('.bs-reply-list-item').forEach(function(reply){
-                        var pm = reply.querySelector('.bpbm-private-message-link-buddypress');
+                        var pm = reply.querySelector('.bm-private-message-link-buddypress');
                         if( ! pm || pm.dataset.bmRelocated ) return;
                         var target = reply.querySelector('.bbp-meta .bs-dropdown-wrap-inner');
                         if( ! target ) return;
@@ -120,7 +114,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                         var label = pm.textContent.trim();
                         var link = document.createElement('a');
                         link.href = pm.href;
-                        link.className = 'bbp-reply-to-link bpbm-private-message-link-buddyboss';
+                        link.className = 'bbp-reply-to-link bm-private-message-link-buddyboss';
                         link.setAttribute('data-balloon', label);
                         link.setAttribute('data-balloon-pos', 'up');
                         var icon = document.createElement('i');
@@ -147,10 +141,10 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
                 document.addEventListener('click', function(e){
                     if( ! e.target || typeof e.target.closest !== 'function' ) return;
-                    var thread = e.target.closest('#header-messages-dropdown-elem .thread');
+                    var thread = e.target.closest('#header-messages-dropdown-elem .bm-thread-row');
                     if( ! thread ) return;
+                    var dd = thread.closest('#header-messages-dropdown-elem');
                     setTimeout(function(){
-                        var dd = document.getElementById('header-messages-dropdown-elem');
                         if( dd && dd.classList.contains('selected') ){
                             dd.classList.remove('selected');
                         }
@@ -161,7 +155,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
             wp_add_inline_script( 'better-messages', Better_Messages()->functions->minify_js($script), 'before' );
 
-            $css = '.bs-reply-list-item .bbp-after-author-hook .bpbm-private-message-link-buddypress{display:none}.bs-reply-list-item .bs-dropdown-wrap-inner .bpbm-private-message-link-buddyboss .bb-icon-l.bb-icon-envelope{margin-left:-4px;margin-right:5px;border-radius:0 !important}';
+            $css = '.bs-reply-list-item .bbp-after-author-hook .bm-private-message-link-buddypress{display:none}.bs-reply-list-item .bs-dropdown-wrap-inner .bm-private-message-link-buddyboss .bb-icon-l.bb-icon-envelope{margin-left:-4px;margin-right:5px;border-radius:0 !important}';
             wp_add_inline_style( 'better-messages', Better_Messages()->functions->minify_css($css) );
         }
 
@@ -296,7 +290,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                                     const userId = profileCard.getAttribute('data-bp-item-id');
 
                                     if( userId ) {
-                                        target.classList.add('bpbm-pm-button', 'bm-no-style', 'bm-no-loader', 'open-mini-chat', 'bm-user-' + userId);
+                                        target.classList.add('bm-pm-button', 'bm-no-style', 'bm-no-loader', 'open-mini-chat', 'bm-user-' + userId);
                                         target.style.minWidth = target.offsetWidth + 'px';
                                         target.style.minHeight = target.offsetHeight + 'px';
                                         target.style.display = 'block';
@@ -451,34 +445,30 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                 $online = Better_Messages()->websocket->get_online_users();
             }
 
-            $recipients = array_keys( $message->recipients );
+            $recipients = Better_Messages()->notification_levels->get_notify_recipients( $message, 'push' );
 
             foreach ($recipients as $user_id) {
+                if( $user_id <= 0 || $user_id === (int) $message->sender_id ) continue;
+
                 if( isset( $online[ $user_id ] ) ) continue;
 
                 if( Better_Messages()->functions->get_user_meta( $user_id, 'better_messages_new_message_app', true ) == 'no' ) {
                     continue;
                 }
 
-                // Check if user not muted the thread
-                $muted_threads = Better_Messages()->functions->get_user_muted_threads( $user_id );
+                $url     = Better_Messages()->functions->get_user_thread_url( $thread_id, $user_id );
+                $content = Better_Messages()->push_content->for_provider( Better_Messages()->push_content->for_message( $message, $user_id, $url ) );
+                unset( $content['icon'] );
 
-                if( isset($muted_threads[ $thread_id ]) ){
-                    continue;
-                }
-
-                // Conversation URL
-                $url = Better_Messages()->functions->get_user_thread_url( $thread_id, $user_id );
-                $subject = sprintf( __('New message from %s', 'bp-better-messages'), Better_Messages()->functions->get_name( $message->sender_id ) );
-                $content = sprintf( __('You have new message from %s', 'bp-better-messages'), Better_Messages()->functions->get_name( $message->sender_id ) );
+                $notification = apply_filters( 'better_messages_push_notification', $content, $user_id, 'new_message', $thread_id, $message->id, $message->sender_id );
 
                 $args = [
-                    'primary_text' => $subject,
-                    'secondary_text' => $content,
-                    'sent_as' => $message->sender_id,
+                    'primary_text' => $notification['title'],
+                    'secondary_text' => $notification['body'],
+                    'sent_as' => Better_Messages()->push_content->shows( 'photo' ) && ! Better_Messages()->push_content->encrypts() ? $message->sender_id : 0,
                     'user_ids'  => [$user_id],
                     'data' => [
-                        'link' => $url
+                        'link' => $notification['data']['url']
                     ],
                     'type' => 'better_messages_better_messages_new_message',
                     'filter_users_by_subscription' => false
@@ -541,7 +531,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             if( $audio_enabled ){
                 $link = add_query_arg( array( 'fast-call' => '', 'to' => $user_id, 'type' => 'audio' ), $base_link );
                 $buttons['secondary'] .= sprintf(
-                    '<div id="bpbm-audio-call-%1$d" class="generic-button"><a class="bpbm-audio-call bm-no-loader" href="%2$s" data-user-id="%1$d" data-balloon-pos="up" data-balloon="%3$s"><i class="bb-icon-l bb-icon-phone"></i></a></div>',
+                    '<div id="bm-audio-call-%1$d" class="generic-button"><a class="bm-audio-call bm-no-loader" href="%2$s" data-user-id="%1$d" data-balloon-pos="up" data-balloon="%3$s"><i class="bb-icon-l bb-icon-phone"></i></a></div>',
                     (int) $user_id,
                     esc_url( $link ),
                     esc_attr__( 'Audio Call', 'bp-better-messages' )
@@ -551,7 +541,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             if( $video_enabled ){
                 $link = add_query_arg( array( 'fast-call' => '', 'to' => $user_id, 'type' => 'video' ), $base_link );
                 $buttons['secondary'] .= sprintf(
-                    '<div id="bpbm-video-call-%1$d" class="generic-button"><a class="bpbm-video-call bm-no-loader" href="%2$s" data-user-id="%1$d" data-balloon-pos="up" data-balloon="%3$s"><i class="bb-icon-l bb-icon-video"></i></a></div>',
+                    '<div id="bm-video-call-%1$d" class="generic-button"><a class="bm-video-call bm-no-loader" href="%2$s" data-user-id="%1$d" data-balloon-pos="up" data-balloon="%3$s"><i class="bb-icon-l bb-icon-video"></i></a></div>',
                     (int) $user_id,
                     esc_url( $link ),
                     esc_attr__( 'Video Call', 'bp-better-messages' )
@@ -616,16 +606,16 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
         public function buddyboss_group_messages( $message, $message_id, $context, $user_id ){
             global $wpdb;
-            $group_id         = Better_Messages()->functions->get_message_meta( $message_id, 'group_id', true );
+            $group_id         = (int) Better_Messages()->functions->get_message_meta( $message_id, 'group_id', true );
             $message_deleted  = Better_Messages()->functions->get_message_meta( $message_id, 'bp_messages_deleted', true );
 
-            if( $group_id ) {
+            if( $group_id > 0 ) {
                 if ( function_exists('bp_get_group_name') ) {
                     $group_name = bp_get_group_name(groups_get_group($group_id));
                 } else {
                     $bp_prefix = bp_core_get_table_prefix();
                     $table = $bp_prefix . 'bp_groups';
-                    $group_name = $wpdb->get_var( "SELECT `name` FROM `{$table}` WHERE `id` = '{$group_id}';" );
+                    $group_name = $wpdb->get_var( $wpdb->prepare( "SELECT `name` FROM `{$table}` WHERE `id` = %d", $group_id ) );
                 }
 
                 $message_left     = Better_Messages()->functions->get_message_meta( $message_id, 'group_message_group_left', true );
@@ -656,9 +646,6 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                 return $allowed;
             }
 
-            /**
-             * Not block in group thread
-             */
             if( count($participants['recipients']) > 1 ){
                 return $allowed;
             }

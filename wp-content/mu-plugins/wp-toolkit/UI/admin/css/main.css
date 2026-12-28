@@ -1,39 +1,22 @@
 div.wp-toolkit-toast {
   border-radius: 8px;
-  background-color: var(--mui-palette-inverseSurface-main);
-  color: var(--mui-palette-inverseSurface-contrastText);
-  width: min-content;
-  min-width: 25rem;
+  width: 450px;
   margin: 0 1.14rem 1.14rem 0;
 }
 @media (max-width: 600px) {
   div.wp-toolkit-toast {
     width: calc(100vw - 2.28rem);
-    min-width: unset;
     margin: 0 1.14rem 1.14rem;
   }
 }
 div.wp-toolkit-toast .header {
-  font-feature-settings: 'liga' off, 'clig' off;
-  font-family: Roboto, sans-serif;
-  font-size: 1.1429rem;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 150%;
-  letter-spacing: 0.0107rem;
+  min-height: 50px;
+  padding: 12px 16px;
 }
 div.wp-toolkit-toast .content {
-  text-align: justify;
-  padding: 0 1.14rem 1.14rem;
+  padding: 0 16px 12px;
 }
-div.wp-toolkit-toast .content p {
-  font-size: small;
-  line-height: inherit;
-  letter-spacing: inherit;
-  text-align: start;
-}
-div.wp-toolkit-toast .content p a {
-  color: var(--mui-palette-inverseSurface-contrastText);
+div.wp-toolkit-toast .content a {
   text-decoration: underline;
 }
 

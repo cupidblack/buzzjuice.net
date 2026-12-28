@@ -6,7 +6,7 @@
  * email existence checks, OTP verification, and OTP resending.
  * All responses follow the standardized JSON schema.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Manages AJAX request handling for signup verification with standardized responses.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Signup_Ajax {
 
 	/**
@@ -70,6 +71,19 @@ class CEV_Signup_Ajax {
 				return;
 			}
 
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $email, 'signup' );
+				if ( is_wp_error( $preflight ) ) {
+					CEV_Ajax_Response::send_error(
+						$preflight->get_error_code(),
+						$preflight->get_error_message(),
+						array( 'email' => $email )
+					);
+					return;
+				}
+			}
+
 			// Check if any CAPTCHA plugin is active and validate it.
 			$captcha_valid = $this->captcha_validator->validate();
 			if ( is_wp_error( $captcha_valid ) ) {
@@ -93,7 +107,7 @@ class CEV_Signup_Ajax {
 
 			// Validate against WooCommerce and WordPress registration filters.
 			$registration_errors = $this->validate_registration( $email );
-			if ( is_wp_error( $registration_errors ) && $registration_errors->has_errors() ) {
+			if ( $registration_errors->has_errors() ) {
 				CEV_Ajax_Response::send_error(
 					'registration_validation_failed',
 					$registration_errors->get_error_message(),
@@ -124,12 +138,9 @@ class CEV_Signup_Ajax {
 					'email_sent'
 				);
 			} else {
-				// Log error and return generic message.
-				error_log( 'CEV Signup: Failed to send verification email to ' . $email );
 				CEV_Ajax_Response::send_send_failed_error( 'Email send failed for: ' . $email );
 			}
 		} catch ( Exception $e ) {
-			error_log( 'CEV Signup Check Email AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -172,8 +183,9 @@ class CEV_Signup_Ajax {
 			}
 
 			// Check OTP against database.
-			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name cannot be a placeholder.
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}cev_user_log WHERE email = %s AND pin = %s", $email, $otp ) );
+			// phpcs:enable
 
 			if ( ! $row ) {
 				// Brute force protection: track failed attempts per email via transient.
@@ -184,11 +196,17 @@ class CEV_Signup_Ajax {
 				ob_end_clean();
 				if ( $failed_attempts >= $max_attempts ) {
 					// Max attempts reached — delete OTP record to invalidate it.
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 					$wpdb->delete( $wpdb->prefix . 'cev_user_log', array( 'email' => $email ), array( '%s' ) );
+					// phpcs:enable
 					delete_transient( $attempts_key );
 					CEV_Ajax_Response::send_invalid_code_error( 'max_attempts' );
 				} else {
 					set_transient( $attempts_key, $failed_attempts, HOUR_IN_SECONDS );
+					// Analytics: record the failed verification attempt.
+					if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+						cev_pro()->function->log_event( $email, 'otp_failed', 'signup' );
+					}
 					CEV_Ajax_Response::send_invalid_code_error( 'invalid' );
 				}
 				return;
@@ -231,17 +249,24 @@ class CEV_Signup_Ajax {
 
 			// Delete the verification record from cev_user_log table after successful verification.
 			// This cleans up the temporary verification data after the user successfully verifies their OTP.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->delete(
 				$wpdb->prefix . 'cev_user_log',
 				array( 'email' => $email ),
 				array( '%s' )
 			);
+			// phpcs:enable
 
 			// Clear any failed attempt counter for this email.
 			delete_transient( 'cev_signup_failed_' . md5( strtolower( $email ) ) );
 
 			// Clean any output before sending JSON.
 			ob_end_clean();
+
+			// Analytics: record the successful verification.
+			if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+				cev_pro()->function->log_event( $email, 'otp_verified', 'signup' );
+			}
 
 			// Send success response.
 			CEV_Ajax_Response::send_success(
@@ -255,7 +280,6 @@ class CEV_Signup_Ajax {
 			);
 		} catch ( Exception $e ) {
 			ob_end_clean();
-			error_log( 'CEV Signup Verify OTP AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -286,6 +310,20 @@ class CEV_Signup_Ajax {
 				ob_end_clean();
 				CEV_Ajax_Response::send_invalid_email_error( $recipient );
 				return;
+			}
+
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $recipient, 'signup' );
+				if ( is_wp_error( $preflight ) ) {
+					ob_end_clean();
+					CEV_Ajax_Response::send_error(
+						$preflight->get_error_code(),
+						$preflight->get_error_message(),
+						array( 'email' => $recipient )
+					);
+					return;
+				}
 			}
 
 			// Check resend limit if enabled.
@@ -390,12 +428,10 @@ class CEV_Signup_Ajax {
 				);
 			} else {
 				// Email sending failed - return error response.
-				error_log( 'CEV Signup Resend: Failed to send verification email to ' . $recipient );
 				CEV_Ajax_Response::send_send_failed_error( 'Email send failed for: ' . $recipient );
 			}
 		} catch ( Exception $e ) {
 			ob_end_clean();
-			error_log( 'CEV Signup Resend OTP AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -458,8 +494,9 @@ class CEV_Signup_Ajax {
 	private function check_email_verification_status( $email ) {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name cannot be a placeholder.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQLPlaceholders.UnquotedComplexPlaceholder,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}cev_user_log WHERE email = %s", $email ) );
+		// phpcs:enable
 
 		// Note: verified is stored as varchar(10), so we check for 'true' or '1'.
 		if ( $row && ( 'true' === $row->verified || '1' === $row->verified || (int) $row->verified > 0 ) ) {
@@ -481,7 +518,9 @@ class CEV_Signup_Ajax {
 	 */
 	private function validate_registration( $email ) {
 		$errors = new WP_Error();
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$errors = apply_filters( 'woocommerce_registration_errors', $errors, '', $email );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$errors = apply_filters( 'registration_errors', $errors, '', $email );
 		return $errors;
 	}

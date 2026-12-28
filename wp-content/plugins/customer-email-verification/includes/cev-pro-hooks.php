@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 	class CEV_Pro_Hooks {
 
 		protected $plugin;
@@ -59,6 +60,12 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 			add_filter( 'wcml_endpoint_permalink_filter', array( $this, 'endpoint_permalink_filter' ), 10, 2 );
 			add_filter( 'woocommerce_get_query_vars', array( $this, 'add_query_vars' ) );
 
+			// Polylang support (auto-detected) — register all admin-configurable
+			// strings in Languages → String Translations. WPML path is untouched.
+			if ( cev_pro()->function->cev_pro_is_polylang_active() ) {
+				add_action( 'admin_init', array( cev_pro()->function, 'cev_pro_register_polylang_strings' ) );
+			}
+
 			// Security: Disable Store API
 			add_filter( 'rest_pre_dispatch', array( $this, 'disable_wc_endpoint' ), 10, 3 );
 
@@ -67,6 +74,31 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 
 			// Auto-verify user meta after successful signup verification.
 			add_action( 'user_register', array( $this, 'auto_verify_user_on_registration' ), 10, 1 );
+
+			// Paid-Order Gatekeeping.
+			// Flip the `pending_paid_order` state to fully verified once the
+			// user's first real order lands. Hooked on processing + completed
+			// (covers COD / BACS / cheque / manually-created orders, which never
+			// fire woocommerce_payment_complete) AND payment_complete (covers
+			// auto-capture gateways). All idempotent (see
+			// complete_paid_order_gatekeeping). The WooCommerce "New Account"
+			// welcome email is NOT held — it is sent normally at registration.
+			add_action( 'woocommerce_order_status_processing', array( $this, 'cev_complete_gatekeeping_on_paid_order' ), 10, 1 );
+			add_action( 'woocommerce_order_status_completed', array( $this, 'cev_complete_gatekeeping_on_paid_order' ), 10, 1 );
+			add_action( 'woocommerce_payment_complete', array( $this, 'cev_complete_gatekeeping_on_paid_order' ), 10, 1 );
+
+			// Verify-on-login prompt for unverified logged-in customers.
+			// (Gated by the cev_require_verify_unverified_login setting.)
+			add_action( 'wp_footer', array( $this, 'maybe_render_account_verify_popup' ) );
+			add_action( 'wp_ajax_cev_account_send_code', array( $this, 'ajax_account_send_code' ) );
+			add_action( 'wp_ajax_cev_account_verify_code', array( $this, 'ajax_account_verify_code' ) );
+
+			// Auto-send the OTP so the customer never clicks a button:
+			//  - on login (immediate), and
+			//  - on the front-end when the popup is due but no valid code exists.
+			// Both go through the throttled maybe_send_account_verify_code().
+			add_action( 'wp_login', array( $this, 'maybe_send_account_verify_on_login' ), 20, 2 );
+			add_action( 'wp', array( $this, 'maybe_autosend_account_verify_code' ) );
 
 			// Tracking data
 			add_filter( 'zorem_tracking_data', array( $this, 'get_settings_data' ) );
@@ -97,16 +129,331 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 				return;
 			}
 
-			$email               = $user->user_email;
-			$verified_transient_key = 'cev_signup_email_verified_' . md5( strtolower( $email ) );
-			$was_verified        = get_transient( $verified_transient_key );
+			$email = $user->user_email;
 
-			if ( false === $was_verified ) {
+			// Paid-Order Gatekeeping: when enabled, a freshly-verified user is
+			// held in the `pending_paid_order` state (email proven, perks held)
+			// instead of being fully verified, until their first paid order
+			// completes. Off → behaviour is the original two-state ('true').
+			$gatekeeping    = cev_pro()->function->cev_pro_paid_order_gatekeeping_enabled();
+			$verified_state = $gatekeeping ? 'pending_paid_order' : 'true';
+
+			// Case 1: User verified via signup OTP before registration (transient set).
+			$verified_transient_key = 'cev_signup_email_verified_' . md5( strtolower( $email ) );
+			if ( get_transient( $verified_transient_key ) ) {
+				update_user_meta( $user_id, 'customer_email_verified', $verified_state );
+				delete_transient( $verified_transient_key );
+				if ( $gatekeeping && method_exists( cev_pro()->function, 'log_event' ) ) {
+					cev_pro()->function->log_event( $email, 'verification_pending_paid_order', 'signup', array(), $user_id );
+				}
 				return;
 			}
 
-			update_user_meta( $user_id, 'customer_email_verified', 'true' );
-			delete_transient( $verified_transient_key );
+			// Case 2: Guest verified email via checkout OTP in current WC session.
+			// Covers first-time guests who verified at checkout then ticked "Create Account".
+			if ( function_exists( 'WC' ) && WC()->session ) {
+				$raw = WC()->session->get( 'cev_user_verified_data' );
+				if ( ! empty( $raw ) ) {
+					$session_data = json_decode( $raw );
+					if ( is_object( $session_data )
+						&& isset( $session_data->email, $session_data->verified )
+						&& true === $session_data->verified
+						&& strtolower( $session_data->email ) === strtolower( $email )
+					) {
+						update_user_meta( $user_id, 'customer_email_verified', $verified_state );
+						WC()->session->__unset( 'cev_user_verified_data' );
+						if ( $gatekeeping && method_exists( cev_pro()->function, 'log_event' ) ) {
+							cev_pro()->function->log_event( $email, 'verification_pending_paid_order', 'checkout', array(), $user_id );
+						}
+						return;
+					}
+				}
+			}
+
+			// Case 3: Returning customer with prior valid orders on this email.
+			// Email ownership is implicitly proven by successful past orders,
+			// which is why checkout verification was bypassed for them. Without this,
+			// an account created during checkout would remain flagged as unverified
+			// and trigger a re-verification popup on the next page load.
+			$orders = wc_get_orders(
+				array(
+					'billing_email' => $email,
+					'limit'         => 1,
+					'status'        => array( 'wc-processing', 'wc-completed', 'wc-on-hold' ),
+					'return'        => 'ids',
+				)
+			);
+
+			if ( ! empty( $orders ) ) {
+				update_user_meta( $user_id, 'customer_email_verified', 'true' );
+			}
+		}
+
+		/**
+		 * Flip a `pending_paid_order` user to fully verified on their first
+		 * genuinely paid order.
+		 *
+		 * Bound to `woocommerce_order_status_processing`,
+		 * `woocommerce_order_status_completed` and `woocommerce_payment_complete`
+		 * so the gate clears as soon as a real order lands — `processing` /
+		 * `completed` cover COD / BACS / cheque / manually-created orders (which
+		 * never fire `woocommerce_payment_complete`), while `payment_complete`
+		 * covers auto-capture gateways. The underlying flip
+		 * (complete_paid_order_gatekeeping) is idempotent, so firing on multiple
+		 * hooks (and on later orders) is harmless.
+		 *
+		 * Free / zero-total orders do NOT satisfy the gate — that would let a
+		 * spammer unlock perks with a $0 order, defeating the feature.
+		 *
+		 * @since 2.10.0
+		 * @param int $order_id The order being completed / paid.
+		 * @return void
+		 */
+		public function cev_complete_gatekeeping_on_paid_order( $order_id ) {
+			if ( ! cev_pro()->function->cev_pro_paid_order_gatekeeping_enabled() ) {
+				return;
+			}
+
+			if ( ! function_exists( 'wc_get_order' ) ) {
+				return;
+			}
+
+			$order = wc_get_order( $order_id );
+			if ( ! $order ) {
+				return;
+			}
+
+			// Only a genuinely paid order clears the gate.
+			if ( (float) $order->get_total() <= 0 ) {
+				return;
+			}
+
+			$user_id = (int) $order->get_customer_id();
+
+			// Fallback: match the order's billing email to a registered user.
+			// Covers accounts created during checkout where the order was not
+			// linked to the customer ID at the time this hook fires.
+			if ( $user_id <= 0 ) {
+				$billing_email = $order->get_billing_email();
+				if ( $billing_email && is_email( $billing_email ) ) {
+					$matched = get_user_by( 'email', $billing_email );
+					if ( $matched ) {
+						$user_id = (int) $matched->ID;
+					}
+				}
+			}
+
+			if ( $user_id <= 0 ) {
+				return;
+			}
+
+			cev_pro()->function->complete_paid_order_gatekeeping( $user_id, 'paid_order' );
+		}
+
+		/**
+		 * Footer render: show the account-verification popup for a logged-in
+		 * unverified customer. All gating lives in should_prompt_account_verify().
+		 *
+		 * @since 2.10.0
+		 * @return void
+		 */
+		public function maybe_render_account_verify_popup() {
+			if ( ! cev_pro()->function->should_prompt_account_verify() ) {
+				return;
+			}
+
+			$current_user = wp_get_current_user();
+			$cev_av_email = ( $current_user instanceof WP_User ) ? $current_user->user_email : '';
+			$template     = cev_pro()->get_plugin_path() . '/includes/login-authentication/views/account-verify-popup.php';
+			if ( file_exists( $template ) ) {
+				include $template;
+			}
+		}
+
+		/**
+		 * Auto-send the verification OTP when an unverified customer logs in,
+		 * so the code is waiting in their inbox before the popup appears.
+		 *
+		 * @since 2.10.0
+		 * @param string       $user_login The user login name.
+		 * @param WP_User|null $user       The logged-in user object.
+		 * @return void
+		 */
+		public function maybe_send_account_verify_on_login( $user_login, $user = null ) {
+			if ( ! $user instanceof WP_User ) {
+				$user = get_user_by( 'login', $user_login );
+			}
+			if ( ! $user ) {
+				return;
+			}
+
+			// Gating mirrors should_prompt_account_verify(): the dedicated switch,
+			// or "Require OTP on every login", which subsumes it.
+			if ( ! cev_pro()->function->should_verify_unverified_on_login() ) {
+				return;
+			}
+
+			$elevated = array( 'administrator', 'editor', 'shop_manager' );
+			if ( array_intersect( $elevated, (array) $user->roles ) ) {
+				return;
+			}
+
+			// Only unverified users (verified / pending-paid-order are skipped).
+			if ( cev_pro()->function->is_user_email_verified( $user->ID ) ) {
+				return;
+			}
+
+			// Login authentication (priority 10 on this same hook) may have just
+			// issued its own code for this address. Skip rather than send a
+			// second one — the login OTP now records the verification itself.
+			if ( cev_pro()->function->has_pending_login_otp( $user->ID ) ) {
+				return;
+			}
+
+			cev_pro()->function->maybe_send_account_verify_code( $user->ID );
+		}
+
+		/**
+		 * Auto-send the verification OTP on a front-end load when the popup is
+		 * due but no valid code exists yet (covers already-logged-in customers
+		 * whose login didn't fire this request). Throttled in the helper.
+		 *
+		 * @since 2.10.0
+		 * @return void
+		 */
+		public function maybe_autosend_account_verify_code() {
+			if ( ! cev_pro()->function->should_prompt_account_verify() ) {
+				return;
+			}
+			cev_pro()->function->maybe_send_account_verify_code( get_current_user_id() );
+		}
+
+		/**
+		 * AJAX: email a fresh verification code to the logged-in user.
+		 *
+		 * Self-contained numeric OTP (independent of the global link/OTP
+		 * verification type) so the account popup always works with a code.
+		 * Stores the PIN in the same `cev_email_verification_pin` user meta
+		 * the rest of the plugin uses.
+		 *
+		 * @since 2.10.0
+		 * @return void
+		 */
+		public function ajax_account_send_code() {
+			if ( ! is_user_logged_in() ) {
+				CEV_Ajax_Response::send_error( 'not_logged_in', __( 'Please log in first.', 'customer-email-verification' ) );
+				return;
+			}
+			if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'cev_account_verify_nonce' ) ) {
+				CEV_Ajax_Response::send_nonce_error();
+				return;
+			}
+
+			$user = wp_get_current_user();
+			if ( ! $user || ! is_email( $user->user_email ) ) {
+				CEV_Ajax_Response::send_error( 'invalid_user', __( 'Could not resolve your account email.', 'customer-email-verification' ) );
+				return;
+			}
+
+			// This endpoint powers the explicit "Resend code" action, so honour
+			// the admin resend limit (same setting as registration).
+			if ( cev_pro()->function->is_resend_limit_reached( $user->ID ) ) {
+				CEV_Ajax_Response::send_error( 'limit_reached', __( 'You have reached the resend limit. Please try again later.', 'customer-email-verification' ) );
+				return;
+			}
+
+			// Reuse the styled, customizer-driven verification email (the same
+			// template the registration flow sends) instead of a plain email.
+			// code_mail_sender() generates the PIN, stores it in the
+			// cev_email_verification_pin user meta our verify step reads, and
+			// emails it via the customizable template.
+			cev_pro()->function->wuev_user_id          = $user->ID;
+			cev_pro()->function->registered_user_email = $user->user_email;
+			$sent = cev_pro()->function->code_mail_sender( $user->user_email, 'email_account_verify' );
+
+			if ( ! $sent ) {
+				CEV_Ajax_Response::send_error( 'send_failed', __( 'We could not send the code. Please try again.', 'customer-email-verification' ) );
+				return;
+			}
+
+			// Count this resend against the admin resend limit.
+			cev_pro()->function->increment_resend_counter( $user->ID );
+
+			CEV_Ajax_Response::send_success(
+				array( 'emailAddress' => $user->user_email ),
+				__( 'A verification code has been sent to your email.', 'customer-email-verification' ),
+				'email_sent'
+			);
+		}
+
+		/**
+		 * AJAX: verify the code entered in the account-verification popup.
+		 *
+		 * On success marks the user fully verified, clears the stored PIN and
+		 * the force-reverify marker, and logs an analytics event.
+		 *
+		 * @since 2.10.0
+		 * @return void
+		 */
+		public function ajax_account_verify_code() {
+			if ( ! is_user_logged_in() ) {
+				CEV_Ajax_Response::send_error( 'not_logged_in', __( 'Please log in first.', 'customer-email-verification' ) );
+				return;
+			}
+			if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'cev_account_verify_nonce' ) ) {
+				CEV_Ajax_Response::send_nonce_error();
+				return;
+			}
+
+			$code = isset( $_POST['code'] ) ? preg_replace( '/[^0-9]/', '', sanitize_text_field( wp_unslash( $_POST['code'] ) ) ) : '';
+			if ( '' === $code ) {
+				CEV_Ajax_Response::send_invalid_code_error( 'invalid' );
+				return;
+			}
+
+			$user    = wp_get_current_user();
+			$user_id = (int) $user->ID;
+			$stored  = get_user_meta( $user_id, 'cev_email_verification_pin', true );
+
+			if ( ! is_array( $stored ) || empty( $stored['pin'] ) ) {
+				CEV_Ajax_Response::send_invalid_code_error( 'session_expired' );
+				return;
+			}
+
+			if ( ! empty( $stored['enddate'] ) && time() > (int) $stored['enddate'] ) {
+				CEV_Ajax_Response::send_invalid_code_error( 'expired' );
+				return;
+			}
+
+			if ( (string) $code !== (string) $stored['pin'] ) {
+				CEV_Ajax_Response::send_invalid_code_error( 'invalid' );
+				return;
+			}
+
+			// Success — verify (honouring Paid-Order Gatekeeping: a user with
+			// no paid order lands in 'pending_paid_order', not 'true'), then
+			// clear the PIN + the force-reverify marker.
+			$new_state = cev_pro()->function->resolve_post_verification_state( $user_id );
+			update_user_meta( $user_id, 'customer_email_verified', $new_state );
+			delete_user_meta( $user_id, 'cev_email_verification_pin' );
+			delete_user_meta( $user_id, 'cev_force_reverified_at' );
+			delete_user_meta( $user_id, 'cev_user_resend_times' );
+
+			if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+				// Integrations (e.g. Dokan) can tag the cohort, e.g. 'vendor_signup'.
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
+				$cev_verify_context = apply_filters( 'cev_account_verify_event_context', 'account', $user_id );
+				cev_pro()->function->log_event( $user->user_email, 'otp_verified', $cev_verify_context, array(), $user_id );
+				if ( 'pending_paid_order' === $new_state ) {
+					cev_pro()->function->log_event( $user->user_email, 'verification_pending_paid_order', $cev_verify_context, array(), $user_id );
+				}
+			}
+
+			CEV_Ajax_Response::send_success(
+				array( 'verified' => true ),
+				__( 'Your email has been verified.', 'customer-email-verification' ),
+				'verified'
+			);
 		}
 
 		/**
@@ -269,19 +616,25 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 		 * @return void
 		 */
 		public function cev_resend_verification_email() {
-			if ( isset( $_GET['cev_redirect_limit_resend'] ) && '' !== $_GET['cev_redirect_limit_resend'] ) { // WPCS: input var ok, CSRF ok.
-				
-				$cev_redirect_limit_resend = wc_clean( $_GET['cev_redirect_limit_resend'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only redirect param; base64-decoded downstream.
+			$cev_redirect_limit_resend = isset( $_GET['cev_redirect_limit_resend'] ) ? sanitize_text_field( wp_unslash( $_GET['cev_redirect_limit_resend'] ) ) : '';
+			if ( '' !== $cev_redirect_limit_resend ) {
 				$user_id = base64_decode( $cev_redirect_limit_resend ); // WPCS: input var ok, CSRF ok.
 
-				if ( false === WC()->session->has_session() ) {
-					WC()->session->set_customer_session_cookie( true );
+				$cev_session = WC()->session;
+				if ( method_exists( $cev_session, 'has_session' )
+					&& method_exists( $cev_session, 'set_customer_session_cookie' )
+					&& false === $cev_session->has_session()
+				) {
+					$cev_session->set_customer_session_cookie( true );
 				}
 
 				$verified = get_user_meta( $user_id, 'customer_email_verified', true );
 
-				if ( 'true' === $verified ) {
-					$verified_message = cev_get_setting('cev_verified_user_message', 'Your email is already verified');
+				// A pending-paid-order user has already proven their email, so
+				// treat them as verified here (no point re-sending the OTP).
+				if ( 'true' === $verified || 'pending_paid_order' === $verified ) {
+					$verified_message = cev_pro()->function->cev_pro_admin_settings('cev_verified_user_message', 'Your email is already verified');
 					wc_add_notice( $verified_message, 'notice' );
 				} else {
 					// Get my account page ID
@@ -303,7 +656,7 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 					cev_pro()->function->increment_resend_counter( $user_id );
 					
 					cev_pro()->function->code_mail_sender( $current_user->user_email );
-					$message = cev_get_setting('cev_resend_verification_email_message', 'A new verification link is sent. Check email.');
+					$message = cev_pro()->function->cev_pro_admin_settings('cev_resend_verification_email_message', 'A new verification link is sent. Check email.');
 					$message = cev_pro()->function->maybe_parse_merge_tags( $message, cev_pro()->function );
 					wc_add_notice( $message, 'notice' );
 				}
@@ -319,6 +672,7 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 		 */
 		public function get_settings_data( $data ) {
 			$data['settings'] = array(
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Array key in the tracking-data payload, not a DB meta query.
 				'meta_key' => 'cev_pro_settings',
 				'settings_data' => array(
 					'cev_enable_email_verification' => array(
@@ -327,7 +681,7 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 					),
 					'cev_enable_email_verification_checkout' => array(
 						'label' => 'Enable Checkout Verification',
-						'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 )
+						'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 )
 					),
 					'cev_enable_email_verification_free_orders' => array(
 						'label' => 'Require checkout verification only for free orders',
@@ -335,7 +689,7 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 					),
 					'cev_verification_type' => array(
 						'label' => 'Verification type',
-						'value' => cev_get_setting('cev_verification_type', 'otp')
+						'value' => cev_pro()->function->cev_pro_admin_settings('cev_verification_type', 'otp')
 					),
 					'cev_verification_code_length' => array(
 						'label' => 'OTP length',
@@ -359,11 +713,15 @@ if ( ! class_exists( 'CEV_Pro_Hooks' ) ) {
 					),
 					'cev_skip_verification_for_selected_roles' => array(
 						'label' => 'Skip email verification for the selected user roles',
-						'value' => cev_get_setting('cev_skip_verification_for_selected_roles', [])
+						'value' => cev_pro()->function->cev_pro_admin_settings('cev_skip_verification_for_selected_roles', [])
 					),
 					'cev_enable_login_authentication' => array(
 						'label' => 'Enable Login Authentication',
 						'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_login_authentication', 1 )
+					),
+					'cev_require_otp_every_login' => array(
+						'label' => 'Require OTP on every login',
+						'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_require_otp_every_login', 0 )
 					),
 					'enable_email_otp_for_account' => array(
 						'label' => 'Require OTP verification for unrecognized login',

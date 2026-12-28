@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * Setup Zoom integration admin tab class.
  *
  * @since 1.0.0
+ *
+ * @todo Remove after 3 release. Entire class is legacy admin tab — Settings 2.0 React handles admin UI.
  */
 class BP_Zoom_Admin_Integration_Tab extends BP_Admin_Integration_tab {
 

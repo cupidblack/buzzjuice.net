@@ -9,6 +9,8 @@
  * @since       2.0
  */
 
+use Give\Email\ResetPasswordLink;
+
 // Exit if access directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -104,6 +106,7 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 		 * @param array $user_data User Information.
 		 *
 		 * @return string
+		 * @since 4.21.1.1 Add the link that sets the password while this email is sent.
 		 * @since  2.0
 		 * @access public
 		 */
@@ -121,12 +124,34 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 			$this->setup_email_data();
 
 			$this->recipient_email = $user_data['email'];
+			$content_type          = (string) $this->get_email_content_type( null );
+			$set_password_link     = null;
+
+			// This email alone carries a link that sets the password. One key serves every use of the tag, since each
+			// new key replaces the one before it.
+			$use_link = static function ( $link, $payment_id, $tag_args ) use ( $user_id, $content_type, &$set_password_link ) {
+				if ( ! isset( $tag_args['user_id'] ) || $user_id !== $tag_args['user_id'] ) {
+					return $link;
+				}
+
+				if ( null === $set_password_link ) {
+					$url               = give_get_reset_password_url( $user_id );
+					$set_password_link = $url ? ResetPasswordLink::setPassword( $content_type, wp_specialchars_decode( $url ) ) : $link;
+				}
+
+				return $set_password_link;
+			};
+
+			// Early, so other callbacks on the tag still get the final say.
+			add_filter( 'give_email_tag_reset_password_link', $use_link, 1, 3 );
 
 			$this->send_email_notification(
 				array(
 					'user_id' => $user_id,
 				)
 			);
+
+			remove_filter( 'give_email_tag_reset_password_link', $use_link, 1 );
 		}
 
 		/**
@@ -135,9 +160,11 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 		 * @param string                    $email_preview_header
 		 * @param Give_Donor_Register_Email $email
 		 *
-		 * @return bool
+		 * @since 4.19.1 Escape output, unslash and sanitize the request values, and return '' instead of null, so later `give_email_preview_header` callbacks get a string.
 		 * @since  2.0
 		 * @access public
+		 *
+		 * @return string Unchanged header for other emails; '' for this one, which prints its own switcher.
 		 */
 		public function email_preview_header( $email_preview_header, $email ) {
 			// Bailout.
@@ -146,7 +173,7 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 			}
 
 			// Payment receipt switcher
-			$user_id = give_check_variable( give_clean( $_GET ), 'isset', 0, 'user_id' );
+			$user_id = give_check_variable( give_clean( $_GET ), 'isset', 0, 'user_id' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only preview param; it only picks which donor to preview and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field(), and drops serialized data.
 
 			// Get payments.
 			$donors  = new Give_API();
@@ -168,7 +195,8 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 				}
 			}
 
-			$request_url_data = wp_parse_url( $_SERVER['REQUEST_URI'] );
+			$request_uri      = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$request_url_data = wp_parse_url( $request_uri );
 			$query            = $request_url_data['query'];
 
 			// Remove user id query param if set from request url.
@@ -186,7 +214,7 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 						var transactions = document.getElementById( "give_preview_email_user_id" );
 						var selected_trans = transactions.options[ transactions.selectedIndex ];
 						if ( selected_trans ) {
-							var url_string = "<?php echo $request_url; ?>&user_id=" + selected_trans.value;
+							var url_string = <?php echo wp_json_encode( $request_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?> + "&user_id=" + selected_trans.value;
 							window.location = url_string;
 						}
 					}
@@ -198,13 +226,14 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 
 				<?php
 				// The select field with 100 latest transactions
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- select() renders a <select> control; wp_kses_post() would strip it.
 				echo Give()->html->select(
 					array(
 						'name'             => 'preview_email_user_id',
-						'selected'         => $user_id,
+						'selected'         => $user_id, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- passed as data to select(), which escapes each option itself.
 						'id'               => 'give_preview_email_user_id',
 						'class'            => 'give-preview-email-donor-id',
-						'options'          => $options,
+						'options'          => $options, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- passed as data to select(), which escapes each option itself.
 						'chosen'           => false,
 						'select_atts'      => 'onchange="change_preview()"',
 						'show_option_all'  => false,
@@ -214,6 +243,8 @@ if ( ! class_exists( 'Give_Donor_Register_Email' ) ) :
 				?>
 			</div>
 			<?php
+
+			return '';
 		}
 	}
 

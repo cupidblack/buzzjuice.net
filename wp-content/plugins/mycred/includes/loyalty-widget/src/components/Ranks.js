@@ -2,21 +2,22 @@ import { useState, useEffect, useMemo } from '@wordpress/element';
 import { Box, Typography, CircularProgress, IconButton, Paper } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CloseIcon from '@mui/icons-material/Close';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { getRanks } from '../services/frontend-api';
 import { __, sprintf } from '@wordpress/i18n';
+import { widgetTabRootSx, widgetTabScrollBodySx } from './preview/utils';
+import { getVisiblePointTypesMap } from '../pointTypeVisibility';
 
 export default function Ranks({ settings, currentContent, user, onBack, onClose, previewMode = false, previewData }) {
     currentContent = currentContent || {};
     
     // Get unique point types from localized data
     const availableTypes = useMemo(() => {
-        const types = window.mycredLoyaltyWidget?.point_types || {};
-        if (Object.keys(types).length === 0) {
-            types['mycred_default'] = __('Points', 'mycred');
+        const filtered = getVisiblePointTypesMap(settings);
+        if (Object.keys(filtered).length === 0) {
+            return { mycred_default: __('Points', 'mycred') };
         }
-        return types;
-    }, []);
+        return filtered;
+    }, [settings]);
 
     const pointTypeKeys = Object.keys(availableTypes);
 
@@ -25,6 +26,12 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
     const [loading, setLoading]         = useState(true);
     const [isOpen, setIsOpen]           = useState(false);
     const [pointType, setPointType]     = useState(pointTypeKeys[0] || 'mycred_default');
+
+    useEffect(() => {
+        if (pointTypeKeys.length && !pointTypeKeys.includes(pointType)) {
+            setPointType(pointTypeKeys[0]);
+        }
+    }, [pointTypeKeys, pointType]);
 
     const design    = settings.design || {};
     const btnColor  = design.buttonColor  || '#5E2CED';
@@ -53,7 +60,7 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
     const currentRankIndex = ranks.findIndex(r => r.is_current);
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: bgColor }}>
+        <Box sx={widgetTabRootSx({ bgcolor: bgColor })}>
 
             {/* ── Header ────────────────────────────────────────── */}
             <Box sx={{ p: '20px 24px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -73,15 +80,11 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
             </Box>
 
             {/* ── Body ──────────────────────────────────────────── */}
-            <Box sx={{
-                flex: 1,
+            <Box sx={widgetTabScrollBodySx({
                 bgcolor: '#F4F5F8',
                 borderRadius: '24px 24px 0 0',
-                overflowY: 'auto',
                 p: '20px 16px',
-                scrollbarWidth: 'none',
-                '&::-webkit-scrollbar': { display: 'none' },
-            }}>
+            })}>
 
                 {/* ── Point Type Switcher (If multiple) ───────────────── */}
                 {pointTypeKeys.length > 1 && (
@@ -218,38 +221,41 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
                                 const isEarned = currentRankIndex !== -1 && idx <= currentRankIndex;
                                 const isCurrent = rank.is_current;
                                 const isLast = idx === ranks.length - 1;
-                                const circleColor = isEarned ? btnColor : '#D8D8E8';
+                                const circleColor = isEarned ? '#1A1A1A' : '#D8D8E8';
 
                                 return (
                                     <Box key={rank.id} sx={{ display: 'flex', gap: '14px', position: 'relative' }}>
                                         
                                         {/* Left col: Image + Line */}
                                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: '56px' }}>
-                                            <Box sx={{
-                                                width: 56, height: 56, borderRadius: '50%',
-                                                border: `2.5px solid ${circleColor}`,
-                                                bgcolor: isEarned ? `${btnColor}08` : '#F4F5F8',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                position: 'relative', overflow: 'hidden'
-                                            }}>
-                                                {rank.image_url ? (
-                                                    <Box component="img" src={rank.image_url} alt={rank.title} sx={{
-                                                        width: '100%', height: '100%', objectFit: 'cover',
-                                                        filter: isEarned ? 'none' : 'grayscale(100%)',
-                                                        opacity: isEarned ? 1 : 0.5
-                                                    }} />
-                                                ) : (
-                                                    <Typography sx={{ fontSize: '24px', opacity: isEarned ? 1 : 0.5 }}>🏆</Typography>
-                                                )}
-                                                
-                                                {/* Ensure checkmark is visible for earned ranks */}
-                                                {isEarned && (
+                                            <Box sx={{ position: 'relative', width: 56, height: 56, flexShrink: 0 }}>
+                                                <Box sx={{
+                                                    width: 56, height: 56, borderRadius: '50%',
+                                                    border: `2px solid ${circleColor}`,
+                                                    bgcolor: isEarned ? '#F4F5F8' : '#F4F5F8',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                    overflow: 'hidden'
+                                                }}>
+                                                    {rank.image_url ? (
+                                                        <Box component="img" src={rank.image_url} alt={rank.title} sx={{
+                                                            width: '100%', height: '100%', objectFit: 'cover',
+                                                            filter: isEarned ? 'none' : 'grayscale(100%)',
+                                                            opacity: isEarned ? 1 : 0.5
+                                                        }} />
+                                                    ) : (
+                                                        <Typography sx={{ fontSize: '24px', opacity: isEarned ? 1 : 0.5 }}>🏆</Typography>
+                                                    )}
+                                                </Box>
+                                                {isEarned && !isCurrent && (
                                                     <Box sx={{
                                                         position: 'absolute', bottom: -2, right: -2,
-                                                        bgcolor: '#fff', borderRadius: '50%',
+                                                        width: 18, height: 18, borderRadius: '50%',
+                                                        bgcolor: '#178700', border: '2px solid #fff',
                                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                     }}>
-                                                        <CheckCircleIcon sx={{ fontSize: '16px', color: '#10B981', bgcolor: '#fff', borderRadius: '50%' }} />
+                                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                            <path d="M5 12.5l4.2 4.2L19 7.5" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                                                        </svg>
                                                     </Box>
                                                 )}
                                             </Box>
@@ -258,7 +264,7 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
                                             {!isLast && (
                                                 <Box sx={{
                                                     width: '2px', flex: 1, minHeight: '34px',
-                                                    bgcolor: (currentRankIndex !== -1 && idx < currentRankIndex) ? btnColor : '#EBEBF2',
+                                                    bgcolor: (currentRankIndex !== -1 && idx < currentRankIndex) ? '#1A1A1A' : '#EBEBF2',
                                                     my: '4px',
                                                     borderRadius: '4px'
                                                 }} />
@@ -269,15 +275,15 @@ export default function Ranks({ settings, currentContent, user, onBack, onClose,
                                         <Box sx={{ flex: 1, pb: isLast ? 0 : '24px', pt: '6px' }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '4px' }}>
                                                 {isCurrent && (
-                                                    <Box sx={{ px: '8px', py: '3px', bgcolor: `${btnColor}15`, borderRadius: '6px' }}>
-                                                        <Typography sx={{ fontSize: '10px', fontWeight: 800, color: btnColor, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                    <Box sx={{ px: '8px', py: '3px', bgcolor: '#F3F4F6', borderRadius: '6px' }}>
+                                                        <Typography sx={{ fontSize: '10px', fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                                             {__('Current Rank', 'mycred')}
                                                         </Typography>
                                                     </Box>
                                                 )}
                                                 {isEarned && !isCurrent && (
-                                                    <Box sx={{ px: '8px', py: '3px', bgcolor: '#F0FDF4', borderRadius: '6px' }}>
-                                                        <Typography sx={{ fontSize: '10px', fontWeight: 800, color: '#16A34A', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                                    <Box sx={{ px: '8px', py: '3px', bgcolor: '#E8F8EE', borderRadius: '6px' }}>
+                                                        <Typography sx={{ fontSize: '10px', fontWeight: 800, color: '#178700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                                             {__('Unlocked', 'mycred')}
                                                         </Typography>
                                                     </Box>

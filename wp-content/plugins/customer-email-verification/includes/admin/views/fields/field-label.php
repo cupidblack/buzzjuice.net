@@ -4,6 +4,11 @@
  *
  * @package Customer_Email_Verification
  * @since 1.0.0
+ *
+ * Expected variables, supplied by the including scope:
+ *
+ * @var array  $field    Field definition array from the settings schema.
+ * @var string $disabled Rendered disabled attribute/class, or an empty string.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

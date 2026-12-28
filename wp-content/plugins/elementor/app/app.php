@@ -6,12 +6,13 @@ use Elementor\Core\Admin\Menu\Admin_Menu_Manager;
 use Elementor\Core\Experiments\Manager as ExperimentsManager;
 use Elementor\Modules\WebCli\Module as WebCLIModule;
 use Elementor\Core\Base\App as BaseApp;
+use Elementor\Core\Editor\Editor;
 use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Plugin;
 use Elementor\TemplateLibrary\Source_Local;
 use Elementor\User;
 use Elementor\Utils;
-use Elementor\Core\Utils\Promotions\Filtered_Promotions_Manager;
+use Elementor\Modules\Promotions\Theme_Builder_Promotion;
 use Elementor\Core\Utils\Assets_Config_Provider;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Assets_Translation_Loader;
@@ -23,6 +24,7 @@ use Elementor\App\Modules\KitLibrary\Module as KitLibraryModule;
 use Elementor\App\Modules\ImportExportCustomization\Module as ImportExportCustomizationModule;
 use Elementor\App\Modules\SiteEditor\Module as SiteEditorModule;
 use Elementor\App\Modules\Onboarding\Module as OnboardingModule;
+use Elementor\App\Modules\OnboardingNew\Module as OnboardingNewModule;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -84,6 +86,8 @@ class App extends BaseApp {
 	public function admin_init() {
 		do_action( 'elementor/app/init', $this );
 
+		Editor::send_document_isolation_policy_header();
+
 		// Add the introduction and user settings only when it is needed (when loading the app and not in the editor or admin pages)
 		$this->set_settings( 'user', [
 			'introduction' => (object) User::get_introduction_meta(),
@@ -119,11 +123,7 @@ class App extends BaseApp {
 			'login_url' => wp_login_url(),
 			'base_url' => $this->get_base_url(),
 			'home_url' => home_url(),
-			'promotion' => Filtered_Promotions_Manager::get_filtered_promotion_data(
-				[ 'upgrade_url' => 'https://go.elementor.com/go-pro-theme-builder/' ],
-				'elementor/site-editor/promotion',
-				'upgrade_url'
-			),
+			'promotion' => Theme_Builder_Promotion::get_app_promotion_settings_for_config(),
 		];
 	}
 
@@ -169,7 +169,7 @@ class App extends BaseApp {
 				return ELEMENTOR_ASSETS_PATH . "js/packages/{$name}/{$name}.asset.php";
 			} );
 
-		Collection::make( [ 'ui', 'icons', 'store', 'query', 'utils', 'events', 'onboarding' ] )
+		Collection::make( [ 'ui', 'icons', 'store', 'query', 'utils', 'events', 'onboarding', 'schema' ] )
 			->each( function( $package ) use ( $assets_config_provider ) {
 				$suffix = Utils::is_script_debug() ? '' : '.min';
 				$config = $assets_config_provider->load( $package )->get( $package );
@@ -298,6 +298,20 @@ class App extends BaseApp {
 		] );
 	}
 
+	private function register_e_onboarding_experiment() {
+		Plugin::$instance->experiments->add_feature( [
+			'name' => 'e_onboarding',
+			'title' => esc_html__( 'New Onboarding', 'elementor' ),
+			'hidden' => true,
+			'default' => ExperimentsManager::STATE_INACTIVE,
+			'release_status' => ExperimentsManager::RELEASE_STATUS_DEV,
+		] );
+	}
+
+	private function is_e_onboarding_active(): bool {
+		return Plugin::$instance->experiments->is_feature_active( 'e_onboarding' );
+	}
+
 	public function __construct() {
 		$this->register_import_export_customization_experiment();
 
@@ -314,7 +328,13 @@ class App extends BaseApp {
 			$this->add_component( 'kit-library', new KitLibraryModule() );
 		}
 
-		$this->add_component( 'onboarding', new OnboardingModule() );
+		$this->register_e_onboarding_experiment();
+
+		if ( $this->is_e_onboarding_active() ) {
+			$this->add_component( 'onboarding', new OnboardingNewModule() );
+		} else {
+			$this->add_component( 'onboarding', new OnboardingModule() );
+		}
 
 		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
 			$this->register_editor_one_menu( $menu_data_provider );

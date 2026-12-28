@@ -29,16 +29,22 @@ abstract class View {
 			try {
 				include $path;
 			} catch ( \Exception $e ) {
-				do_action(
-					'imunify_security_set_error',
-					E_ERROR,
-					'Widget rendering failed: ' . $e->getMessage(),
-					__FILE__,
-					__LINE__,
-					array(
-						'fingerprint' => array( 'widget_rendering_failed', get_class( $e ) ),
-					)
-				);
+				// A broken template fails the same way on every admin page
+				// view, so the report has to be gated. The key carries exactly
+				// what the fingerprint below does, so one Sentry group cannot
+				// receive more events per hour than the throttle promises.
+				if ( Debug::throttleGate( 'widget_rendering_failed_' . get_class( $e ) ) ) {
+					do_action(
+						'imunify_security_set_error',
+						E_ERROR,
+						'Widget rendering failed: ' . $e->getMessage(),
+						__FILE__,
+						__LINE__,
+						array(
+							'fingerprint' => array( 'widget_rendering_failed', get_class( $e ) ),
+						)
+					);
+				}
 			}
 
 			do_action( 'imunify_security_restore_error_handler' );

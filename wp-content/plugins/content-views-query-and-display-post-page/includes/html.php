@@ -82,6 +82,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 				<div class="panel-heading">
 					<h4 class="panel-title">
 						<a class="pt-accordion-a" data-parent="#<?php echo esc_attr( $parent_id ); ?>" data-target="#<?php echo esc_attr( $id ); ?>">
+							<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped before. ?>
 							<?php echo $heading; ?>
 						</a>
 					</h4>
@@ -89,6 +90,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 				</div>
 				<div id="<?php echo esc_attr( $id ); ?>" class="panel-body <?php echo esc_attr( $class ); ?>">
 					<div class="panel-body">
+						<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped before. ?>
 						<?php echo $content; ?>
 					</div>
 				</div>
@@ -103,8 +105,9 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 		static function html_preview_box() {
 			ob_start();
 			?>
-			<div class="panel panel-default collapse <?php echo PT_CV_PREFIX; ?>wrapper" id="<?php echo PT_CV_PREFIX; ?>preview-box"></div>
+			<div class="panel panel-default collapse <?php echo esc_attr( PT_CV_PREFIX ); ?>wrapper" id="<?php echo esc_attr( PT_CV_PREFIX ); ?>preview-box"></div>
 			<div class="text-center hidden" style="position: absolute; left: 50%; top: 160px;">
+				<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped before. ?>
 				<?php echo self::html_loading_img(); ?>
 			</div>
 			<?php
@@ -254,6 +257,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 		}
 
 		static function no_post_found() {
+			// phpcs:ignore WordPress.WP.I18n.MissingArgDomain
 			return apply_filters( PT_CV_PREFIX_ . 'content_no_post_found_text', __( 'No posts found.' ) );
 		}
 
@@ -337,7 +341,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 				$use_grid	 = PT_CV_Functions::get_global_variable( 'use_grid', true );
 				$view_class	 = apply_filters( PT_CV_PREFIX_ . 'view_class', array( PT_CV_PREFIX . 'view', PT_CV_PREFIX . $view_type, $use_grid ? PT_CV_PREFIX . 'colsys' : '', PT_CV_Functions::setting_value( PT_CV_PREFIX . 'lf-mobile-disable' ) ? PT_CV_PREFIX . 'nolf' : '' ) );
 				$view_id	 = PT_CV_PREFIX . 'view-' . $id;
-				$output		 = sprintf( '<div class="%s" id="%s">%s</div>', esc_attr( implode( ' ', array_filter( $view_class ) ) ), $view_id, $html );
+				$output		 = sprintf( '<div class="%s" id="%s">%s</div>', esc_attr( implode( ' ', array_filter( $view_class ) ) ), esc_attr( $view_id ), $html );
 
 				// Keep this action for CVP < 3.5
 				do_action( PT_CV_PREFIX_ . 'store_view_data', $view_id );
@@ -504,6 +508,11 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 				return '';
 			}
 
+			// shortcode + not from content + new layouts/ any layouts imported from library
+			if ( PT_CV_Functions::is_view() && !$from && ContentViews_Block::is_hybrid() ) {
+				return '';
+			}
+
 			// Fix duplicated readmore for one others layout
 			$view_type = PT_CV_Functions::get_global_variable( 'view_type' );
 			if ( !$from && $view_type === 'one_others' ) {
@@ -555,12 +564,12 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 			$thumbnail_position	 = 'default';
 			$thumbnail_class	 = array();
 			$thumbnail_class[]	 = PT_CV_PREFIX . 'thumbnail';
-			$thumbnail_class[]	 = isset( $fargs[ 'style' ] ) ? $fargs[ 'style' ] : '';
+			$thumbnail_class[]	 = isset( $fargs[ 'style' ] ) ? esc_attr( $fargs[ 'style' ] ) : '';
 			if ( $layout_format === '2-col' ) {
-				$thumbnail_position	 = isset( $fargs[ 'position' ] ) ? $fargs[ 'position' ] : 'left';
+				$thumbnail_position	 = isset( $fargs[ 'position' ] ) ? esc_attr( $fargs[ 'position' ] ) : 'left';
 				$thumbnail_class[]	 = $float				 = 'pull-' . $thumbnail_position;
 			}
-			$thumbnail_class[]	 = $extra = isset( $fargs[ 'extra_class' ] ) ? $fargs[ 'extra_class' ] : '';
+			$thumbnail_class[]	 = $extra = isset( $fargs[ 'extra_class' ] ) ? esc_attr( $fargs[ 'extra_class' ] ) : '';
 			$gargs = array(
 				'class' => apply_filters( PT_CV_PREFIX_ . 'field_thumbnail_class', implode( ' ', array_filter( $thumbnail_class ) ) ),
 			);
@@ -601,7 +610,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 				$taxo_output = self::_taxonomy_output( $post, true );
 				if ( $taxo_output || ContentViews_Block::is_block() ) {
 					$float	.= ' ' . str_replace( PT_CV_PREFIX . 'thumbnailsm', 'miniwrap', $extra );
-					$output = '<div class="' . PT_CV_PREFIX . 'thumb-wrapper ' . $float . '">' . $output . $taxo_output . '</div>';
+					$output = '<div class="' . PT_CV_PREFIX . 'thumb-wrapper ' . esc_attr( $float ) . '">' . $output . $taxo_output . '</div>';
 				}
 
 				return $output;
@@ -951,6 +960,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 			<?php
 			$newline = "\n";
 			$format	 = $wrap ? "(function($){\$(function(){ {$newline}%s{$newline} });}(jQuery));" : '%s';
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			printf( $format, $js );
 			?>
 			</script>
@@ -971,6 +981,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 
 			ob_start();
 			?>
+			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped before. ?>
 			<style type="text/css" id="<?php echo esc_attr( PT_CV_PREFIX . $prefix . '-style-' . $random_id ); ?>"><?php echo '' . $css; ?></style>
 			<?php
 			return ob_get_clean();
@@ -996,7 +1007,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 					$result = __( 'Read More', 'content-views-query-and-display-post-page' );
 				}
 			} else {
-				// WP translation
+				// phpcs:ignore WordPress.WP.I18n.MissingArgDomain
 				$result = ucwords( rtrim( __( 'Read more...' ), '.' ) );
 			}
 			return $result;
@@ -1011,6 +1022,7 @@ if ( !class_exists( 'PT_CV_Html' ) ) {
 
 			global $cv_pagination_bases;
 			if ( !empty( $cv_pagination_bases ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo "<script id='" . PT_CV_PREFIX . "append-scripts'>if( typeof PT_CV_PAGINATION !== 'undefined' ) { PT_CV_PAGINATION.links = $cv_pagination_bases; }
             </script>";
 			}

@@ -178,7 +178,7 @@ class Svg_Sanitizer {
 	private function is_allowed_tag( $element ) {
 		static $allowed_tags = false;
 		if ( false === $allowed_tags ) {
-			$allowed_tags = $this->get_allowed_elements();
+			$allowed_tags = array_map( 'strtolower', $this->get_allowed_elements() );
 		}
 
 		$tag_name = $element->tagName; // phpcs:ignore -- php DomDocument
@@ -249,7 +249,17 @@ class Svg_Sanitizer {
 	 * @return false|int
 	 */
 	private function has_js_value( $value ) {
-		return preg_match( '/base64|data|(?:java)?script|alert\(|window\.|document/i', $value );
+		return preg_match( '/base64|data|(?:java)?script|alert\(|window\.|document/i', $this->strip_non_printable_characters( $value ) );
+	}
+
+	/**
+	 * Browsers drop tabs and line breaks inside URLs, so they must not split a keyword past the JS check.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	private function strip_non_printable_characters( $value ) {
+		return preg_replace( '/[^ -~]/', '', $value );
 	}
 
 	/**
@@ -266,7 +276,7 @@ class Svg_Sanitizer {
 		$allowed_attributes = [
 			'accent-height',
 			'accumulate',
-			'additivive',
+			'additive',
 			'alignment-baseline',
 			'aria-hidden',
 			'aria-controls',
@@ -637,6 +647,71 @@ class Svg_Sanitizer {
 		}
 	}
 
+	private function is_href_attribute_name( $name ) {
+		return 1 === preg_match( '/(?:^|:)href$/i', trim( $name ) );
+	}
+
+	/**
+	 * Animations can write a value into a link, event handler or style after sanitization, so those targets lose their values.
+	 *
+	 * @param \DOMElement $element
+	 */
+	private function strip_unsafe_animation_values( \DOMElement $element ) {
+		if ( ! in_array( strtolower( $element->tagName ), [ 'animate', 'set' ], true ) ) { // phpcs:ignore -- php DomDocument
+			return;
+		}
+
+		$attributes = iterator_to_array( $element->attributes );
+
+		if ( ! $this->has_unsafe_animation_target( $this->get_animation_targets( $attributes ) ) ) {
+			return;
+		}
+
+		foreach ( $attributes as $attribute ) {
+			if ( in_array( strtolower( $attribute->nodeName ), [ 'values', 'to', 'from', 'by' ], true ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$element->removeAttributeNode( $attribute );
+			}
+		}
+	}
+
+	private function get_animation_targets( array $attributes ) {
+		$targets = [];
+
+		foreach ( $attributes as $attribute ) {
+			if ( 'attributename' === strtolower( $attribute->nodeName ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$targets[] = strtolower( trim( $attribute->value ) );
+			}
+		}
+
+		return $targets;
+	}
+
+	/**
+	 * XML keeps attribute names that differ only by case, and the browser may honor a different one than the first.
+	 *
+	 * @param string[] $targets
+	 * @return bool
+	 */
+	private function has_unsafe_animation_target( array $targets ) {
+		if ( count( $targets ) > 1 ) {
+			return true;
+		}
+
+		foreach ( $targets as $target ) {
+			if ( $this->is_unsafe_animation_target( $target ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function is_unsafe_animation_target( $attribute_name ) {
+		return $this->is_href_attribute_name( $attribute_name )
+			|| 'style' === $attribute_name
+			|| 0 === strpos( $attribute_name, 'on' );
+	}
+
 	/**
 	 * @see https://github.com/darylldoyle/svg-sanitizer/blob/2321a914e/src/Sanitizer.php#L454
 	 */
@@ -728,27 +803,26 @@ class Svg_Sanitizer {
 	 */
 	private function sanitize_elements() {
 		$elements = $this->svg_dom->getElementsByTagName( '*' );
-		// loop through all elements
-		// we do this backwards so we don't skip anything if we delete a node
-		// see comments at: http://php.net/manual/en/class.domnamednodemap.php
 		for ( $index = $elements->length - 1; $index >= 0; $index-- ) {
 			/**
 			 * @var \DOMElement $current_element
 			 */
 			$current_element = $elements->item( $index );
-			// If the tag isn't in the whitelist, remove it and continue with next iteration
 			if ( ! $this->is_allowed_tag( $current_element ) ) {
 				continue;
 			}
 
-			// validate element attributes
 			$this->validate_allowed_attributes( $current_element );
 
 			$this->strip_xlinks( $current_element );
 
+			$this->strip_unsafe_animation_values( $current_element );
+
 			if ( 'use' === strtolower( $current_element->tagName ) ) { // phpcs:ignore -- php DomDocument
 				$this->validate_use_tag( $current_element );
 			}
+
+			$this->sanitize_element_child_nodes( $current_element );
 		}
 	}
 
@@ -804,5 +878,47 @@ class Svg_Sanitizer {
 	private function strip_line_breaks( $content ) {
 		// Remove line breaks.
 		return preg_replace( '/\r|\n/', '', $content );
+	}
+
+	/**
+	 * Convert CDATA children to escaped text so saveXML() cannot re-emit
+	 * a CDATA section that an HTML parser would treat as a breakout.
+	 *
+	 * @param \DOMElement $element
+	 */
+	private function sanitize_element_child_nodes( \DOMElement $element ) {
+		$child_nodes = iterator_to_array( $element->childNodes ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+
+		foreach ( $child_nodes as $child ) {
+			if ( XML_TEXT_NODE === $child->nodeType ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$child->nodeValue = $this->sanitize_text_node_value( $child->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				continue;
+			}
+
+			if ( XML_CDATA_SECTION_NODE === $child->nodeType ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$text_node = $element->ownerDocument->createTextNode( // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+					$this->sanitize_text_node_value( $child->nodeValue ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				);
+				$element->replaceChild( $text_node, $child );
+			}
+		}
+	}
+
+	/**
+	 * Strip CDATA markers and angle brackets from text so inlined SVG
+	 * cannot introduce live HTML markup.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	private function sanitize_text_node_value( $value ) {
+		if ( '' === $value ) {
+			return $value;
+		}
+
+		$value = str_replace( [ '<![CDATA[', ']]>' ], '', $value );
+		$value = str_replace( [ '<', '>' ], '', $value );
+
+		return $value;
 	}
 }

@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @package Customer_Email_Verification
  * @since 1.0.0
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Customizer_Options {
 
 	/**
@@ -141,12 +142,18 @@ class CEV_Customizer_Options {
 			'cev_verification_email_heading_ed'           => __( 'You recently changed the email address {site_title}', 'customer-email-verification' ),
 			'cev_verification_email_subject_ed'           => __( 'Please Verify Your Email Address on {site_title}', 'customer-email-verification' ),
 			'cev_verification_email_body_ed'              => __( 'To complete your order on {site_title}, please confirm your email address. This ensures we have the right email in case we need to contact you.<p>Your verification code: {cev_user_verification_pin}</p>', 'customer-email-verification' ),
-			
+
+			// Email content defaults - Account Verification (verify on login).
+			'cev_verification_email_heading_av'           => __( 'Verify Your Email Address', 'customer-email-verification' ),
+			'cev_verification_email_subject_av'           => __( 'Please Verify Your Email Address on {site_title}', 'customer-email-verification' ),
+			'cev_verification_email_body_av'              => __( 'Please verify your email address to continue using your account on {site_title}.<p>Your verification code: <strong>{cev_user_verification_pin}</strong></p>', 'customer-email-verification' ),
+
 			'cev_header_button_size_pro'                  => '14px',
-			
+
 			// Footer content defaults.
 			'cev_new_verification_Footer_content'         => '',
 			'cev_new_verification_Footer_content_che'     => '',
+			'cev_new_verification_Footer_content_av'      => '',
 			
 			// Popup style defaults.
 			'cev_verification_image'                      => cev_pro()->plugin_dir_url() . 'assets/css/images/email-verification.svg',
@@ -167,12 +174,18 @@ class CEV_Customizer_Options {
 			'cev_login_hide_otp_section'                   => '0',
 			'cev_popup_button_size'                        => 'normal',
 			'cev_widget_type'                              => 'popup_registration',
+			'cev_show_verify_button'                       => 'hide',
 			
 			// Popup content defaults - Registration.
 			'cev_verification_header'                     => __( 'Verify its you.', 'customer-email-verification' ),
 			'cev_verification_message'                    => __( 'We sent verification code to  {customer_email}. To verify your email address, please check your inbox and enter the code below.', 'customer-email-verification' ),
 			'cev_verification_widget_footer'               => __( "Didn't receive an email? <strong>{cev_resend_verification}</strong>", 'customer-email-verification' ),
-			
+
+			// Popup content defaults - Account Verification (verify on login).
+			'cev_account_verify_header'                   => __( 'Verify your email', 'customer-email-verification' ),
+			'cev_account_verify_message'                  => __( 'We sent a verification code to {customer_email}. Please check your inbox and enter the code below.', 'customer-email-verification' ),
+			'cev_account_verify_footer'                   => '',
+
 			// Popup content defaults - Login Authentication.
 			'cev_login_auth_header'                       => __( 'Verify its you.', 'customer-email-verification' ),
 			'cev_login_auth_message'                      => __( 'We sent verification code to  {customer_email}. To verify your email address, please check your inbox and enter the code below.', 'customer-email-verification' ),
@@ -223,7 +236,32 @@ If you don't recognize this activity, please change your password right away.
 
 Thanks", 'customer-email-verification' ),
 			'cev_login_otp_footer_content'                => '',
+
+			// Re-engagement reminder email defaults (Task 5d).
+			'cev_reengagement_email_subject'              => __( 'Finish setting up your {site_title} account', 'customer-email-verification' ),
+			'cev_reengagement_email_heading'              => __( "You're almost there!", 'customer-email-verification' ),
+			'cev_reengagement_email_body'                 => __( "Hi {cev_display_name},\n\nYou started creating an account at {site_title} but never finished verifying your email. Click the button below to come back and complete your registration.", 'customer-email-verification' ),
+			'cev_reengagement_email_button_text'          => __( 'Complete sign up', 'customer-email-verification' ),
+			'cev_reengagement_email_button_url'           => '{registration_page_url}',
+			'cev_reengagement_footer_content'             => '',
 		);
+
+		// Smart Form defaults — seeded on fresh install for all 4 templates.
+		$sf_sub = __( 'Choose how you\'d like to continue', 'customer-email-verification' );
+		$sf_log = __( 'Log in', 'customer-email-verification' );
+		$sf_reg = __( 'Create account', 'customer-email-verification' );
+		foreach ( array( 't1', 't2', 't3', 't4' ) as $t ) {
+			$cev_default[ 'cev_sf_' . $t . '_brand_color' ]     = '#4f46e5';
+			$cev_default[ 'cev_sf_' . $t . '_btn_font_color' ]  = '#ffffff';
+			$cev_default[ 'cev_sf_' . $t . '_subheading' ]      = $sf_sub;
+			$cev_default[ 'cev_sf_' . $t . '_login_button' ]    = $sf_log;
+			$cev_default[ 'cev_sf_' . $t . '_register_button' ] = $sf_reg;
+		}
+		// Templates 2 & 3 — brand-panel / banner fields.
+		$cev_default['cev_sf_t2_panel_bg_solid']   = '#4f46e5';
+		$cev_default['cev_sf_t2_panel_text_color'] = '#ffffff';
+		$cev_default['cev_sf_t3_panel_bg_solid']   = '#4f46e5';
+		$cev_default['cev_sf_t3_panel_text_color'] = '#ffffff';
 
 		return $cev_default;
 	}
@@ -368,6 +406,55 @@ Thanks", 'customer-email-verification' ),
 			'refresh'     => true,
 		);
 
+		// Verify Button visibility. Hide (default) keeps the current behaviour —
+		// the OTP auto-verifies as soon as the last digit is entered. Show
+		// renders a Verify button and disables the auto-verify, so the customer
+		// must click the button to submit the code.
+		$settings['cev_show_verify_button'] = array(
+			'title'       => esc_html__( 'Verify Button', 'customer-email-verification' ),
+			'parent'      => 'cev_verification_popup_style',
+			'type'        => 'select',
+			'default'     => $this->get_option_val( 'cev_show_verify_button' ),
+			'options'     => array(
+				'hide' => __( 'Hide', 'customer-email-verification' ),
+				'show' => __( 'Show', 'customer-email-verification' ),
+			),
+			'show'        => true,
+			'option_name' => 'cev_show_verify_button',
+			'option_type' => 'key',
+			'refresh'     => true,
+		);
+
+		// Verify Button colors. These drive the shared popup design tokens
+		// (--cev-popup-accent / --cev-popup-on-accent in popup_style_tokens()),
+		// so they colour the visible Verify button and every other accent
+		// button in the verification popups. The cev_verify_btn_color_field
+		// class is used by the inline script in cev-customizer.php to show
+		// these fields only while "Verify Button" is set to Show.
+		$settings['cev_button_color_widget_header'] = array(
+			'title'       => esc_html__( 'Button Color', 'customer-email-verification' ),
+			'parent'      => 'cev_verification_popup_style',
+			'type'        => 'color',
+			'class'       => 'cev_verify_btn_color_field',
+			'default'     => $this->get_option_val( 'cev_button_color_widget_header' ),
+			'show'        => true,
+			'option_name' => 'cev_button_color_widget_header',
+			'option_type' => 'key',
+			'refresh'     => true,
+		);
+
+		$settings['cev_button_text_color_widget_header'] = array(
+			'title'       => esc_html__( 'Button Font Color', 'customer-email-verification' ),
+			'parent'      => 'cev_verification_popup_style',
+			'type'        => 'color',
+			'class'       => 'cev_verify_btn_color_field',
+			'default'     => $this->get_option_val( 'cev_button_text_color_widget_header' ),
+			'show'        => true,
+			'option_name' => 'cev_button_text_color_widget_header',
+			'option_type' => 'key',
+			'refresh'     => true,
+		);
+
 		// Popup Header Section Title.
 		$settings['cev_verification_widget_style_Popup_Header'] = array(
 			'title'  => esc_html__( 'Popup Header', 'customer-email-verification' ),
@@ -444,6 +531,7 @@ Thanks", 'customer-email-verification' ),
 				'popup_login_auth'   => __( 'Login Authentication Popup', 'customer-email-verification' ),
 				'popup_checkout'      => __( 'Checkout Email Popup', 'customer-email-verification' ),
 				'popup_checkout_otp'  => __( 'Checkout OTP Popup', 'customer-email-verification' ),
+				'popup_account_verify' => __( 'Account Verification Popup', 'customer-email-verification' ),
 			),
 			'show'        => true,
 			'option_name' => 'cev_widget_type',
@@ -619,16 +707,60 @@ Thanks", 'customer-email-verification' ),
 			'refresh'     => true,
 		);
 
+		// Account Verification Popup - Header Text.
+		$settings['cev_account_verify_header'] = array(
+			'title'       => esc_html__( 'Header Text', 'customer-email-verification' ),
+			'parent'      => 'cev_verificaion_popup_message',
+			'default'     => $this->get_option_val( 'cev_account_verify_header' ),
+			'placeholder' => isset( $this->defaults['cev_account_verify_header'] ) ? $this->defaults['cev_account_verify_header'] : esc_html__( 'Header Text', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_account_verify_header',
+			'option_type' => 'key',
+			'class'       => 'popup_account_verify_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Account Verification Popup - Message.
+		$settings['cev_account_verify_message'] = array(
+			'title'       => esc_html__( 'Message', 'customer-email-verification' ),
+			'parent'      => 'cev_verificaion_popup_message',
+			'default'     => $this->get_option_val( 'cev_account_verify_message' ),
+			'placeholder' => isset( $this->defaults['cev_account_verify_message'] ) ? $this->defaults['cev_account_verify_message'] : esc_html__( 'Message', 'customer-email-verification' ),
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_account_verify_message',
+			'option_type' => 'key',
+			'class'       => 'popup_account_verify_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Account Verification Popup - Footer Content.
+		$settings['cev_account_verify_footer'] = array(
+			'title'       => esc_html__( 'Footer Content', 'customer-email-verification' ),
+			'parent'      => 'cev_verificaion_popup_message',
+			'default'     => $this->get_option_val( 'cev_account_verify_footer' ),
+			'placeholder' => isset( $this->defaults['cev_account_verify_footer'] ) ? $this->defaults['cev_account_verify_footer'] : esc_html__( 'Footer Content', 'customer-email-verification' ),
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_account_verify_footer',
+			'option_type' => 'key',
+			'class'       => 'popup_account_verify_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
 		// Available Variables Info Block.
 		$available_variables = '<code>You can use HTML tags : &lt;a&gt;, &lt;strong&gt;, &lt;i&gt; and placeholders:{site_title}<br>{customer_email}<br>{cev_resend_verification}</code>';
 
 		// Remove {customer_email} and {cev_resend_verification} for registration popup and checkout email popup.
-		if ( isset( $_GET['preview'] ) && ( 'popup_registration' === $_GET['preview'] || 'popup_checkout' === $_GET['preview'] ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only customizer preview selector; no state change.
+		$cev_preview = isset( $_GET['preview'] ) ? sanitize_text_field( wp_unslash( $_GET['preview'] ) ) : '';
+		if ( 'popup_registration' === $cev_preview || 'popup_checkout' === $cev_preview ) {
 			$available_variables = '<code>You can use HTML tags : &lt;a&gt;, &lt;strong&gt;, &lt;i&gt; and placeholders:{site_title}</code>';
 		}
 		
 		// For checkout OTP popup, show all variables.
-		if ( isset( $_GET['preview'] ) && 'popup_checkout_otp' === $_GET['preview'] ) {
+		if ( 'popup_checkout_otp' === $cev_preview ) {
 			$available_variables = '<code>You can use HTML tags : &lt;a&gt;, &lt;strong&gt;, &lt;i&gt; and placeholders:{site_title}<br>{customer_email}<br>{cev_resend_verification}</code>';
 		}
 
@@ -638,7 +770,7 @@ Thanks", 'customer-email-verification' ),
 			'default' => $available_variables,
 			'type'    => 'codeinfo',
 			'show'    => true,
-			'class'   => 'popup_registration_sub_menu popup_login_auth_sub_menu popup_checkout_sub_menu popup_checkout_otp_sub_menu all_status_submenu',
+			'class'   => 'popup_registration_sub_menu popup_login_auth_sub_menu popup_checkout_sub_menu popup_checkout_otp_sub_menu popup_account_verify_sub_menu all_status_submenu',
 		);
 
 
@@ -822,11 +954,54 @@ Thanks", 'customer-email-verification' ),
 				'email_edit_account'  => __( 'Edit Account Email', 'customer-email-verification' ),
 				'email_login_otp'     => __( 'New Login OTP', 'customer-email-verification' ),
 				'email_login_auth'    => __( 'New Login Authentication', 'customer-email-verification' ),
+				'email_reengagement'  => __( 'Re-engagement Reminder', 'customer-email-verification' ),
+				'email_account_verify' => __( 'Account Verification', 'customer-email-verification' ),
 			),
 			'show'        => true,
 			'option_name' => 'email_type',
 			'option_type' => 'key',
 			'previewType' => true,
+		);
+
+		// Account Verification Email - Subject.
+		$settings['cev_verification_email_subject_av'] = array(
+			'title'       => esc_html__( 'Email Subject', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_verification_email_subject_av' ),
+			'placeholder' => isset( $this->defaults['cev_verification_email_subject_av'] ) ? $this->defaults['cev_verification_email_subject_av'] : esc_html__( 'Email Subject', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_verification_email_subject_av',
+			'option_type' => 'key',
+			'class'       => 'email_account_verify_sub_menu all_status_submenu',
+		);
+
+		// Account Verification Email - Heading.
+		$settings['cev_verification_email_heading_av'] = array(
+			'title'       => esc_html__( 'Email Heading', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_verification_email_heading_av' ),
+			'placeholder' => isset( $this->defaults['cev_verification_email_heading_av'] ) ? $this->defaults['cev_verification_email_heading_av'] : esc_html__( 'Email Heading', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_verification_email_heading_av',
+			'option_type' => 'key',
+			'class'       => 'email_account_verify_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Account Verification Email - Body Content.
+		$settings['cev_verification_email_body_av'] = array(
+			'title'       => esc_html__( 'Verification Message', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_verification_email_body_av' ),
+			'placeholder' => isset( $this->defaults['cev_verification_email_body_av'] ) ? $this->defaults['cev_verification_email_body_av'] : esc_html__( 'Verification Message', 'customer-email-verification' ),
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_verification_email_body_av',
+			'option_type' => 'key',
+			'class'       => 'email_account_verify_sub_menu all_status_submenu',
+			'refresh'     => true,
 		);
 
 		// Registration Email - Subject.
@@ -1034,6 +1209,75 @@ Thanks", 'customer-email-verification' ),
 			'refresh'     => true,
 		);
 
+		// Re-engagement Reminder Email - Subject (Task 5d).
+		$settings['cev_reengagement_email_subject'] = array(
+			'title'       => esc_html__( 'Email Subject', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_email_subject' ),
+			'placeholder' => isset( $this->defaults['cev_reengagement_email_subject'] ) ? $this->defaults['cev_reengagement_email_subject'] : esc_html__( 'Email Subject', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_email_subject',
+			'option_type' => 'key',
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+		);
+
+		// Re-engagement Reminder Email - Heading.
+		$settings['cev_reengagement_email_heading'] = array(
+			'title'       => esc_html__( 'Email Heading', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_email_heading' ),
+			'placeholder' => isset( $this->defaults['cev_reengagement_email_heading'] ) ? $this->defaults['cev_reengagement_email_heading'] : esc_html__( 'Email Heading', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_email_heading',
+			'option_type' => 'key',
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Re-engagement Reminder Email - Body.
+		$settings['cev_reengagement_email_body'] = array(
+			'title'       => esc_html__( 'Email Body', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_email_body' ),
+			'placeholder' => isset( $this->defaults['cev_reengagement_email_body'] ) ? $this->defaults['cev_reengagement_email_body'] : esc_html__( 'Email Body', 'customer-email-verification' ),
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_email_body',
+			'option_type' => 'key',
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Re-engagement Reminder Email - Button Text.
+		$settings['cev_reengagement_email_button_text'] = array(
+			'title'       => esc_html__( 'Button Text', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_email_button_text' ),
+			'placeholder' => isset( $this->defaults['cev_reengagement_email_button_text'] ) ? $this->defaults['cev_reengagement_email_button_text'] : esc_html__( 'Button Text', 'customer-email-verification' ),
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_email_button_text',
+			'option_type' => 'key',
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
+		// Re-engagement Reminder Email - Button URL.
+		$settings['cev_reengagement_email_button_url'] = array(
+			'title'       => esc_html__( 'Button Link', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_email_button_url' ),
+			'placeholder' => '{registration_page_url}',
+			'type'        => 'text',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_email_button_url',
+			'option_type' => 'key',
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+			'refresh'     => true,
+		);
+
 		// Available Variables Info Block.
 		$email_type = $this->get_option_val( 'email_type' );
 		// When previewing a specific email type in the Customizer, use the
@@ -1054,6 +1298,11 @@ Thanks", 'customer-email-verification' ),
 		// New Login Authentication email variables.
 		if ( 'email_login_auth' === $email_type ) {
 			$available_email_vars = '<code>You can use HTML tags : &lt;a&gt;, &lt;strong&gt;, &lt;i&gt; and placeholders:{site_title}<br>{cev_display_name}<br>{login_browser}<br>{login_device}<br>{login_time}<br>{login_ip}<br>{change_password}</code>';
+		}
+
+		// Re-engagement Reminder email variables (Task 5d).
+		if ( 'email_reengagement' === $email_type ) {
+			$available_email_vars = '<code>You can use HTML tags : &lt;a&gt;, &lt;strong&gt;, &lt;i&gt; and placeholders:{site_title}<br>{cev_display_name}<br>{cev_user_email}<br>{registration_page_url}</code>';
 		}
 
 		$settings['cev_email_code_block'] = array(
@@ -1127,6 +1376,34 @@ Thanks", 'customer-email-verification' ),
 			'option_type' => 'key',
 			'refresh'     => true,
 			'class'       => 'email_login_auth_sub_menu all_status_submenu',
+		);
+
+		// Re-engagement Reminder Email - Footer Content (Task 5d).
+		$settings['cev_reengagement_footer_content'] = array(
+			'title'       => esc_html__( 'Addition Footer Content', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_reengagement_footer_content' ),
+			'placeholder' => '',
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_reengagement_footer_content',
+			'option_type' => 'key',
+			'refresh'     => true,
+			'class'       => 'email_reengagement_sub_menu all_status_submenu',
+		);
+
+		// Account Verification Email - Footer Content.
+		$settings['cev_new_verification_Footer_content_av'] = array(
+			'title'       => esc_html__( 'Addition Footer Content', 'customer-email-verification' ),
+			'parent'      => 'cev_email_content',
+			'default'     => $this->get_option_val( 'cev_new_verification_Footer_content_av' ),
+			'placeholder' => '',
+			'type'        => 'textarea',
+			'show'        => true,
+			'option_name' => 'cev_new_verification_Footer_content_av',
+			'option_type' => 'key',
+			'refresh'     => true,
+			'class'       => 'email_account_verify_sub_menu all_status_submenu',
 		);
 
 		return $settings;

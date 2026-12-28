@@ -1,6 +1,43 @@
 == Changelog ==
 
-= [next-version] - yyyy-mm-dd =
+= [4.0.2] - 2026-12-17 =
+* Fixed:
+    * Various bug fixes and improvements.
+    * A charge whose amount differs from the order total now adds an order note.
+    * Order-pay reuses the order's payment session after a failed attempt.
+
+= [4.0.1] - 2026-11-16 =
+* Fixed:
+    * Incompatibility with sequential order numbers.
+    * Missing tax amount in embedded mode.
+
+= [4.0.0] - 2026-10-28 =
+* Changed:
+    * Refactored plugin code base.
+    * Rebranded settings interface.
+
+* Added:
+    * Export Logs feature.
+
+* Compatibility:
+    * Tested up to WP 7.1.
+    * Tested up to WC 11.2.
+
+= [3.5.11] - 2026-09-28 =
+* Fixed:
+    * Prevent a double payment when creating an account during the checkout retrying a cancelled payment.
+
+= [3.5.10] - 2026-07-14 =
+* Fixed:
+    * Updated WebSDK to version 1.29 to properly handle an issue with Apple Pay.
+    * Fixed a race condition when handling refunds which prevented them from being properly recorded.
+
+= [3.5.9] - 2026-06-23 =
+* Fixed:
+    * Edge case where double payment was possible leaving no trace in Woo about it.
+
+* Changed:
+    * Increased default TTL to reduce the chance of issues with checkout needing a refresh after a LIST expired.
 
 = [3.5.8] - 2026-05-05 =
 * Fixed:

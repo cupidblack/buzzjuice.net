@@ -48,6 +48,12 @@ if (!defined('BUZZ_SSO_SECRET')) define('BUZZ_SSO_SECRET', getenv('BUZZ_SSO_SECR
 
 if (!defined('WP_BASE_SITE_URL')) define('WP_BASE_SITE_URL', getenv('WP_BASE_SITE_URL'));
 
+// IAPD DB
+if (!defined('IAPD_DB_HOST')) define('IAPD_DB_HOST', getenv('IAPD_DB_HOST'));
+if (!defined('IAPD_DB_USER')) define('IAPD_DB_USER', getenv('IAPD_DB_USER'));
+if (!defined('IAPD_DB_PASS')) define('IAPD_DB_PASS', getenv('IAPD_DB_PASS'));
+if (!defined('IAPD_DB_NAME')) define('IAPD_DB_NAME', getenv('IAPD_DB_NAME'));
+
 // WORDPRESS DB
 if (!defined('WP_DB_HOST')) define('WP_DB_HOST', getenv('WORDPRESS_DB_HOST'));
 if (!defined('WP_DB_USER')) define('WP_DB_USER', getenv('WORDPRESS_DB_USER'));
@@ -70,6 +76,15 @@ if (!defined('WOWONDER_DB_PASS')) define('WOWONDER_DB_PASS', getenv('WOWONDER_DB
 if (!defined('WOWONDER_DB_NAME')) define('WOWONDER_DB_NAME', getenv('WOWONDER_DB_NAME'));
 
 // Connection helpers
+function get_iapd_db_conn() {
+    static $conn = null;
+    if ($conn) return $conn;
+    $conn = new mysqli(IAPD_DB_HOST, IAPD_DB_USER, IAPD_DB_PASS, IAPD_DB_NAME);
+    if ($conn->connect_errno) return false;
+    $conn->set_charset('utf8mb4');
+    return $conn;
+}
+
 function get_palmier_db_conn() {
     static $conn = null;
     if ($conn) return $conn;
@@ -78,6 +93,50 @@ function get_palmier_db_conn() {
     $conn->set_charset('utf8mb4');
     return $conn;
 }
+
+
+/**
+ * Millennium Timezone database configuration.
+ *
+ * Tables are stored in the koware_iapd database and use
+ * the millennium_timezone_ prefix.
+ */
+if (!defined('MILLENNIUM_TIMEZONE_DB_NAME')) {
+    define('MILLENNIUM_TIMEZONE_DB_NAME', 'koware_iapd');
+}
+
+if (!defined('MILLENNIUM_TIMEZONE_TABLE_PREFIX')) {
+    define(
+        'MILLENNIUM_TIMEZONE_TABLE_PREFIX',
+        'millennium_timezone_'
+    );
+}
+
+/**
+ * Return a fully qualified, quoted Millennium Timezone table name.
+ *
+ * Example:
+ * millennium_timezone_table('snapshot')
+ * returns `koware_iapd`.`millennium_timezone_snapshot`
+ *
+ * Only use fixed, application-controlled suffixes.
+ */
+if (!function_exists('millennium_timezone_table')) {
+    function millennium_timezone_table(string $suffix): string
+    {
+        if (!preg_match('/^[a-z][a-z0-9_]*$/', $suffix)) {
+            throw new InvalidArgumentException(
+                'Invalid Millennium Timezone table suffix.'
+            );
+        }
+
+        return '`' . MILLENNIUM_TIMEZONE_DB_NAME . '`.`'
+            . MILLENNIUM_TIMEZONE_TABLE_PREFIX
+            . $suffix . '`';
+    }
+}
+
+
 
 function get_wp_db_conn() {
     static $conn = null;

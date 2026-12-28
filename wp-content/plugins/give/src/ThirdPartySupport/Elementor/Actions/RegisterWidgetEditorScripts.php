@@ -2,6 +2,7 @@
 
 namespace Give\ThirdPartySupport\Elementor\Actions;
 
+use Give\DonationForms\Actions\AddEmbedHomeUrlInlineScript;
 use Give\DonationForms\AsyncData\Actions\LoadAsyncDataAssets;
 use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
@@ -73,6 +74,8 @@ class RegisterWidgetEditorScripts
     }
 
     /**
+     * @since 4.20.0.2 print the site's home URL so the widget's own embed script can validate the embed
+     *   roots it reads.
      * @since 4.7.1
      */
     private function registerLegacyGiveFormWidgetScripts()
@@ -93,9 +96,14 @@ class RegisterWidgetEditorScripts
             [],
             $scriptAsset['version']
         );
+
+        (new AddEmbedHomeUrlInlineScript())(self::LEGACY_GIVE_FORM_WIDGET_SCRIPT_NAME);
     }
 
     /**
+     * @since 4.20.0.2 print the site's home URL so the widget's own embed script can validate the embed
+     *   roots it reads.
+     * @since 4.19.1 Set explicit versions on the enqueued assets.
      * @since 4.7.0
      */
     private function registerDonationFormWidgetScripts()
@@ -113,7 +121,11 @@ class RegisterWidgetEditorScripts
         wp_register_style(
             self::DONATION_FORM_WIDGET_SCRIPT_NAME,
             GIVE_PLUGIN_URL . 'build/elementorDonationFormWidget.css',
+            [],
+            GIVE_VERSION
         );
+
+        (new AddEmbedHomeUrlInlineScript())(self::DONATION_FORM_WIDGET_SCRIPT_NAME);
     }
 
     /**

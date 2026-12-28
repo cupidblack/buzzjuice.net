@@ -1,12 +1,12 @@
 <?php
 /**
- * Checkout AJAX Handler for Customer Email Verification
+ * Checkout AJAX Handler for Customer Email Verification PRO
  *
  * Handles all AJAX requests related to checkout verification including
  * sending verification codes, verifying codes, and custom email verification.
  * All responses follow the standardized JSON schema.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Manages all AJAX handlers for checkout verification with standardized responses.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Checkout_Ajax {
 
 	/**
@@ -92,8 +93,8 @@ class CEV_Checkout_Ajax {
 			}
 
 			// Get and validate email.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-			$email = isset( $_POST['email'] ) ? wc_clean( wp_unslash( $_POST['email'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified above.
+			$email = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 
 			if ( empty( $email ) ) {
 				CEV_Ajax_Response::send_missing_field_error( 'email' );
@@ -103,6 +104,19 @@ class CEV_Checkout_Ajax {
 			if ( ! is_email( $email ) ) {
 				CEV_Ajax_Response::send_invalid_email_error( $email );
 				return;
+			}
+
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $email, 'checkout' );
+				if ( is_wp_error( $preflight ) ) {
+					CEV_Ajax_Response::send_error(
+						$preflight->get_error_code(),
+						$preflight->get_error_message(),
+						array( 'email' => $email )
+					);
+					return;
+				}
 			}
 
 			// Check if email is already verified.
@@ -134,7 +148,7 @@ class CEV_Checkout_Ajax {
 
 			if ( $result['success'] ) {
 				// Snapshot cart total at OTP send time to prevent cart manipulation bypass.
-				WC()->session->set( 'cev_cart_total_at_otp_send', WC()->cart->subtotal );
+				WC()->session->set( 'cev_cart_total_at_otp_send', (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax() );
 
 				// Get updated resend limit info after sending.
 				$updated_limit_info = $this->get_guest_resend_limit_info( $email );
@@ -148,12 +162,10 @@ class CEV_Checkout_Ajax {
 					'email_sent'
 				);
 			} else {
-				// Log error and return generic message.
-				error_log( 'CEV Checkout: Failed to send verification email to ' . $email . ' - ' . $result['error'] );
+				// Return a generic failure message to the customer.
 				CEV_Ajax_Response::send_send_failed_error( 'Email send failed for: ' . $email );
 			}
 		} catch ( Exception $e ) {
-			error_log( 'CEV Checkout AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -175,8 +187,8 @@ class CEV_Checkout_Ajax {
 			}
 
 			// Get and validate PIN.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-			$post_pin = isset( $_POST['pin'] ) ? wc_clean( wp_unslash( $_POST['pin'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified above.
+			$post_pin = isset( $_POST['pin'] ) ? sanitize_text_field( wp_unslash( $_POST['pin'] ) ) : '';
 
 			if ( empty( $post_pin ) ) {
 				CEV_Ajax_Response::send_missing_field_error( 'pin' );
@@ -185,6 +197,7 @@ class CEV_Checkout_Ajax {
 
 			// Get verification data from session.
 			$cev_user_verification_data_raw = WC()->session->get( 'cev_user_verification_data' );
+			/** @var \stdClass|null $cev_user_verification_data Decoded WooCommerce session payload. */
 			$cev_user_verification_data     = ! is_null( $cev_user_verification_data_raw ) ? json_decode( $cev_user_verification_data_raw ) : null;
 
 			if ( empty( $cev_user_verification_data ) || ! isset( $cev_user_verification_data->pin ) || ! isset( $cev_user_verification_data->email ) ) {
@@ -222,6 +235,10 @@ class CEV_Checkout_Ajax {
 			if ( $session_pin === $post_pin ) {
 				$this->set_verified_session_data( $session_email );
 				$this->mark_user_as_verified( $session_email );
+				// Analytics: successful verification at checkout.
+				if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+					cev_pro()->function->log_event( $session_email, 'otp_verified', 'checkout' );
+				}
 				CEV_Ajax_Response::send_success(
 					array(
 						'emailAddress' => $session_email,
@@ -230,6 +247,10 @@ class CEV_Checkout_Ajax {
 					'verified'
 				);
 			} else {
+				// Analytics: failed verification attempt.
+				if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+					cev_pro()->function->log_event( $session_email, 'otp_failed', 'checkout' );
+				}
 				// Increment failed attempts counter.
 				$failed_attempts++;
 				if ( $failed_attempts >= $max_attempts ) {
@@ -244,7 +265,6 @@ class CEV_Checkout_Ajax {
 				}
 			}
 		} catch ( Exception $e ) {
-			error_log( 'CEV Checkout Verify AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -263,8 +283,9 @@ class CEV_Checkout_Ajax {
 			if ( is_user_logged_in() ) {
 				$user_id = get_current_user_id();
 
-				// Already verified — return already_verified (JS handles this gracefully).
-				if ( 'true' === get_user_meta( $user_id, 'customer_email_verified', true ) ) {
+				// Already verified (or pending a paid order) — return
+				// already_verified (JS handles this gracefully).
+				if ( cev_pro()->function->is_user_email_verified( $user_id ) ) {
 					CEV_Ajax_Response::send_success(
 						array( 'logged_in' => true, 'isAlreadyVerified' => true ),
 						__( 'Email is already verified.', 'customer-email-verification' ),
@@ -314,8 +335,8 @@ class CEV_Checkout_Ajax {
 			}
 
 			// Get and validate email.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-			$email = isset( $_POST['email'] ) ? wc_clean( wp_unslash( $_POST['email'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified above.
+			$email = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 
 			if ( empty( $email ) ) {
 				CEV_Ajax_Response::send_missing_field_error( 'email' );
@@ -325,6 +346,19 @@ class CEV_Checkout_Ajax {
 			if ( ! is_email( $email ) ) {
 				CEV_Ajax_Response::send_invalid_email_error( $email );
 				return;
+			}
+
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $email, 'checkout' );
+				if ( is_wp_error( $preflight ) ) {
+					CEV_Ajax_Response::send_error(
+						$preflight->get_error_code(),
+						$preflight->get_error_message(),
+						array( 'email' => $email )
+					);
+					return;
+				}
 			}
 
 			// Set unverified session data initially.
@@ -374,12 +408,10 @@ class CEV_Checkout_Ajax {
 					'email_sent'
 				);
 			} else {
-				// Log error and return generic message.
-				error_log( 'CEV Custom Verification: Failed to send email to ' . $email . ' - ' . $result['error'] );
+				// Return a generic failure message to the customer.
 				CEV_Ajax_Response::send_send_failed_error( 'Email send failed for: ' . $email );
 			}
 		} catch ( Exception $e ) {
-			error_log( 'CEV Custom Verification AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -402,8 +434,8 @@ class CEV_Checkout_Ajax {
 			}
 
 			// Get and validate email.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-			$email = isset( $_POST['email'] ) ? wc_clean( wp_unslash( $_POST['email'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified above.
+			$email = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 
 			if ( empty( $email ) ) {
 				CEV_Ajax_Response::send_error(
@@ -431,6 +463,23 @@ class CEV_Checkout_Ajax {
 
 			$checkout_wc = $this->is_checkout_wc_active();
 
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $email, 'checkout' );
+				if ( is_wp_error( $preflight ) ) {
+					CEV_Ajax_Response::send_error(
+						$preflight->get_error_code(),
+						$preflight->get_error_message(),
+						array(
+							'email'      => $email,
+							'field'      => 'email',
+							'checkoutWC' => $checkout_wc,
+						)
+					);
+					return;
+				}
+			}
+
 			// Check if email is already verified.
 			$verified = cev_pro()->function->check_email_verify( $email );
 
@@ -453,6 +502,7 @@ class CEV_Checkout_Ajax {
 			// Skipping session check for logged-in users prevents stale session data from blocking OTP.
 			if ( ! is_user_logged_in() ) {
 				$cev_user_verified_data_raw = WC()->session->get( 'cev_user_verified_data' );
+				/** @var \stdClass|null $cev_user_verified_data Decoded WooCommerce session payload. */
 				$cev_user_verified_data     = ! is_null( $cev_user_verified_data_raw ) ? json_decode( $cev_user_verified_data_raw ) : null;
 
 				if ( isset( $cev_user_verified_data->email ) && $cev_user_verified_data->email === $email && true === $cev_user_verified_data->verified ) {
@@ -471,6 +521,7 @@ class CEV_Checkout_Ajax {
 
 			// Check if verification email was already sent for this email.
 			$cev_user_verification_data_raw = WC()->session->get( 'cev_user_verification_data' );
+			/** @var \stdClass|null $cev_user_verification_data Decoded WooCommerce session payload. */
 			$cev_user_verification_data     = ! is_null( $cev_user_verification_data_raw ) ? json_decode( $cev_user_verification_data_raw ) : null;
 
 			if ( isset( $cev_user_verification_data->email ) && $cev_user_verification_data->email === $email ) {
@@ -511,7 +562,7 @@ class CEV_Checkout_Ajax {
 
 			if ( $result['success'] ) {
 				// Snapshot cart total at OTP send time to prevent cart manipulation bypass.
-				WC()->session->set( 'cev_cart_total_at_otp_send', WC()->cart->subtotal );
+				WC()->session->set( 'cev_cart_total_at_otp_send', (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax() );
 
 				CEV_Ajax_Response::send_success(
 					array(
@@ -524,8 +575,7 @@ class CEV_Checkout_Ajax {
 					'email_sent'
 				);
 			} else {
-				// Log error and return generic message.
-				error_log( 'CEV Inline Checkout: Failed to send email to ' . $email . ' - ' . $result['error'] );
+				// Return a generic failure message to the customer.
 				CEV_Ajax_Response::send_error(
 					'send_failed',
 					__( 'Failed to send verification email. Please try again later.', 'customer-email-verification' ),
@@ -535,7 +585,6 @@ class CEV_Checkout_Ajax {
 				);
 			}
 		} catch ( Exception $e ) {
-			error_log( 'CEV Inline Checkout AJAX Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -622,8 +671,12 @@ class CEV_Checkout_Ajax {
 			'verified' => true,
 		);
 
-		if ( ! WC()->session->has_session() ) {
-			WC()->session->set_customer_session_cookie( true );
+		$cev_session = WC()->session;
+		if ( method_exists( $cev_session, 'has_session' )
+			&& method_exists( $cev_session, 'set_customer_session_cookie' )
+			&& ! $cev_session->has_session()
+		) {
+			$cev_session->set_customer_session_cookie( true );
 		}
 
 		WC()->session->set( 'cev_user_verified_data', wp_json_encode( $verification_data ) );
@@ -639,9 +692,22 @@ class CEV_Checkout_Ajax {
 	 */
 	private function mark_user_as_verified( $email ) {
 		$user = get_user_by( 'email', $email );
-		if ( $user ) {
-			update_user_meta( $user->ID, 'customer_email_verified', 'true' );
+		if ( ! $user ) {
+			return;
 		}
+
+		// Paid-Order Gatekeeping: hold the user in the `pending_paid_order`
+		// state (email proven, perks held) until their first paid order
+		// completes. Off → original two-state behaviour ('true').
+		if ( cev_pro()->function->cev_pro_paid_order_gatekeeping_enabled() ) {
+			update_user_meta( $user->ID, 'customer_email_verified', 'pending_paid_order' );
+			if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+				cev_pro()->function->log_event( $email, 'verification_pending_paid_order', 'checkout', array(), $user->ID );
+			}
+			return;
+		}
+
+		update_user_meta( $user->ID, 'customer_email_verified', 'true' );
 	}
 
 	/**
@@ -660,6 +726,7 @@ class CEV_Checkout_Ajax {
 
 		// Get current resend count from session.
 		$cev_user_verification_data_raw = WC()->session->get( 'cev_user_verification_data' );
+		/** @var \stdClass|null $cev_user_verification_data Decoded WooCommerce session payload. */
 		$cev_user_verification_data     = ! is_null( $cev_user_verification_data_raw ) ? json_decode( $cev_user_verification_data_raw ) : null;
 
 		$resend_count = 0;
@@ -687,4 +754,5 @@ class CEV_Checkout_Ajax {
 	private function is_checkout_wc_active() {
 		return is_plugin_active( 'checkout-for-woocommerce/checkout-for-woocommerce.php' );
 	}
+
 }

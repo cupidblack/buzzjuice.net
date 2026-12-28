@@ -32,6 +32,9 @@ class myCred_Woo_Checkout_Blocks_Integration implements IntegrationInterface {
 	 * @return string[]
 	 */
 	public function get_script_handles() {
+		if ( function_exists( 'mycred_woo_plus_gateway_active' ) && mycred_woo_plus_gateway_active() ) {
+			return array();
+		}
 		return array( 'mycred-woo-checkout-block' );
 	}
 
@@ -99,14 +102,18 @@ class myCred_Woo_Checkout_Blocks_Integration implements IntegrationInterface {
         /**
          * Register JS for Adding field to Checkout Block
          */
-        $script_asset_path  = plugins_url( '/build/checkout/checkout-block-frontend.asset.php', MYCRED_WOO_THIS );
+        $script_js_path     = MYCRED_WOO_ROOT_DIR . 'build/checkout/checkout-block-frontend.js';
+        $script_asset_path  = MYCRED_WOO_ROOT_DIR . 'build/checkout/checkout-block-frontend.asset.php';
 		$script_asset       = file_exists( $script_asset_path )
 			? require $script_asset_path
 			: array(
-				'dependencies' => array(),
-				'version'      => $this->get_file_version( $script_asset_path ),
+				'dependencies' => array( 'react', 'wc-settings', 'wp-i18n' ),
+				'version'      => MYCRED_WOO_VERSION,
 			);
-        
+		if ( file_exists( $script_js_path ) ) {
+			$script_asset['version'] = (string) filemtime( $script_js_path );
+		}
+
         $script_url = plugins_url( '/build/checkout/checkout-block-frontend.js', MYCRED_WOO_THIS );
 		wp_register_script(
 			'mycred-woo-checkout-block',

@@ -4,7 +4,7 @@
 $messagesBackend = [
     'menu.item.backToPanel' => 'All Websites',
     'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
+    'backToPanel.loading' => 'Naglo-load...',
     'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
 ];
 

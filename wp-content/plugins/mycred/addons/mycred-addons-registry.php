@@ -216,7 +216,7 @@ if ( ! function_exists( 'mycred_can_enable_toolkit_addon' ) ) :
 			__( 'This add-on is not available in your current plan or could not be found.', 'mycred' )
 		);
 	}
-endif;
+	endif;
 
 if ( ! function_exists( 'mycred_get_child_addon_map' ) ) :
 	/**
@@ -319,7 +319,22 @@ if ( ! function_exists( 'mycred_child_addon_is_active' ) ) :
 			return false;
 		}
 
-		return in_array( $slug, mycred_get_active_addon_slugs(), true );
+		if ( ! in_array( $slug, mycred_get_active_addon_slugs(), true ) ) {
+			return false;
+		}
+
+		// Stored slugs alone are not enough for toolkit child add-ons — they must be loadable.
+		if ( mycred_is_child_addon( $slug ) ) {
+			if ( function_exists( 'mycred_is_toolkit_pro_plugin_active' ) && ! mycred_is_toolkit_pro_plugin_active() ) {
+				return false;
+			}
+
+			if ( function_exists( 'mycred_toolkit_addon_file_exists' ) && ! mycred_toolkit_addon_file_exists( $slug ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 endif;
 
@@ -354,63 +369,63 @@ if ( ! function_exists( 'mycred_get_gateway_upsell_catalog' ) ) :
 				array(
 					'slug'         => 'mycred-paystack',
 					'text'         => 'Paystack',
-					'url'          => 'https://mycred.me/store/buycred-paystack/',
+					'url'          => 'https://mycred.me/store/buycred-paystack/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=paystack',
 					'gateway_keys' => array( 'mycred_paystack' ),
 					'plugin'       => 'mycred-paystack/mycred-paystack.php',
 				),
 				array(
 					'slug'         => 'mycred-robokassa',
 					'text'         => 'Robokassa',
-					'url'          => 'https://mycred.me/store/buycred-robokassa/',
+					'url'          => 'https://mycred.me/store/buycred-robokassa/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=robokassa',
 					'gateway_keys' => array( 'robokassa' ),
 					'plugin'       => 'mycred-robokassa/mycred-robokassa.php',
 				),
 				array(
 					'slug'         => 'mycred-coinpayment',
 					'text'         => 'CoinPayments',
-					'url'          => 'https://mycred.me/store/buycred-coinpayments/',
+					'url'          => 'https://mycred.me/store/buycred-coinpayments/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=coinpayments',
 					'gateway_keys' => array( 'coinpay' ),
 					'plugin'       => 'mycred-coinpayment/mycred-coinpayment.php',
 				),
 				array(
 					'slug'         => 'mycred-paymentwall',
 					'text'         => 'Paymentwall',
-					'url'          => 'https://mycred.me/store/buycred-paymentwall/',
+					'url'          => 'https://mycred.me/store/buycred-paymentwall/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=paymentwall',
 					'gateway_keys' => array( 'paymentwall' ),
 					'plugin'       => 'mycred-paymentwall/mycred-paymentwall.php',
 				),
 				array(
 					'slug'         => 'mycred-2co',
 					'text'         => '2Checkout',
-					'url'          => 'https://mycred.me/store/buycred-2checkout/',
+					'url'          => 'https://mycred.me/store/buycred-2checkout/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=2checkout',
 					'gateway_keys' => array( '2checkout' ),
 					'plugin'       => 'mycred-2co/mycred-2co.php',
 				),
 				array(
 					'slug'         => 'mycred-coinbase',
 					'text'         => 'Coinbase',
-					'url'          => 'https://mycred.me/store/buycred-coinbase/',
+					'url'          => 'https://mycred.me/store/buycred-coinbase/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=coinbase',
 					'gateway_keys' => array( 'coinbase' ),
 					'plugin'       => 'mycred-coinbase/mycred-coinbase.php',
 				),
 				array(
 					'slug'         => 'mycred-wepay',
 					'text'         => 'WePay',
-					'url'          => 'https://mycred.me/store/buycred-wepay/',
+					'url'          => 'https://mycred.me/store/buycred-wepay/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=wepay',
 					'gateway_keys' => array( 'wepay' ),
 					'plugin'       => 'mycred-wepay/mycred-wepay.php',
 				),
 				array(
 					'slug'         => 'mycred-stripe',
 					'text'         => 'Stripe',
-					'url'          => 'https://mycred.me/store/buycred-stripe/',
+					'url'          => 'https://mycred.me/store/buycred-stripe/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=stripe',
 					'gateway_keys' => array( 'stripe', 'stripe_sub' ),
 					'plugin'       => 'mycred-stripe/mycred-stripe.php',
 				),
 				array(
 					'slug'         => 'mycred-payfast',
 					'text'         => 'PayFast',
-					'url'          => 'https://mycred.me/store/buycred-payfast/',
+					'url'          => 'https://mycred.me/store/buycred-payfast/?utm_source=plugin&utm_medium=buycred_gateway_upsell&utm_id=payfast',
 					'gateway_keys' => array( 'payfast' ),
 					'plugin'       => 'mycred-payfast/mycred-payfast.php',
 				),
@@ -420,21 +435,21 @@ if ( ! function_exists( 'mycred_get_gateway_upsell_catalog' ) ) :
 				array(
 					'slug'         => 'mycred-cashcred-paystack',
 					'text'         => 'PayStack',
-					'url'          => 'https://mycred.me/store/cashcred-paystack/',
+					'url'          => 'https://mycred.me/store/cashcred-paystack/?utm_source=plugin&utm_medium=cashcred_gateway_upsell&utm_id=paystack',
 					'gateway_keys' => array( 'paystack' ),
 					'plugin'       => 'mycred-cashcred-paystack/mycred-cashcred-paystack.php',
 				),
 				array(
 					'slug'         => 'mycred-cashcred-stripe',
 					'text'         => 'Stripe',
-					'url'          => 'https://mycred.me/store/cashcred-stripe/',
+					'url'          => 'https://mycred.me/store/cashcred-stripe/?utm_source=plugin&utm_medium=cashcred_gateway_upsell&utm_id=stripe',
 					'gateway_keys' => array( 'stripe' ),
 					'plugin'       => 'mycred-cashcred-stripe/mycred-cashcred-stripe.php',
 				),
 				array(
 					'slug'         => 'mycred-cashcred-paypal',
 					'text'         => 'Paypal',
-					'url'          => 'https://mycred.me/store/cashcred-paypal/',
+					'url'          => 'https://mycred.me/store/cashcred-paypal/?utm_source=plugin&utm_medium=cashcred_gateway_upsell&utm_id=paypal',
 					'gateway_keys' => array( 'paypal' ),
 					'plugin'       => 'mycred-cashcred-paypal/mycred-cashcred-paypal.php',
 				),
@@ -522,21 +537,21 @@ if ( ! function_exists( 'mycred_build_gateway_upsell_tabs' ) ) :
 			);
 		}
 
-		if ( ! empty( $tabs ) ) {
-			if ( $type === 'buycred' ) {
-				$tabs[] = array(
-					'icon' => 'dashicons dashicons-admin-generic static',
-					'text' => 'More Gateways',
-					'url'  => 'https://mycred.me/product-category/buycred-gateways/',
-				);
-			} elseif ( $type === 'cashcred' ) {
-				$tabs[] = array(
-					'icon' => 'dashicons dashicons-admin-generic static',
-					'text' => 'More Gateways',
-					'url'  => 'https://mycred.me/product-category/cashcred-gateways/',
-				);
-			}
-		}
+		// if ( ! empty( $tabs ) ) {
+		// 	if ( $type === 'buycred' ) {
+		// 		$tabs[] = array(
+		// 			'icon' => 'dashicons dashicons-admin-generic static',
+		// 			'text' => 'More Gateways',
+		// 			'url'  => 'https://mycred.me/product-category/buycred-gateways/',
+		// 		);
+		// 	} elseif ( $type === 'cashcred' ) {
+		// 		$tabs[] = array(
+		// 			'icon' => 'dashicons dashicons-admin-generic static',
+		// 			'text' => 'More Gateways',
+		// 			'url'  => 'https://mycred.me/product-category/cashcred-gateways/',
+		// 		);
+		// 	}
+		// }
 
 		$filter = ( $type === 'cashcred' ) ? 'mycred_cashcred_more_gateways_tab' : 'mycred_buycred_more_gateways_tab';
 
@@ -653,11 +668,11 @@ if ( ! function_exists( 'mycred_get_plus_addon_upsell_catalog' ) ) :
 	 */
 	function mycred_get_plus_addon_upsell_catalog( $parent_slug = '' ) {
 		$store_urls = array(
-			'mycred-woocommerce-plus' => 'https://mycred.me/store/mycred-woocommerce-plus/',
-			'mycred-transfer-plus'    => 'https://mycred.me/store/transfer-plus/',
-			'mycred-coupons-plus'     => 'https://mycred.me/store/mycred-coupon-plus/',
-			'mycred-email-plus'       => 'https://mycred.me/store/mycred-email-plus/',
-			'mycred-birthday-plus'    => 'https://mycred.me/store/mycred-birthday-plus/',
+			'mycred-woocommerce-plus' => 'https://mycred.me/store/mycred-woocommerce-plus/?utm_source=plugin&utm_medium=plus_addon_upsell&utm_id=woocommerce-plus',
+			'mycred-transfer-plus'    => 'https://mycred.me/store/transfer-plus/?utm_source=plugin&utm_medium=plus_addon_upsell&utm_id=transfer-plus',
+			'mycred-coupons-plus'     => 'https://mycred.me/store/mycred-coupon-plus/?utm_source=plugin&utm_medium=plus_addon_upsell&utm_id=coupons-plus',
+			'mycred-email-plus'       => 'https://mycred.me/store/mycred-email-plus/?utm_source=plugin&utm_medium=plus_addon_upsell&utm_id=email-plus',
+			'mycred-birthday-plus'    => 'https://mycred.me/store/mycred-birthday-plus/?utm_source=plugin&utm_medium=plus_addon_upsell&utm_id=birthday-plus',
 		);
 
 		$catalog = array(

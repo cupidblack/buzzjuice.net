@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * Gets a number of posts and displays them as options
  *
@@ -13,7 +17,7 @@ function give_cmb2_get_post_options( $query_args, $force = false ) {
 
 	$post_options = [ '' => '' ]; // Blank option
 
-	if ( ( ! isset( $_GET['page'] ) || 'give-settings' != $_GET['page'] ) && ! $force ) {
+	if ( ( ! isset( $_GET['page'] ) || 'give-settings' != $_GET['page'] ) && ! $force ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page name; it only decides whether to load the post options and saves nothing.
 		return $post_options;
 	}
 
@@ -111,6 +115,7 @@ function give_slug_to_title( $string, $filters = [] ) {
 /**
  * Display the API Keys
  *
+ * @since       4.19.1 Escape output.
  * @since       1.0
  * @return      void
  */
@@ -135,12 +140,12 @@ function give_api_callback() {
 	?>
 	<span class="give-metabox-description api-description">
 		<?php
-		echo sprintf(
+		echo wp_kses_post( sprintf(
 			/* translators: 1: http://docs.givewp.com/api 2: http://docs.givewp.com/addon-zapier */
 			__( 'You can create API keys for individual users within their profile edit screen. API keys allow users to use the <a href="%1$s" target="_blank">GiveWP REST API</a> to retrieve donation data in JSON or XML for external applications or devices, such as <a href="%2$s" target="_blank">Zapier</a>.', 'give' ),
 			esc_url( 'http://docs.givewp.com/api' ),
 			esc_url( 'http://docs.givewp.com/addon-zapier' )
-		);
+		) );
 		?>
 	</span>
 	<?php
@@ -203,6 +208,8 @@ function give_get_format_md( $readme ) {
  * @param bool   $echo
  *
  * @return string
+ * @since 4.21.0.2 Verify the TLS certificate of the add-ons feed.
+ * @since 4.19.1 Escape output.
  * @since 1.0
  */
 function give_add_ons_feed( $feed_type = '', $echo = true ) {
@@ -223,9 +230,9 @@ function give_add_ons_feed( $feed_type = '', $echo = true ) {
 		}
 
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
-			$feed = vip_safe_wp_remote_get( $feed_url, false, 3, 1, 20, [ 'sslverify' => false ] );
+			$feed = vip_safe_wp_remote_get( $feed_url, false, 3, 1, 20 );
 		} else {
-			$feed = wp_remote_get( $feed_url, [ 'sslverify' => false ] );
+			$feed = wp_remote_get( $feed_url );
 		}
 
 		if ( ! is_wp_error( $feed ) ) {
@@ -244,7 +251,7 @@ function give_add_ons_feed( $feed_type = '', $echo = true ) {
 	$cache = wp_kses_post( $cache );
 
 	if ( $echo ) {
-		echo $cache;
+		echo wp_kses_post( $cache );
 	}
 
 	return $cache;

@@ -1,1 +1,1 @@
-<?php return array('dependencies' => array('wc-tracks', 'wp-dom-ready'), 'version' => '9d21a8f4170b3fe96628');
+<?php return array('dependencies' => array('wc-tracks', 'wp-dom-ready'), 'version' => '0760765d88e79407e7e0');

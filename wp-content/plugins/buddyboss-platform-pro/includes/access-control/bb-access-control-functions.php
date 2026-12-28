@@ -489,38 +489,51 @@ add_filter( 'pre_update_option_' . bb_access_control_join_group_key(), 'bb_acces
 function bb_access_control_threaded_settings_save( $new_value, $old_value ) {
 
 	if ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && empty( $new_value['access-control-type'] ) ) {
+		// No access-control type selected — nothing to persist.
 		$new_value = '';
 	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && 'gamipress' === $new_value['access-control-type'] && ( empty( $new_value['gamipress-access-control-type'] ) || ! array_key_exists( 'access-control-options', $new_value ) ) ) {
+		// Gamipress selected without a rank sub-type or with no options — incomplete.
 		$new_value = '';
-	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && 'gamipress' === $new_value['access-control-type'] && ( ! empty( $new_value['gamipress-access-control-type'] ) && array_key_exists( 'access-control-options', $new_value ) && ! empty( $new_value['access-control-options'] ) ) ) {
-		foreach ( $new_value['access-control-options'] as $option ) {
-			$key = 'access-control-' . $option . '-options';
-			if ( empty( $new_value[ $key ] ) ) {
-				$new_value = '';
-				break;
-			}
-		}
 	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && 'membership' === $new_value['access-control-type'] && ( empty( $new_value['plugin-access-control-type'] ) || ! array_key_exists( 'access-control-options', $new_value ) ) ) {
+		// Membership selected without a plugin sub-type or with no options — incomplete.
 		$new_value = '';
-	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && 'membership' === $new_value['access-control-type'] && ( ! empty( $new_value['plugin-access-control-type'] ) && array_key_exists( 'access-control-options', $new_value ) && ! empty( $new_value['access-control-options'] ) ) ) {
-		foreach ( $new_value['access-control-options'] as $option ) {
-			$key = 'access-control-' . $option . '-options';
-			if ( empty( $new_value[ $key ] ) ) {
-				$new_value = '';
-				break;
+	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && ! array_key_exists( 'access-control-options', $new_value ) ) {
+		// A type is selected but no sender roles/levels were toggled on.
+		$new_value = '';
+	} elseif (
+		! empty( $new_value['access-control-type'] ) &&
+		isset( $new_value['access-control-options'] ) &&
+		is_array( $new_value['access-control-options'] ) &&
+		! empty( $new_value['access-control-options'] )
+	) {
+		/*
+		 * Per-sender validation. Each toggled-on sender (a WordPress role,
+		 * membership level, or gamipress rank) needs a recipient configuration in
+		 * access-control-<option>-options ("all", or a non-empty Specific list).
+		 *
+		 * The original intent — "do not save a sender the user did not configure
+		 * properly" — is preserved, but applied PER SENDER: drop only the
+		 * incomplete senders (Specific mode with an empty list) and keep every
+		 * validly-configured one. Previously a single incomplete sender reset the
+		 * ENTIRE $new_value to '', discarding every other sender's configuration on
+		 * reload (the reported bug).
+		 */
+		foreach ( $new_value['access-control-options'] as $index => $option ) {
+			$sub_key = 'access-control-' . $option . '-options';
+			if ( empty( $new_value[ $sub_key ] ) ) {
+				unset( $new_value['access-control-options'][ $index ], $new_value[ $sub_key ] );
 			}
 		}
-	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && ! array_key_exists( 'access-control-options', $new_value ) ) {
-		$new_value = '';
-	} elseif ( isset( $new_value ) && isset( $new_value['access-control-type'] ) && ! empty( $new_value['access-control-type'] ) && array_key_exists( 'access-control-options', $new_value ) && ! empty( $new_value['access-control-options'] ) ) {
-		foreach ( $new_value['access-control-options'] as $option ) {
-			$key = 'access-control-' . $option . '-options';
-			if ( empty( $new_value[ $key ] ) ) {
-				$new_value = '';
-				break;
-			}
+
+		// Reindex after removals so the stored array stays sequential.
+		$new_value['access-control-options'] = array_values( $new_value['access-control-options'] );
+
+		// No validly-configured sender remains — nothing to persist.
+		if ( empty( $new_value['access-control-options'] ) ) {
+			$new_value = '';
 		}
 	}
+
 	return $new_value;
 }
 add_filter( 'pre_update_option_' . bb_access_control_friends_key(), 'bb_access_control_threaded_settings_save', 10, 2 );
@@ -575,4 +588,35 @@ function bb_admin_access_control_setting_tutorial() {
 	</p>
 
 	<?php
+}
+
+/**
+ * Sanitize callback for access_control fields in Settings 2.0.
+ *
+ * The core save loop applies this before persisting the value via
+ * bp_update_option. Handles JSON-encoded strings from the React frontend
+ * and recursively sanitizes the nested array structure.
+ *
+ * @since 3.0.0
+ *
+ * @param mixed $value The submitted value (array or string).
+ *
+ * @return array Sanitized access-control value.
+ */
+function bb_sanitize_access_control_field( $value ) {
+
+	// Handle JSON-encoded string from frontend.
+	// Note: wp_unslash() is already applied by the AJAX handler before this callback.
+	if ( is_string( $value ) ) {
+		$value = json_decode( $value, true );
+	}
+
+	if ( ! is_array( $value ) ) {
+		return array();
+	}
+
+	// Recursively sanitize each value in the array.
+	$value = map_deep( $value, 'sanitize_text_field' );
+
+	return $value;
 }

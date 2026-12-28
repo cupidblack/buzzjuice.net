@@ -3,6 +3,7 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\UI;
 
+use Webpros\WptkWpPlugin\WpToolkit\Common\HiddenFeatures;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\I18n\TranslatorInterface;
 
 final class DashboardIntegration
@@ -22,10 +23,18 @@ final class DashboardIntegration
     }
 
     /**
+     * @param string[] $hiddenFeatures
+     *
      * @return void
      */
-    public function init(Config $config)
+    public function init(Config $config, array $hiddenFeatures = [])
     {
+        // Both dashboard widgets present vulnerability-protection content (security risk score, attack log),
+        // so hiding the vulnerabilities feature must hide them too.
+        if (\in_array(HiddenFeatures::VULNERABILITIES, $hiddenFeatures, true)) {
+            return;
+        }
+
         add_action('wp_dashboard_setup', function () use ($config) {
             wp_add_dashboard_widget(
                 self::WIDGET_DASHBOARD_SECURITY_RISK_ID,

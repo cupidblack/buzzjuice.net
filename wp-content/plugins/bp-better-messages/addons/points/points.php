@@ -5,8 +5,9 @@ defined( 'ABSPATH' ) || exit;
 if ( ! class_exists( 'Better_Messages_Points' ) ) {
     class Better_Messages_Points
     {
-        /** @var Better_Messages_Points_Provider|null */
         private $provider = null;
+
+        private $thread_charges = array();
 
         public static function instance()
         {
@@ -24,15 +25,31 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
             require_once __DIR__ . '/provider-interface.php';
             require_once __DIR__ . '/mycred-provider.php';
             require_once __DIR__ . '/gamipress-provider.php';
+            require_once __DIR__ . '/external-provider.php';
 
             $this->init_provider();
 
-            if ( ! $this->provider ) {
+            if ( $this->provider ) {
+                $this->boot();
                 return;
             }
 
+            $selected = Better_Messages()->settings['pointsSystem'];
+            if ( $selected !== 'none' && ! in_array( $selected, [ 'mycred', 'gamipress' ], true ) && ! did_action( 'init' ) ) {
+                add_action( 'init', function () {
+                    $this->init_provider();
+                    if ( $this->provider ) {
+                        $this->boot();
+                    }
+                }, 0 );
+            }
+        }
+
+        private function boot()
+        {
             add_filter( 'better_messages_can_send_message',       array( $this, 'check_message_balance' ), 10, 3 );
             add_action( 'better_messages_message_sent',           array( $this, 'charge_for_message' ) );
+            add_action( 'better_messages_message_sent',           array( $this, 'record_thread_charge' ), 11 );
             add_action( 'bp_better_messages_new_thread_created',  array( $this, 'charge_new_thread_created' ), 10, 2 );
             add_action( 'better_messages_before_new_thread',      array( $this, 'check_new_thread_balance' ), 10, 2 );
 
@@ -67,21 +84,37 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
                 return;
             }
 
-            $providers = [
-                'mycred'    => new Better_Messages_Points_MyCred(),
-                'gamipress' => new Better_Messages_Points_GamiPress(),
-            ];
+            $providers = self::providers();
 
             if ( isset( $providers[ $selected ] ) && $providers[ $selected ]->is_available() ) {
                 $this->provider = $providers[ $selected ];
             }
         }
 
-        /**
-         * Auto-detect active points provider for backward compatibility.
-         * If a user had myCRED or GamiPress active before the pointsSystem setting existed,
-         * detect it based on plugin availability and configured charge rates.
-         */
+        public static function providers()
+        {
+            $built_in = [
+                'mycred'    => new Better_Messages_Points_MyCred(),
+                'gamipress' => new Better_Messages_Points_GamiPress(),
+            ];
+
+            $added = apply_filters( 'better_messages_points_providers', [] );
+
+            $out = $built_in;
+            foreach ( (array) $added as $provider ) {
+                if ( ! $provider instanceof Better_Messages_Points_External_Provider ) {
+                    continue;
+                }
+                $id = sanitize_key( (string) $provider->get_provider_id() );
+                if ( $id === '' || $id === 'none' || isset( $out[ $id ] ) ) {
+                    continue;
+                }
+                $out[ $id ] = $provider;
+            }
+
+            return $out;
+        }
+
         private function auto_detect_provider()
         {
             $mycred_provider = new Better_Messages_Points_MyCred();
@@ -114,9 +147,6 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
             return false;
         }
 
-        /**
-         * @return Better_Messages_Points_Provider|null
-         */
         public function get_provider()
         {
             return $this->provider;
@@ -135,7 +165,7 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
                 $this->provider->get_user_charge_rate( $user_id, $this->provider->setting_key( 'NewMessageCharge' ) ),
                 0, $thread_id, $user_id
             );
-            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, 0, $thread_id, $user_id ); // backward compat
+            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, 0, $thread_id, $user_id );
 
             if ( $charge_rate === 0 ) return $allowed;
 
@@ -167,7 +197,7 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
                 $this->provider->get_user_charge_rate( $user_id, $this->provider->setting_key( 'NewMessageCharge' ) ),
                 $message->id, $message->thread_id, $user_id
             );
-            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, $message->id, $message->thread_id, $user_id ); // backward compat
+            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, $message->id, $message->thread_id, $user_id );
 
             if ( $charge_rate === 0 ) return;
 
@@ -175,6 +205,18 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
             $log_entry = str_replace( '{id}', $message->id, $log_template );
 
             $this->provider->deduct_points( $user_id, $charge_rate, 'better_messages_new_message_' . $message->id, $log_entry );
+
+            Better_Messages()->functions->update_message_meta( $message->id, 'points_charged', (float) $charge_rate );
+        }
+
+        public function record_thread_charge( $message )
+        {
+            $message_id = isset( $message->id ) ? (int) $message->id : 0;
+
+            if ( $message_id > 0 && isset( $this->thread_charges[ $message_id ] ) ) {
+                Better_Messages()->functions->update_message_meta( $message_id, 'thread_points_charged', $this->thread_charges[ $message_id ] );
+                unset( $this->thread_charges[ $message_id ] );
+            }
         }
 
         public function check_new_thread_balance( &$args, &$errors )
@@ -190,7 +232,6 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
                 $args['recipients'] = [ $args['recipients'] ];
             }
 
-            // Skip AI bot threads — they have their own pricing
             if ( count( $args['recipients'] ) === 1 ) {
                 $recipient_id = reset( $args['recipients'] );
                 if ( $recipient_id < 0 && class_exists( 'Better_Messages_AI' ) && isset( Better_Messages()->ai ) ) {
@@ -226,6 +267,10 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
             $log_entry = str_replace( '{id}', $thread_id, $log_template );
 
             $this->provider->deduct_points( $user_id, $charge_rate, 'better_messages_new_thread_' . $thread_id, $log_entry );
+
+            if ( (int) $bpbm_last_message_id > 0 ) {
+                $this->thread_charges[ (int) $bpbm_last_message_id ] = (float) $charge_rate;
+            }
         }
 
         public function check_call_balance( $error, $thread_id, $caller_user_id, $target_user_id )
@@ -235,7 +280,7 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
 
             $charge_rate = $this->provider->get_user_charge_rate( $caller_user_id, $this->provider->setting_key( 'CallPricing' ) );
             $charge_rate = apply_filters( 'better_messages_points_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, $target_user_id );
-            $charge_rate = apply_filters( 'better_messages_mycred_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, $target_user_id ); // backward compat
+            $charge_rate = apply_filters( 'better_messages_mycred_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, $target_user_id );
 
             if ( $charge_rate === 0 ) return $error;
 
@@ -255,7 +300,7 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
 
             $charge_rate = $this->provider->get_user_charge_rate( $caller_user_id, $this->provider->setting_key( 'CallPricing' ) );
             $charge_rate = apply_filters( 'better_messages_points_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, 0 );
-            $charge_rate = apply_filters( 'better_messages_mycred_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, 0 ); // backward compat
+            $charge_rate = apply_filters( 'better_messages_mycred_call_charge_rate', $charge_rate, $thread_id, $caller_user_id, 0 );
             if ( $charge_rate === 0 ) return;
 
             if ( ! Better_Messages()->calls->call_has_confirmed_traffic( $message_id ) ) return;
@@ -277,9 +322,18 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
                 $log_template = Better_Messages()->settings[ $this->provider->setting_key( 'LogCallUsage' ) ];
                 $log_entry = str_replace( '{id}', $message_id, $log_template );
 
-                $this->provider->deduct_points( $caller_user_id, $to_charge, 'better_messages_call_charge_' . $message_id, $log_entry );
+                $taken = (float) $this->provider->take_points( $caller_user_id, $to_charge, 'better_messages_call_charge_' . $message_id, $log_entry );
 
-                Better_Messages()->functions->update_message_meta( $message_id, $meta_key, $current_minute );
+                $paid_minutes = $charge_rate > 0 ? (int) floor( $taken / $charge_rate + 1e-9 ) : $uncharged_minutes;
+
+                if ( $taken > 0 ) {
+                    Better_Messages()->functions->update_message_meta( $message_id, $meta_key, $charged_minutes + min( $paid_minutes, $uncharged_minutes ) );
+                    Better_Messages()->functions->update_message_meta( $message_id, 'call_points_charged', (float) Better_Messages()->functions->get_message_meta( $message_id, 'call_points_charged' ) + $taken );
+                }
+
+                if ( $paid_minutes < $uncharged_minutes ) {
+                    wp_send_json( [ 'action' => 'end_call', 'reason' => Better_Messages()->settings[ $this->provider->setting_key( 'CallPricingEndMessage' ) ] ] );
+                }
             } else {
                 wp_send_json( [ 'action' => 'end_call', 'reason' => Better_Messages()->settings[ $this->provider->setting_key( 'CallPricingEndMessage' ) ] ] );
             }
@@ -334,7 +388,7 @@ if ( ! class_exists( 'Better_Messages_Points' ) ) {
             );
 
             $charge_rate = apply_filters( 'better_messages_points_message_charge_rate', $charge_rate, 0, $thread_id, $current_user_id );
-            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, 0, $thread_id, $current_user_id ); // backward compat
+            $charge_rate = apply_filters( 'better_messages_mycred_message_charge_rate', $charge_rate, 0, $thread_id, $current_user_id );
 
             if ( $charge_rate > 0 ) {
                 $thread_item['messageCharge'] = $charge_rate;

@@ -1,4 +1,33 @@
 <?php
+if ( ! function_exists( 'mycred_loyalty_widget_hook_display_title' ) ) :
+	/**
+	 * Widget-only hook label. Does not change admin hook titles.
+	 *
+	 * @param string $hook_id Hook id.
+	 * @param string $title   Registered hook title.
+	 * @return string
+	 */
+	function mycred_loyalty_widget_hook_display_title( $hook_id, $title ) {
+		$hook_id = is_string( $hook_id ) ? strtolower( $hook_id ) : '';
+		$title   = is_string( $title ) ? $title : '';
+
+		$friendly = array(
+			'woocommerce_each_order'        => __( '%plural% for each order', 'mycred' ),
+			'woocommerce_first_order'       => __( '%plural% for first order', 'mycred' ),
+			'woocommerce_numbers_of_orders' => __( '%plural% for number of orders', 'mycred' ),
+			'woocommerce_order_range'       => __( '%plural% for order range', 'mycred' ),
+		);
+
+		if ( isset( $friendly[ $hook_id ] ) ) {
+			return $friendly[ $hook_id ];
+		}
+
+		$title = preg_replace( '/\s*\([^)]*\)\s*$/u', '', $title );
+
+		return trim( (string) $title );
+	}
+endif;
+
 if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
 
     class myCRED_Loyalty_Widget_Frontend {
@@ -17,17 +46,47 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
             add_action( 'wp_footer', array( $this, 'render_widget_root' ) );
         }
 
-        public function enqueue_scripts() {
+        private function should_display_widget() {
             $settings = get_option( 'mycred_loyalty_widget_settings', array() );
             $general  = isset( $settings['general'] ) ? $settings['general'] : array();
 
             // 1. Basic Enable Check
             $is_enabled = isset( $general['enableWidget'] ) ? $general['enableWidget'] : false;
             if ( ! $is_enabled ) {
-                return;
+                return false;
             }
 
-            // 2. Scheduling Check
+            // 2. Visibility Check
+            $visibility = isset( $general['visibility'] ) ? $general['visibility'] : 'all';
+            
+            if ( $visibility === 'logged_in' && ! is_user_logged_in() ) {
+                return false;
+            }
+            if ( $visibility === 'guests' && is_user_logged_in() ) {
+                return false;
+            }
+            if ( $visibility === 'roles' ) {
+                if ( ! is_user_logged_in() ) {
+                    return false; // Guests don't have roles
+                }
+                $allowed_roles = isset( $general['visibilityRoles'] ) && is_array( $general['visibilityRoles'] ) ? $general['visibilityRoles'] : array();
+                if ( empty( $allowed_roles ) ) {
+                    return false; // If roles selected but none checked, show to none
+                }
+                $user = wp_get_current_user();
+                $has_role = false;
+                foreach ( $user->roles as $role ) {
+                    if ( in_array( $role, $allowed_roles ) ) {
+                        $has_role = true;
+                        break;
+                    }
+                }
+                if ( ! $has_role ) {
+                    return false;
+                }
+            }
+
+            // 3. Scheduling Check
             if ( ! empty( $general['enableDateRange'] ) ) {
                 $now = current_time( 'timestamp' );
                 
@@ -36,7 +95,7 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                 $end_date   = ! empty( $general['campaignEnd'] ) ? strtotime( $general['campaignEnd'] . ' 23:59:59' ) : PHP_INT_MAX;
 
                 if ( $now < $start_date || $now > $end_date ) {
-                    return;
+                    return false;
                 }
 
                 // Time Check (Optional refined check if within dates)
@@ -45,9 +104,21 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                 
                 $current_time_str = current_time( 'H:i' );
                 if ( $current_time_str < $start_time || $current_time_str > $end_time ) {
-                    return;
+                    return false;
                 }
             }
+
+            return true;
+        }
+
+        public function enqueue_scripts() {
+            if ( ! $this->should_display_widget() ) {
+                return;
+            }
+            
+            $settings = get_option( 'mycred_loyalty_widget_settings', array() );
+            $general  = isset( $settings['general'] ) ? $settings['general'] : array();
+
 
             // 3. Enqueue Fonts & Frontend Bundle
             wp_enqueue_style( 'mycred-loyalty-widget-fonts', 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap', array(), '1.0.0' );
@@ -215,12 +286,31 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                             
                             foreach ( $hook_prefs['active'] as $hook_id ) {
                                 if ( isset( $installed[ $hook_id ] ) ) {
-                                    $raw_title = $installed[ $hook_id ]['title'];
+                                    $raw_title = mycred_loyalty_widget_hook_display_title( $hook_id, $installed[ $hook_id ]['title'] );
                                     
-                                    // Get hook amount
                                     $amount = 0;
+                                    $formatted_amount = '';
+                                    $amount_parts = array();
                                     if ( isset( $hook_prefs['hook_prefs'][ $hook_id ] ) ) {
-                                        $amount = $this->get_hook_amount( $hook_prefs['hook_prefs'][ $hook_id ] );
+                                        $hook_pref = $hook_prefs['hook_prefs'][ $hook_id ];
+                                        if ( 'affiliate' === $hook_id ) {
+                                            $amount_parts = $this->get_affiliate_amount_parts( $hook_pref, $mycred_obj );
+                                            $formatted_amount = ! empty( $amount_parts )
+                                                ? implode( ' / ', wp_list_pluck( $amount_parts, 'formatted' ) )
+                                                : $mycred_obj->format_creds( 0 );
+                                            $amount = ! empty( $amount_parts[0]['amount'] ) ? $amount_parts[0]['amount'] : 0;
+                                        } elseif ( 'product_referral' === $hook_id ) {
+                                            $amount_parts = $this->get_product_referral_amount_parts( $hook_pref, $mycred_obj );
+                                            $formatted_amount = ! empty( $amount_parts )
+                                                ? implode( ' / ', wp_list_pluck( $amount_parts, 'formatted' ) )
+                                                : $mycred_obj->format_creds( 0 );
+                                            $amount = ! empty( $amount_parts[0]['amount'] ) ? $amount_parts[0]['amount'] : 0;
+                                        } else {
+                                            $amount = $this->get_hook_amount( $hook_pref );
+                                            $formatted_amount = $mycred_obj->format_creds( $amount );
+                                        }
+                                    } else {
+                                        $formatted_amount = $mycred_obj->format_creds( 0 );
                                     }
 
                                     $active_hooks[] = array(
@@ -230,7 +320,8 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                                         'title'            => $mycred_obj->template_tags_general( $raw_title ),
                                         'raw_title'        => $raw_title,
                                         'amount'           => $amount,
-                                        'formatted_amount' => $mycred_obj->format_creds( $amount ),
+                                        'formatted_amount' => $formatted_amount,
+                                        'amount_parts'     => $amount_parts,
                                         'singular'         => $mycred_obj->singular(),
                                         'plural'           => $mycred_obj->plural(),
                                     );
@@ -342,6 +433,49 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                 if ( class_exists( 'myCRED_Loyalty_Widget_API' ) ) {
                     $defaults = myCRED_Loyalty_Widget_API::instance()->get_default_settings();
                     $settings = myCRED_Loyalty_Widget_API::merge_defaults( $settings, $defaults );
+                    $settings = myCRED_Loyalty_Widget_API::normalize_join_card_description( $settings );
+                    $settings = myCRED_Loyalty_Widget_API::normalize_header_copy( $settings );
+
+                    $active_hooks = myCRED_Loyalty_Widget_API::filter_by_visible_point_types( $active_hooks, $settings, 'point_type' );
+                    $point_types  = myCRED_Loyalty_Widget_API::filter_point_types_map( $point_types, $settings );
+
+                    if ( ! empty( $user_data['all_balances'] ) ) {
+                        $user_data['all_balances'] = myCRED_Loyalty_Widget_API::filter_by_visible_point_types( $user_data['all_balances'], $settings, 'type' );
+                    }
+
+                    if ( ! empty( $woo_gateway['enabled'] ) && ! empty( $woo_gateway['point_type'] ) ) {
+                        if ( ! myCRED_Loyalty_Widget_API::is_point_type_visible_in_widget( $woo_gateway['point_type'], $settings ) ) {
+                            $woo_gateway['enabled'] = false;
+                        }
+                    }
+
+                    if ( ! empty( $woo_partial['enabled'] ) && ! empty( $woo_partial['point_types'] ) ) {
+                        $woo_partial['point_types'] = myCRED_Loyalty_Widget_API::filter_by_visible_point_types( $woo_partial['point_types'], $settings, 'key' );
+                        if ( empty( $woo_partial['point_types'] ) ) {
+                            $woo_partial['enabled'] = false;
+                        }
+                    }
+
+                    if ( $user_id && function_exists( 'mycred_get_users_rank' ) ) {
+                        $visible_types = myCRED_Loyalty_Widget_API::get_resolved_visible_point_types( $settings );
+                        $rank_type     = ! empty( $visible_types[0] ) ? $visible_types[0] : 'mycred_default';
+                        $rank          = mycred_get_users_rank( $user_id, $rank_type );
+                        if ( ! is_object( $rank ) || ! isset( $rank->post_title ) ) {
+                            unset( $user_data['rank'], $user_data['rank_image'], $user_data['rank_min'], $user_data['rank_max'] );
+                        } else {
+                            $user_data['rank'] = $rank->post_title;
+                            $rank_logo_id = get_post_meta( $rank->ID, 'mycred_rank_logo', true );
+                            if ( $rank_logo_id ) {
+                                $user_data['rank_image'] = wp_get_attachment_url( $rank_logo_id );
+                            } else {
+                                unset( $user_data['rank_image'] );
+                            }
+                            $rank_min = get_post_meta( $rank->ID, 'mycred_rank_min', true );
+                            $rank_max = get_post_meta( $rank->ID, 'mycred_rank_max', true );
+                            $user_data['rank_min'] = $rank_min !== '' ? (float) $rank_min : 0;
+                            $user_data['rank_max'] = $rank_max !== '' ? (float) $rank_max : 0;
+                        }
+                    }
                 }
 
                 wp_localize_script( 'mycred-loyalty-widget-frontend', 'mycredLoyaltyWidget', array(
@@ -352,6 +486,9 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
                     'rest_url'            => esc_url_raw( rest_url( 'mycred-loyalty-widget/v1' ) ),
                     'nonce'               => wp_create_nonce( 'wp_rest' ),
                     'assets_url'          => plugin_dir_url( __FILE__ ) . 'src/assets/widget-icon/',
+                    'is_admin'            => current_user_can( 'manage_options' ),
+                    'settings_url'        => admin_url( 'admin.php?page=mycred-loyalty-widget' ),
+                    'has_woocommerce'     => class_exists( 'WooCommerce' ),
                     'addons'              => array(
                         'ranks_enabled'  => function_exists( 'mycred_get_users_rank' ),
                         'badges_enabled' => function_exists( 'mycred_get_badge_ids' ),
@@ -397,13 +534,58 @@ if ( ! class_exists( 'myCRED_Loyalty_Widget_Frontend' ) ) :
 
         private function get_hook_category( $hook_id ) {
             $hook_id = strtolower( $hook_id );
-            if ( strpos( $hook_id, 'woocommerce' ) !== false ) return 'woocommerce';
+            if ( strpos( $hook_id, 'woocommerce' ) !== false || 'product_referral' === $hook_id ) return 'woocommerce';
             if ( strpos( $hook_id, 'buddypress' ) !== false || strpos( $hook_id, 'bp_' ) === 0 ) return 'buddypress';
             if ( strpos( $hook_id, 'bbpress' ) !== false || strpos( $hook_id, 'forum' ) !== false ) return 'forum';
             return 'wordpress';
         }
 
+        private function get_affiliate_amount_parts( $prefs, $mycred_obj ) {
+            $parts = array();
+            if ( ! empty( $prefs['visit']['creds'] ) && $prefs['visit']['creds'] != 0 ) {
+                $parts[] = array(
+                    'key'       => 'visit',
+                    'label'     => __( 'Visit', 'mycred' ),
+                    'amount'    => $prefs['visit']['creds'],
+                    'formatted' => $mycred_obj->format_creds( $prefs['visit']['creds'] ),
+                );
+            }
+            if ( ! empty( $prefs['signup']['creds'] ) && $prefs['signup']['creds'] != 0 ) {
+                $parts[] = array(
+                    'key'       => 'signup',
+                    'label'     => __( 'Signup', 'mycred' ),
+                    'amount'    => $prefs['signup']['creds'],
+                    'formatted' => $mycred_obj->format_creds( $prefs['signup']['creds'] ),
+                );
+            }
+            return $parts;
+        }
+
+        private function get_product_referral_amount_parts( $prefs, $mycred_obj ) {
+            $parts = array();
+            if ( ! empty( $prefs['referrer']['creds'] ) && $prefs['referrer']['creds'] != 0 ) {
+                $parts[] = array(
+                    'key'       => 'referrer',
+                    'label'     => __( 'Referrer', 'mycred' ),
+                    'amount'    => $prefs['referrer']['creds'],
+                    'formatted' => $mycred_obj->format_creds( $prefs['referrer']['creds'] ),
+                );
+            }
+            if ( ! empty( $prefs['referee']['creds'] ) && $prefs['referee']['creds'] != 0 ) {
+                $parts[] = array(
+                    'key'       => 'referee',
+                    'label'     => __( 'Friend', 'mycred' ),
+                    'amount'    => $prefs['referee']['creds'],
+                    'formatted' => $mycred_obj->format_creds( $prefs['referee']['creds'] ),
+                );
+            }
+            return $parts;
+        }
+
         public function render_widget_root() {
+            if ( ! $this->should_display_widget() ) {
+                return;
+            }
             echo '<div id="mycred-loyalty-widget-root"></div>';
         }
 

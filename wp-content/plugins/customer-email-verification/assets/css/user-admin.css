@@ -12,9 +12,6 @@ span.dashicons.dashicons-image-rotate {
 	width: 25px;
 	height: 25px;
 }
-span.dashicons.dashicons-image-rotate.cev-admin-dashicons.cev-rotate {
-	padding: 3px;
-}
 span.dashicons.dashicons-no.no-border {
 	color: #f44336;
 	background:none;
@@ -51,17 +48,6 @@ h4.cev_admin_user {
 	font-size: 16px;
 	margin-bottom: -2px;
 	margin-top: 0px;
-}
-a.button-primary.cev-admin-resend-button {
-	background: #03a9f4;
-	border-color: #03a9f4;
-	font-size: 14px;
-	margin-right:10px;
-}
-a.button-primary.cev-admin-resend-button:focus,a.button-primary.cev-admin-resend-button:hover,a.button-primary.cev-admin-resend-button:active{
-	background: #03a9f4;
-	border-color: #03a9f4;
-	box-shadow:none;
 }
 a.button-primary.cev-admin-unverify-button{
 	background: #616161;
@@ -128,28 +114,59 @@ th#cev_verified {
    to {bottom: 0; opacity: 0;}
 }
 
-/* The snackbar - position it at the bottom and in the middle of the screen */
-.zorem_snackbar_user_admin {
-   visibility: hidden; /* Hidden by default. Visible on click */
-   min-width: 250px; /* Set a default minimum width */
-   margin-left: -125px; /* Divide value of min-width by 2 */
-   background-color: #03a9f4; /* Black background color */
-   color: #fff; /* White text color */
-   text-align: center; /* Centered text */
-   border-radius: 2px; /* Rounded borders */
-   padding: 16px; /* Padding */
-   position: fixed; /* Sit on top of the screen */
-   z-index: 1; /* Add a z-index if needed */
-   left: 50%; /* Center the snackbar */
-   bottom: 30px; /* 30px from the bottom */
+.spinner.active {
+	visibility: visible;
 }
 
-/* Show the snackbar when clicking on a button (class added with JavaScript) */
-.show_snackbar_user_admin {
-	visibility: visible !important; /* Show the snackbar */
-	-webkit-animation: fadein 0.5s, fadeout 0.5s 2.5s;
-	animation: fadein 0.5s, fadeout 0.5s 2.5s;
+/* Paid-Order Gatekeeping — "Pending Order" status tooltip.
+   Matches the WooCommerce settings tipTip look (#3b64d3 bubble + arrow),
+   but is self-contained so it works on the Users screen without the WC
+   tipTip script. The wrapper carries the pseudo-elements so they don't
+   collide with the inner dashicon's own ::before glyph. */
+.cev-pending-tip {
+	position: relative;
+	display: inline-block;
+	cursor: help;
+	outline: none;
 }
-.spinner.active {
+.cev-pending-tip::after,
+.cev-pending-tip::before {
+	position: absolute;
+	left: 50%;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.12s ease;
+	pointer-events: none;
+	z-index: 100000;
+}
+.cev-pending-tip::after {
+	content: attr(data-cev-tip);
+	bottom: calc(100% + 8px);
+	transform: translateX(-50%);
+	background: #3b64d3;
+	color: #fff;
+	padding: 7px 10px;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.45;
+	width: max-content;
+	max-width: 220px;
+	white-space: normal;
+	text-align: center;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+.cev-pending-tip::before {
+	content: "";
+	bottom: calc(100% + 2px);
+	transform: translateX(-50%);
+	border: 6px solid transparent;
+	border-top-color: #3b64d3;
+}
+.cev-pending-tip:hover::after,
+.cev-pending-tip:hover::before,
+.cev-pending-tip:focus::after,
+.cev-pending-tip:focus::before {
+	opacity: 1;
 	visibility: visible;
 }

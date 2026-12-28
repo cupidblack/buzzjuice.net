@@ -15,6 +15,7 @@ use Give\API\REST\V3\Routes\Subscriptions\ValueObjects\SubscriptionRoute;
 use Give\API\REST\V3\Support\CURIE;
 use Give\API\REST\V3\Support\Headers;
 use Give\API\REST\V3\Support\Item;
+use Give\Framework\Permissions\Facades\UserPermissions;
 use Give\Subscriptions\Models\Subscription;
 use Give\Subscriptions\SubscriptionQuery;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
@@ -168,6 +169,8 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Get subscriptions.
      *
+     * @since 4.21.1.1 Sort only by what the response shows for users who cannot view donations.
+     * @since 4.20.0.2 Exclude anonymous donors from a donorId-filtered result in redact mode for callers without donations view capability.
      * @since 4.8.0
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -180,13 +183,23 @@ class SubscriptionController extends WP_REST_Controller
     {
         $page = $request->get_param('page');
         $perPage = $request->get_param('per_page');
-        $sortColumn = $this->getSortColumn($request->get_param('sort'));
+        $sort = $request->get_param('sort');
         $sortDirection = $request->get_param('direction');
         $mode = $request->get_param('mode');
         $status = $request->get_param('status');
         $includeSensitiveData = $request->get_param('includeSensitiveData');
         $donorAnonymousMode = new DonorAnonymousMode($request->get_param('anonymousDonors'));
 
+        // The order of the results must not tell more about a donor than the response shows.
+        if (!UserPermissions::donations()->canView()) {
+            if ($donorAnonymousMode->isRedacted() && in_array($sort, ['donorId', 'firstName', 'lastName'], true)) {
+                $sort = 'id';
+            } elseif ($sort === 'lastName') {
+                $sort = 'firstName';
+            }
+        }
+
+        $sortColumn = $this->getSortColumn($sort);
         $query = new SubscriptionQuery();
         $query->whereMode($mode);
 
@@ -194,11 +207,15 @@ class SubscriptionController extends WP_REST_Controller
             $query->whereCampaignId($campaignId);
         }
 
-        if ($donorAnonymousMode->isExcluded()) {
+        $donorId = $request->get_param('donorId');
+
+        if ($donorAnonymousMode->isExcluded()
+            || ($donorAnonymousMode->isRedacted() && $donorId && !UserPermissions::donations()->canView())
+        ) {
             $query->excludeAnonymousDonors();
         }
 
-        if ($donorId = $request->get_param('donorId')) {
+        if ($donorId) {
             $query->whereDonorId($donorId);
         }
 
@@ -273,6 +290,7 @@ class SubscriptionController extends WP_REST_Controller
     /**
      * Create a subscription.
      *
+     * @since 4.19.1 Add translators comments.
      * @since 4.8.0
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -299,6 +317,7 @@ class SubscriptionController extends WP_REST_Controller
             ], $e->getStatusCode());
         } catch (Exception $e) {
             return new WP_REST_Response([
+                /* translators: %s: Error message */
                 'message' => sprintf(__('Failed to create subscription: %s', 'give'), $e->getMessage()),
                 'error' => 'internal_server_error'
             ], 500);
@@ -543,6 +562,7 @@ class SubscriptionController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.19.1 Add translators comments.
      * @since 4.13.0 added anonymousDonors and includeSensitiveData to embeddable links
      * @since 4.10.0 added embeddable links for campaign and form
      * @since 4.8.0
@@ -630,6 +650,7 @@ class SubscriptionController extends WP_REST_Controller
             return new WP_Error(
                 'prepare_item_for_response_error',
                 sprintf(
+                    /* translators: %s: Error message */
                     __('Error while preparing subscription for response: %s', 'give'),
                     $e->getMessage()
                 ),

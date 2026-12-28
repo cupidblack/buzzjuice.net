@@ -65,6 +65,8 @@ class WpToolkitNotifier
                     ]
                 )
             );
+
+            $this->events = [];
         } catch (\Exception $e) {
             error_log("Failed to notify wp-toolkit about new events: {$e->getMessage()}");
         }

@@ -292,13 +292,14 @@ if ( ! class_exists( 'Better_Messages_TutorLMS' ) ) {
             $thread_id = (int) $thread_id;
             if ( ! $thread_id ) return false;
 
-            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bm_messages' );
+            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
             wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
 
             $course_id = (int) Better_Messages()->functions->get_thread_meta( $thread_id, 'tutorlms_course_id' );
             if ( ! $course_id ) return false;
 
             $members = $this->get_course_members( $course_id );
+            $members = Better_Messages()->moderation->without_banned( (int) $thread_id, (array) $members );
 
             global $wpdb;
             $array       = array();
@@ -382,7 +383,7 @@ if ( ! class_exists( 'Better_Messages_TutorLMS' ) ) {
                 $courses[] = array(
                     'course_id' => $course_id,
                     'name'      => get_the_title( $course_id ),
-                    'image'     => $image ? $image : '',
+                    'image'     => $image ? $image : $this->get_default_course_image_html(),
                     'url'       => get_permalink( $course_id ),
                     'thread_id' => $thread_id,
                     'messages'  => 1,
@@ -595,6 +596,19 @@ if ( ! class_exists( 'Better_Messages_TutorLMS' ) ) {
         }
 
         public function get_course_thread_id( $course_id, $create = true )
+        {
+            $thread_id = $this->find_or_create_course_thread( $course_id, false );
+
+            if ( $thread_id || ! $create ) {
+                return $thread_id;
+            }
+
+            return Better_Messages()->functions->with_lock( 'tutorlms_course_thread|' . (int) $course_id, function () use ( $course_id ) {
+                return $this->find_or_create_course_thread( $course_id, true );
+            } );
+        }
+
+        private function find_or_create_course_thread( $course_id, $create )
         {
             global $wpdb;
 

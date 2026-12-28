@@ -3,8 +3,6 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\Waf\Validator;
 
-use WP_CLI;
-
 final class RuleValidator
 {
     const STRING_FIELDS = [
@@ -14,15 +12,15 @@ final class RuleValidator
     ];
 
     /**
-     * @param array $rule
+     * @param mixed $rule
      *
      * @return void
-     * @throws \WP_CLI\ExitException
+     * @throws ValidationException
      */
     public static function validate($rule)
     {
         if (\is_array($rule) === false) {
-            WP_CLI::error('Rule is not an array');
+            throw new ValidationException('Rule is not an array');
         }
 
         foreach (self::STRING_FIELDS as $field) {
@@ -37,22 +35,22 @@ final class RuleValidator
      * @param array  $rule
      *
      * @return void
-     * @throws \WP_CLI\ExitException
+     * @throws ValidationException
      */
     private static function validateArrayField($field, $rule)
     {
         $value = isset($rule[$field]) ? $rule[$field] : null;
 
         if ($value === null) {
-            WP_CLI::error($field . ' is not set');
+            throw new ValidationException($field . ' is not set');
         }
 
         if (\is_array($value) === false) {
-            WP_CLI::error($field . ' is not an array');
+            throw new ValidationException($field . ' is not an array');
         }
 
         if (empty($value)) {
-            WP_CLI::error($field . ' is empty');
+            throw new ValidationException($field . ' is empty');
         }
     }
 
@@ -61,22 +59,22 @@ final class RuleValidator
      * @param array  $rule
      *
      * @return void
-     * @throws \WP_CLI\ExitException
+     * @throws ValidationException
      */
     private static function validateStringField($field, $rule)
     {
         $value = isset($rule[$field]) ? $rule[$field] : null;
 
         if ($value === null) {
-            WP_CLI::error($field . ' is not set');
+            throw new ValidationException($field . ' is not set');
         }
 
         if (\is_string($value) === false) {
-            WP_CLI::error($field . ' is not a string');
+            throw new ValidationException($field . ' is not a string');
         }
 
         if (empty($value)) {
-            WP_CLI::error($field . ' is empty');
+            throw new ValidationException($field . ' is empty');
         }
     }
 }

@@ -118,12 +118,52 @@ final class BZJ_Connections_Sync {
         if(!wp_next_scheduled(self::CRON_RECONCILE)) wp_schedule_event(time()+300,'hourly',self::CRON_RECONCILE);
     }
 
-    private function log($message,$ctx=array()){
+/*    private function log($message,$ctx=array()){
         $dir=trailingslashit(ABSPATH).ltrim(self::LOG_DIR,'/');
         if(!is_dir($dir)) wp_mkdir_p($dir);
         if(!is_dir($dir)||!is_writable($dir)) return;
         $entry=array('time'=>gmdate('c'),'message'=>(string)$message,'context'=>$ctx);
         @file_put_contents(trailingslashit($dir).self::LOG_FILE,wp_json_encode($entry,JSON_UNESCAPED_SLASHES).PHP_EOL,FILE_APPEND|LOCK_EX);
+    } */
+    
+    private const LOG_ENABLED = false;
+
+    private function log($message, $ctx = array()) {
+    
+        /*
+         * Master logging switch.
+         *
+         * true  = logging enabled
+         * false = logging disabled
+         */
+        if (!self::LOG_ENABLED) {
+            return;
+        }
+    
+        $dir = trailingslashit(ABSPATH) . ltrim(self::LOG_DIR, '/');
+    
+        if (!is_dir($dir)) {
+            wp_mkdir_p($dir);
+        }
+    
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return;
+        }
+    
+        $entry = array(
+            'time'    => gmdate('c'),
+            'message' => (string) $message,
+            'context' => $ctx,
+        );
+    
+        @file_put_contents(
+            trailingslashit($dir) . self::LOG_FILE,
+            wp_json_encode(
+                $entry,
+                JSON_UNESCAPED_SLASHES
+            ) . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
     }
 
     private function uuid(){ return wp_generate_uuid4(); }

@@ -1,0 +1,41 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+// Auto-generated. Do not edit by hand.
+
+return array(
+    'source_url' => 'MANUAL (provider docs)',
+    'fetched_at' => '2026-09-03T10:53:55+00:00',
+    'checksum' => 'sha256:14f84ef96bcc1402f68779422306d2a2dd7ea9e25a4593ca80d1f4192f1ec670',
+    'signatures' => array(
+        'Googlebot',
+        'Googlebot-Image',
+        'Googlebot-News',
+        'Googlebot-Video',
+        'AdsBot-Google',
+        'Mediapartners-Google',
+        'Google-InspectionTool',
+        'Storebot-Google',
+        'Bingbot',
+        'AdIdxBot',
+        'BingPreview',
+        'MicrosoftPreview',
+        'DuckDuckBot',
+        'Applebot',
+        'Applebot-Extended',
+        'YandexBot',
+        'YandexImages',
+        'YandexMobileBot',
+        'Baiduspider',
+        'Baiduspider-image',
+        'Sogou',
+        'Sogou web spider',
+        'SeznamBot',
+        'NaverBot',
+        'Yeti',
+        'MojeekBot',
+        'facebookexternalhit',
+        'meta-externalads',
+        'meta-webindexer',
+        'PetalBot',
+    ),
+);

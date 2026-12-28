@@ -96,7 +96,7 @@ function bb_pro_onesignal_add_async_for_script( $url ) {
  */
 function bb_pro_onesignal_enqueue_scripts_and_styles() {
 
-	if ( ! bb_onesignal_enabled_web_push() ) {
+	if ( ! bp_is_active( 'notifications' ) || ! bb_onesignal_enabled_web_push() ) {
 		return;
 	}
 

@@ -2,10 +2,10 @@
 // Copyright 1999-2026. WebPros International GmbH. All rights reserved.
 
 $messagesBackend = [
-    'menu.item.backToPanel' => 'All Websites',
-    'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
-    'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
+    'menu.item.backToPanel' => '所有網站',
+    'backToPanel.redirecting' => '重新導向到 Dashboard',
+    'backToPanel.loading' => '載入中...',
+    'backToPanel.unableToRedirect' => '無法重新導向回面板',
 ];
 
 $messagesFrontend = [];

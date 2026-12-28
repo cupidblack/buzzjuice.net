@@ -22,6 +22,8 @@
  * @since       1.0
  */
 
+use Give\Email\ResetPasswordLink;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -249,6 +251,7 @@ function give_get_email_tags() {
 /**
  * Get a formatted HTML list of all available email tags
  *
+ * @since 4.19.1 Escape output.
  * @since 1.0
  *
  * @return string
@@ -262,8 +265,8 @@ function give_get_emails_tags_list() {
 	if ( count( $email_tags ) > 0 ) : ?>
 		<div class="give-email-tags-wrap">
 			<?php foreach ( $email_tags as $email_tag ) : ?>
-				<span class="give_<?php echo $email_tag['tag']; ?>_tag">
-					<code>{<?php echo $email_tag['tag']; ?>}</code> - <?php echo $email_tag['desc']; ?>
+				<span class="give_<?php echo esc_attr( $email_tag['tag'] ); ?>_tag">
+					<code>{<?php echo esc_html( $email_tag['tag'] ); ?>}</code> - <?php echo esc_html( $email_tag['desc'] ); ?>
 				</span>
 			<?php endforeach; ?>
 		</div>
@@ -283,6 +286,7 @@ function give_get_emails_tags_list() {
  * @since 1.0
  * @since 2.0 $payment_id deprecated.
  * @since 2.0 $tag_args added.
+ * @since 4.18.0 Only the {meta_*} tags present in the original content are resolved.
  *
  * @return string Content with email tags filtered out.
  */
@@ -290,6 +294,16 @@ function give_do_email_tags( $content, $tag_args ) {
 	// Backward compatibility < 2.0
 	if ( ! is_array( $tag_args ) && is_numeric( $tag_args ) ) {
 		$tag_args = [ 'payment_id' => $tag_args ];
+	}
+
+	// Replace the {meta_*} tags the content started with by placeholders before
+	// any other tag is substituted. Values inserted by tag substitution,
+	// including donor-supplied ones, must not be interpreted as tags, and a
+	// placeholder keeps an original occurrence distinguishable from an injected
+	// one carrying the same syntax.
+	if ( is_array( $tag_args ) ) {
+		list( $content, $meta_tag_placeholders ) = give_protect_meta_email_tags( $content );
+		$tag_args['content_meta_placeholders'] = $meta_tag_placeholders;
 	}
 
 	$email_tags = Give()->email_tags instanceof Give_Email_Template_Tags
@@ -309,6 +323,48 @@ function give_do_email_tags( $content, $tag_args ) {
 
 	// Return content
 	return $content;
+}
+
+/**
+ * Replaces each distinct {meta_*} tag in the content with a unique placeholder.
+ *
+ * The placeholder is generated for the current call only, so the tags the
+ * content started with can be told apart from the same syntax inserted later by
+ * tag substitution. The placeholder contains a dot, which keeps the email tag
+ * engine from treating it as a tag of its own.
+ *
+ * @since 4.18.0
+ *
+ * @param string $content Content to protect.
+ *
+ * @return array{0: string, 1: array<string, string>} Protected content, then a
+ *                                                   placeholder => original tag map.
+ */
+function give_protect_meta_email_tags( $content ) {
+	preg_match_all( '/{meta_([A-z0-9\-\_\ ]+)}/s', $content, $matches );
+
+	if ( empty( $matches[0] ) ) {
+		return [ $content, [] ];
+	}
+
+	$placeholder_prefix = '{{' . uniqid( 'givewp_meta_', true ) . '_';
+	$tag_placeholders   = [];
+
+	foreach ( array_unique( $matches[0] ) as $index => $meta_tag ) {
+		$tag_placeholders[ $meta_tag ] = "{$placeholder_prefix}{$index}}}";
+	}
+
+	$protected = preg_replace_callback(
+		'/{meta_[A-z0-9\-\_\ ]+}/s',
+		static function ( $tag_match ) use ( $tag_placeholders ) {
+			return isset( $tag_placeholders[ $tag_match[0] ] )
+				? $tag_placeholders[ $tag_match[0] ]
+				: $tag_match[0];
+		},
+		$content
+	);
+
+	return [ $protected, array_flip( $tag_placeholders ) ];
 }
 
 /**
@@ -910,6 +966,8 @@ function give_email_tag_payment_id( $tag_args ) {
  *
  * Output the donation form name, and the donation level (if applicable).
  *
+ * @since 4.20.0 Use wp_strip_all_tags() instead of strip_tags().
+ *
  * @param array $tag_args
  *
  * @return string $form_title
@@ -924,7 +982,7 @@ function give_email_tag_donation( $tag_args ) {
 		case give_check_variable( $tag_args, 'isset', 0, 'payment_id' ):
 			$level_title         = give_has_variable_prices( give_get_payment_form_id( $tag_args['payment_id'] ) );
 			$separator           = $level_title ? '-' : '';
-			$donation_form_title = strip_tags(
+			$donation_form_title = wp_strip_all_tags(
 				give_check_variable(
 					give_get_donation_form_title(
 						$tag_args['payment_id'],
@@ -1210,6 +1268,11 @@ function give_email_tag_receipt_link_url( $tag_args ) {
 /**
  * Email template tag: {donation_history_link}
  *
+ * The rendered link carries a verify key that logs in as the donor, so the key
+ * is only generated while an email is being composed; in any other render
+ * context the tag resolves to an empty string.
+ *
+ * @since 4.20.0 Only generate the access link while composing an email.
  * @since 2.0
  *
  * @param array $tag_args Email Tag Arguments.
@@ -1223,6 +1286,10 @@ function give_email_tag_donation_history_link( $tag_args ) {
 
 	// Backward compatibility.
 	$tag_args = give_20_bc_str_type_email_tag_param( $tag_args );
+
+	if ( empty( $tag_args['email_composition'] ) ) {
+		return '';
+	}
 
 	switch ( true ) {
 
@@ -1401,43 +1468,35 @@ function give_211_bc_email_template_tag_param( &$args, $func_args = [] ) {
  * @param array $tag_args   Array of arguments for email tags.
  * @param int   $payment_id Donation ID.
  *
+ * @since 4.21.1.1 Link to the lost password page, and a sample link in previews. The donor registration email adds its own link.
  * @since 2.0
  *
  * @return array
  */
 function give_email_tag_reset_password_link( $tag_args, $payment_id ) {
-	$user_id = 0;
+	// A preview gets a sample link, and skips the filter, since callbacks may build a working link of their own.
+	if ( ! empty( $tag_args['email_preview'] ) ) {
+		$sample_url = add_query_arg(
+			[
+				'action' => 'rp',
+				'key'    => 'sample-key',
+				'login'  => 'sample-user',
+			],
+			wp_login_url()
+		);
 
-	switch ( true ) {
-		case give_check_variable( $tag_args, 'isset', 0, 'payment_id' ):
-			$user_id = give_get_payment_user_id( $tag_args['payment_id'] );
-			break;
+		if ( empty( $tag_args['email_content_type'] ) || 'text/html' === $tag_args['email_content_type'] ) {
+			return sprintf(
+				'<a href="%1$s" target="_blank">%2$s</a>',
+				esc_url( $sample_url ),
+				__( 'Reset your password &raquo;', 'give' )
+			);
+		}
 
-		case give_check_variable( $tag_args, 'isset', 0, 'user_id' ):
-			$user_id = $tag_args['user_id'];
-			break;
-
-		case give_check_variable( $tag_args, 'isset', 0, 'donor_id' ):
-			$user_id = Give()->donors->get_column( 'user_id', $tag_args['donor_id'] );
-			break;
+		return sprintf( '%1$s: %2$s', __( 'Reset your password', 'give' ), esc_url( $sample_url ) );
 	}
 
-	$reset_password_url = give_get_reset_password_url( absint( $user_id ) );
-
-	if ( empty( $tag_args['email_content_type'] ) || 'text/html' === $tag_args['email_content_type'] ) {
-		// Generate link, if Email content type is html.
-		$reset_password_link = sprintf(
-			'<a href="%1$s" target="_blank">%2$s</a>',
-			esc_url( $reset_password_url ),
-			__( 'Reset your password &raquo;', 'give' )
-		);
-	} else {
-		$reset_password_link = sprintf(
-			'%1$s: %2$s',
-			__( 'Reset your password', 'give' ),
-			esc_url( $reset_password_url )
-		);
-	}
+	$reset_password_link = ResetPasswordLink::lostPassword( (string) ( $tag_args['email_content_type'] ?? '' ) );
 
 	/**
 	 * Filter the {reset_password_link} email template tag output.
@@ -1538,6 +1597,7 @@ function give_email_tag_anonymous_status( $tag_args ) {
  *
  * @param $user_id
  *
+ * @since 4.21.1.1 Return an empty string when no reset key can be created for the user, and encode the login.
  * @since 2.0
  *
  * @return mixed|string
@@ -1550,14 +1610,20 @@ function give_get_reset_password_url( $user_id ) {
 
 		// Get User Object Details.
 		$user = get_user_by( 'ID', $user_id );
+		$key  = $user ? get_password_reset_key( $user ) : null;
+
+		// Password resets can be turned off for a user, which returns a WP_Error.
+		if ( ! is_string( $key ) ) {
+			return '';
+		}
 
 		// Prepare Reset Password URL.
 		$reset_password_url = esc_url(
 			add_query_arg(
 				[
 					'action' => 'rp',
-					'key'    => get_password_reset_key( $user ),
-					'login'  => $user->user_login,
+					'key'    => $key,
+					'login'  => rawurlencode( $user->user_login ),
 				],
 				wp_login_url()
 			)
@@ -1649,6 +1715,7 @@ function give_email_donor_comment( $tag_args ) {
  *
  * @since 4.9.0 rename function - PHP 8 compatibility
  * @since 2.0.3
+ * @since 4.18.0 Only resolve {meta_*} tags that the content contained before tag substitution.
  * @see   https://github.com/impress-org/give/issues/2801#issuecomment-365136602
  *
  * @param $content
@@ -1657,16 +1724,41 @@ function give_email_donor_comment( $tag_args ) {
  * @return mixed
  */
 function give_render_metadata_email_tag( $content, $tag_args ) {
-	preg_match_all( '/{meta_([A-z0-9\-\_\ ]+)}/s', $content, $matches );
+	$meta_placeholders = isset( $tag_args['content_meta_placeholders'] ) && is_array( $tag_args['content_meta_placeholders'] )
+		? $tag_args['content_meta_placeholders']
+		: null;
+
+	/**
+	 * When the content comes through give_do_email_tags(), the {meta_*} tags it
+	 * started with were replaced by placeholders before tag substitution, and
+	 * only those placeholders may resolve. A {meta_*} literal still in the
+	 * content was inserted by a substituted value and stays literal. Calls made
+	 * directly to this function keep the original behavior.
+	 */
+	if ( is_array( $meta_placeholders ) ) {
+		if ( empty( $meta_placeholders ) ) {
+			return $content;
+		}
+
+		$matches         = [ array_values( $meta_placeholders ) ];
+		$tag_placeholder = array_flip( $meta_placeholders );
+	} else {
+		preg_match_all( '/{meta_([A-z0-9\-\_\ ]+)}/s', $content, $matches );
+		$tag_placeholder = [];
+	}
 
 	if ( ! empty( $matches[0] ) ) {
 		$search = $replace = [];
 		foreach ( $matches[0] as $index => $meta_tag ) {
+			$original_meta_tag = $meta_tag;
+
 			if ( in_array( $meta_tag, $search ) ) {
 				continue;
 			}
 
-			$search[] = $meta_tag;
+			$search[] = isset( $tag_placeholder[ $original_meta_tag ] )
+				? $tag_placeholder[ $original_meta_tag ]
+				: $original_meta_tag;
 
 			$meta_tag     = str_replace( [ '{', 'meta_', '}' ], '', $meta_tag );
 			$meta_tag_arr = array_map( 'trim', explode( ' ', $meta_tag, 2 ) );
@@ -1722,10 +1814,24 @@ function give_render_metadata_email_tag( $content, $tag_args ) {
 						}
 					}
 
-					$meta_data = Give()->donor_meta->get_meta( $donor_id, $meta_name, true );
+					// Donor meta stays available to add-ons, but the email-access
+					// secrets are never rendered, and the donors-table fallback is
+					// restricted to columns that are safe to display.
+					$meta_data = '';
 
-					if ( empty( $meta_data ) && in_array( $meta_name, array_keys( Give()->donors->get_columns() ) ) ) {
-						$meta_data = Give()->donors->get_column_by( $meta_name, 'id', $donor_id );
+					if ( ! in_array( $meta_name, [ 'token', 'verify_key', 'verify_throttle' ], true ) ) {
+						$meta_data = Give()->donor_meta->get_meta( $donor_id, $meta_name, true );
+
+						if (
+							empty( $meta_data )
+							&& in_array(
+								$meta_name,
+								[ 'id', 'user_id', 'name', 'email', 'payment_ids', 'purchase_value', 'purchase_count', 'date_created' ],
+								true
+							)
+						) {
+							$meta_data = Give()->donors->get_column_by( $meta_name, 'id', $donor_id );
+						}
 					}
 
 					if ( ! isset( $meta_tag_arr[1] ) || ! is_array( $meta_data ) ) {
@@ -1737,7 +1843,7 @@ function give_render_metadata_email_tag( $content, $tag_args ) {
 					break;
 
 				default:
-					$replace[] = end( $search );
+					$replace[] = $original_meta_tag;
 			}
 		}
 

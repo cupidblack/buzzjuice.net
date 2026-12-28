@@ -44,7 +44,11 @@ class BB_OneSignal_Integration extends BP_Integration {
 	 * @since 2.0.3
 	 */
 	public function setup_actions() {
-		add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		// Legacy-only: thickbox/media-upload for notification icon. Settings 2.0 uses ImageUploadField natively.
+		// @todo: Remove after 3 release.
+		if ( ! function_exists( 'bb_register_feature_field' ) ) {
+			add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		}
 
 		parent::setup_actions();
 	}
@@ -55,10 +59,8 @@ class BB_OneSignal_Integration extends BP_Integration {
 	 * @since 2.0.3
 	 */
 	public function enqueue_scripts_styles() {
-		$min     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
-		$rtl_css = is_rtl() ? '-rtl' : '';
-		wp_enqueue_style( 'bb-onesignal-admin', bb_onesignal_integration_url( '/assets/css/bb-onesignal-admin' . $rtl_css . $min . '.css' ), false, bb_platform_pro()->version );
-
+		$min        = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+		$rtl_css    = is_rtl() ? '-rtl' : '';
 		$active_tab = bp_core_get_admin_active_tab();
 
 		if ( 'bp-notifications' === $active_tab ) {
@@ -127,9 +129,18 @@ class BB_OneSignal_Integration extends BP_Integration {
 	/**
 	 * Register OneSignal setting tab.
 	 *
+	 * When Settings 2.0 is active, OneSignal settings are managed under
+	 * Notifications > Web Push Notifications panel, so the legacy integration
+	 * tab is not needed.
+	 *
 	 * @since 2.0.3
 	 */
 	public function setup_admin_integration_tab() {
+
+		// Skip legacy integration tab when Settings 2.0 is active.
+		if ( function_exists( 'bb_register_feature_field' ) ) {
+			return;
+		}
 
 		require_once trailingslashit( bb_platform_pro()->integration_dir ) . $this->id . '/bb-onesignal-admin-tab.php';
 

@@ -3,6 +3,7 @@
 namespace Give\PaymentGateways\Stripe\Models;
 
 use Exception;
+use Give\Framework\Support\Encryption;
 use Give\Helpers\ArrayDataSet;
 use Give\PaymentGateways\Exceptions\InvalidPropertyName;
 use Give\PaymentGateways\Stripe\Traits\HasStripeStatementDescriptorText;
@@ -94,6 +95,32 @@ class AccountDetail
     }
 
     /**
+     * Returns the secret key for a mode, or an empty string when the stored key cannot be decrypted.
+     * The liveSecretKey and testSecretKey properties hold the key as stored.
+     *
+     * @since 4.21.0.1
+     *
+     * @param string $mode "live" or "test"
+     */
+    public function secretKey(string $mode): string
+    {
+        $key = 'live' === $mode ? $this->liveSecretKey : $this->testSecretKey;
+
+        return is_string($key) && !Encryption::isEncrypted($key) ? $key : '';
+    }
+
+    /**
+     * Whether a secret key of this account is stored encrypted but cannot be decrypted.
+     *
+     * @since 4.21.0.1
+     */
+    public function hasUnreadableSecretKey(): bool
+    {
+        return Encryption::isEncrypted($this->liveSecretKey) || Encryption::isEncrypted($this->testSecretKey);
+    }
+
+    /**
+     * @since 4.19.1 Escape exception message.
      * @since 2.10.2
      *
      * @param string $key
@@ -107,7 +134,7 @@ class AccountDetail
             throw new InvalidPropertyName(
                 sprintf(
                     '$1%s property does not exist in %2$s class',
-                    $key,
+                    esc_html($key),
                     __CLASS__
                 )
             );
@@ -119,6 +146,7 @@ class AccountDetail
     /**
      * Validate array format.
      *
+     * @since 4.19.1 Escape exception message.
      * @since 2.10.2
      *
      * @param array $array
@@ -132,7 +160,7 @@ class AccountDetail
                 sprintf(
                     'To create a %1$s object, please provide valid: %2$s',
                     __CLASS__,
-                    implode(' , ', $this->requiredArgs)
+                    esc_html(implode(' , ', $this->requiredArgs))
                 )
             );
         }

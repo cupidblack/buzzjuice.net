@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: Customer Verification pro\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2021-05-27 04:49+0000\n"
-"PO-Revision-Date: 2026-03-24 06:03+0000\n"
+"PO-Revision-Date: 2026-05-18 06:05+0000\n"
 "Last-Translator: Yash\n"
 "Language-Team: Latvian\n"
 "Language: lv\n"
@@ -16,24 +16,61 @@ msgstr ""
 "X-Loco-Version: 2.8.0; wp-6.8.2; php-8.3.25\n"
 "X-Domain: customer-email-verification-pro"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/customizer/cev-customizer-options.php:185
 #| msgid "Login now"
 msgid " Login now"
 msgstr "Piesakieties tūlīt"
 
 #. %1$d: Success count, %2$d: Failure count
-#: includes/admin/cev-pro-admin-user.php:371
+#: includes/admin/cev-pro-admin-user.php:436
 #, php-format
 msgid "%1$d deleted, %2$d failed."
 msgstr "%1$d dzēsts, %2$d neizdevās."
 
 #. %d: Number of deleted entries
-#: includes/admin/cev-pro-admin-user.php:364
+#: includes/admin/cev-pro-admin-user.php:429
 msgid "%d log entry deleted successfully."
 msgid_plural "%d log entries deleted successfully."
 msgstr[0] "%d žurnāla ieraksts veiksmīgi izdzēsts."
 msgstr[1] "%d žurnāla ieraksti veiksmīgi izdzēsti."
 msgstr[2] "%d žurnāla ieraksti veiksmīgi izdzēsti."
+
+#. %d: remaining recovery codes.
+#. %d: number of recovery codes the user has left.
+#: includes/two-factor/class-cev-2fa-setup.php:286
+#: includes/two-factor/views/setup-card.php:161
+msgid "%d recovery code remaining."
+msgid_plural "%d recovery codes remaining."
+msgstr[0] "Atlicis %d atkopšanas kods."
+msgstr[1] "Atlikuši %d atkopšanas kodi."
+msgstr[2] ""
+
+#. %d: reminders sent in last 30 days
+#: includes/admin/views/cev_maintenance_tab.php:279
+msgid "%d reminder sent in the last 30 days."
+msgid_plural "%d reminders sent in the last 30 days."
+msgstr[0] "Pēdējo 30 dienu laikā nosūtīts %d atgādinājums."
+msgstr[1] "Pēdējo 30 dienu laikā nosūtīti %d atgādinājumi."
+msgstr[2] ""
+
+#. %d: number of users currently eligible for deletion
+#: includes/admin/views/cev_maintenance_tab.php:205
+msgid "%d user currently eligible for deletion."
+msgid_plural "%d users currently eligible for deletion."
+msgstr[0] "%d lietotājs pašlaik ir tiesīgs dzēšanai."
+msgstr[1] "%d lietotāji pašlaik ir tiesīgi dzēst."
+msgstr[2] ""
+
+#. %d: number of users that would be deleted (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:206
+msgid "%d users would be deleted on the next run."
+msgstr "Nākamajā palaišanas reizē tiks dzēsti %d lietotāji."
+
+#. %s: human-readable time difference (e.g. "3 hours")
+#: includes/admin/views/cev_users_tab.php:228
+#, php-format
+msgid "%s ago"
+msgstr "pirms %s"
 
 #. %s: Field name
 #: includes/class-cev-ajax-response.php:121
@@ -41,48 +78,97 @@ msgstr[2] "%d žurnāla ieraksti veiksmīgi izdzēsti."
 msgid "%s is required."
 msgstr "Obligāti jānorāda %s."
 
-#: includes/admin/cev-pro-admin-settings.php:327
+#: includes/admin/cev-pro-admin-settings.php:891
+#: includes/admin/cev-pro-admin-settings.php:1200
+msgid "1 day"
+msgstr "1 diena"
+
+#: includes/admin/cev-pro-admin-settings.php:778
 #| msgid "1 Hours"
 msgid "1 Hour"
 msgstr "1 Stundas"
 
-#: includes/admin/cev-pro-admin-settings.php:324
+#: includes/admin/cev-pro-admin-settings.php:1012
+msgid "1 hour after sign-up"
+msgstr "1 stundu pēc reģistrācijas"
+
+#. %d: number of users that would be deleted.
+#: includes/cev-pro-enqueue.php:204
+msgid "1 user would be deleted on the next run."
+msgstr "Nākamajā palaišanas reizē tiks dzēsts 1 lietotājs."
+
+#: includes/admin/cev-pro-admin-settings.php:775
 msgid "10 min"
 msgstr "10 min"
 
-#: includes/admin/cev-pro-admin-settings.php:471
+#: includes/admin/cev-pro-admin-settings.php:1203
+msgid "14 days"
+msgstr "14 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:894
+msgid "14 days (recommended)"
+msgstr "14 dienas (ieteicams)"
+
+#: includes/admin/cev-pro-admin-settings.php:1099
 msgid "15 Days"
 msgstr "15 dienas"
 
-#: includes/admin/cev-pro-admin-settings.php:325
+#: includes/admin/cev-pro-admin-settings.php:776
 msgid "15 min"
 msgstr "15 min"
 
-#: includes/admin/cev-pro-admin-settings.php:328
+#: includes/admin/cev-pro-admin-settings.php:956
+msgid "180 days"
+msgstr "180 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:779
 msgid "24 Hours"
 msgstr "24 stundas"
 
-#: includes/admin/cev-pro-admin-settings.php:472
+#: includes/admin/cev-pro-admin-settings.php:1013
+msgid "24 hours after sign-up"
+msgstr "24 stundas pēc reģistrēšanās"
+
+#: includes/admin/cev-pro-admin-settings.php:892
+#: includes/admin/cev-pro-admin-settings.php:1201
+msgid "3 days"
+msgstr "3 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:1014
+msgid "3 days after sign-up"
+msgstr "3 dienas pēc reģistrācijas"
+
+#: includes/admin/cev-pro-admin-settings.php:1100
 msgid "30 Days"
 msgstr "30 dienas"
 
-#: includes/admin/cev-pro-admin-settings.php:326
+#: includes/admin/cev-pro-admin-settings.php:895
+#: includes/admin/cev-pro-admin-settings.php:953
+#: includes/admin/cev-pro-admin-settings.php:1204
+msgid "30 days"
+msgstr "30 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:777
 msgid "30 min"
 msgstr "30 min"
 
-#: includes/admin/cev-pro-admin-settings.php:317
+#: includes/admin/cev-pro-admin-settings.php:957
+msgid "365 days"
+msgstr "365 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:768
 #| msgid "4-digits"
 msgid "4-digit"
 msgstr "4 cipari"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:151
+#: includes/edit-account/class-cev-edit-account-verification.php:160
 #: includes/login-authentication/views/popup-template.php:83
 #: includes/login-authentication/views/preview-popup.php:72
 #| msgid "4-digits code"
 msgid "4-digit code"
 msgstr "4 ciparu kods"
 
-#: includes/admin/cev-pro-admin-settings.php:318
+#: includes/admin/cev-pro-admin-settings.php:769
 #| msgid "6-digits"
 msgid "6-digit"
 msgstr "6 cipari"
@@ -91,16 +177,45 @@ msgstr "6 cipari"
 msgid "6-digit code"
 msgstr "6 ciparu kods"
 
-#: includes/admin/cev-pro-admin-settings.php:473
+#: includes/two-factor/views/setup-card.php:133
+msgid "6-digit verification code"
+msgstr "6 ciparu verifikācijas kods"
+
+#: includes/admin/cev-pro-admin-settings.php:1101
 msgid "60 Days"
 msgstr "60 dienas"
 
-#: includes/admin/cev-pro-admin-settings.php:329
+#: includes/admin/cev-pro-admin-settings.php:896
+#: includes/admin/cev-pro-admin-settings.php:954
+msgid "60 days"
+msgstr "60 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:893
+msgid "7 days"
+msgstr "7 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:1202
+msgid "7 days (recommended)"
+msgstr "7 dienas (ieteicams)"
+
+#: includes/admin/cev-pro-admin-settings.php:1015
+msgid "7 days after sign-up"
+msgstr "7 dienas pēc reģistrācijas"
+
+#: includes/admin/cev-pro-admin-settings.php:780
 msgid "72 Hours"
 msgstr "72 stundas"
 
+#: includes/admin/cev-pro-admin-settings.php:897
+msgid "90 days"
+msgstr "90 dienas"
+
+#: includes/admin/cev-pro-admin-settings.php:955
+msgid "90 days (recommended)"
+msgstr "90 dienas (ieteicams)"
+
 #. %1$s: Recipient email address, %2$s: Verification PIN code
-#: includes/edit-account/class-cev-edit-account-verification.php:353
+#: includes/edit-account/class-cev-edit-account-verification.php:362
 #, php-format
 msgid ""
 "<p> Please confirm <strong>%1$s</strong> as your new email address. The "
@@ -111,48 +226,118 @@ msgstr ""
 "Izmaiņas stāsies spēkā tikai tad, kad verificēsiet šo e-pasta adresi.</p><p>"
 "Jūsu verifikācijas kods: <strong>%2$s</strong> </p>"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:281
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:305
 msgid "A new login OTP email has been sent."
 msgstr "Jauns pieteikšanās OTP e-pasts ir nosūtīts."
 
-#: includes/login-authentication/class-cev-login-authentication.php:834
+#: includes/login-authentication/class-cev-login-authentication.php:846
 msgid "A new login OTP email is sent."
 msgstr "Tiek nosūtīts jauns pieteikšanās OTP e-pasts."
 
-#: includes/admin/cev-pro-admin-user.php:830
+#: includes/admin/cev-pro-admin-settings.php:1004
+msgid ""
+"A reminder is sent at most once per interval per user, capped at 50 sends "
+"per cron run. Customize the email subject, heading, body and CTA button via "
+"the email customizer."
+msgstr ""
+"Atgādinājums tiek nosūtīts ne vairāk kā vienu reizi intervālā katram "
+"lietotājam, un tas ir ierobežots līdz 50 nosūtījumiem vienā cron izpildes "
+"reizē. Pielāgojiet e-pasta tēmu, virsrakstu, pamattekstu un aicinājuma uz "
+"darbību pogu, izmantojot e-pasta pielāgošanas rīku."
+
+#: includes/two-factor/views/setup-card.php:102
+msgid "Account"
+msgstr "Konts"
+
+#: includes/admin/cev-pro-admin-settings.php:964
+msgid ""
+"Account-age threshold for deletion. Minimum is 30 days (enforced server-side)"
+". 90 days is recommended — long enough for genuine customers to verify late, "
+"short enough to keep the user table clean."
+msgstr ""
+"Konta vecuma slieksnis dzēšanai. Minimālais vecums ir 30 dienas (obligāti "
+"noteikts servera pusē). Ieteicamās 90 dienas — pietiekami ilgs laiks, lai "
+"īsti klienti varētu verificēties, un pietiekami īss laiks, lai lietotāju "
+"tabula būtu tīra."
+
+#: includes/admin/cev-pro-admin-user.php:828
 msgid "Action type is required."
 msgstr "Darbības veids ir obligāts."
 
-#: includes/admin/cev-pro-admin-user.php:405
+#: includes/admin/cev-pro-admin-user.php:470
+#: includes/admin/views/cev_users_tab.php:188
 msgid "Actions"
 msgstr "Darbības"
 
-#: includes/customizer/cev-customizer-options.php:1069
-#: includes/customizer/cev-customizer-options.php:1083
-#: includes/customizer/cev-customizer-options.php:1097
-#: includes/customizer/cev-customizer-options.php:1111
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Active"
+msgstr "Aktīvs"
+
+#: includes/two-factor/views/setup-card.php:35
+msgid "Add a 6-digit code from your authenticator app to every login."
+msgstr ""
+"Katrai pieteikšanās reizei pievienojiet 6 ciparu kodu no autentifikācijas "
+"lietotnes."
+
+#: includes/customizer/cev-customizer-options.php:1161
+#: includes/customizer/cev-customizer-options.php:1175
+#: includes/customizer/cev-customizer-options.php:1189
+#: includes/customizer/cev-customizer-options.php:1203
+#: includes/customizer/cev-customizer-options.php:1217
 #| msgid "Addition footer content"
 msgid "Addition Footer Content"
 msgstr "Papildinājuma kājenes saturs"
+
+#: includes/admin/cev-pro-admin-settings.php:581
+msgid "Additional blocked domains"
+msgstr "Papildu bloķētie domēni"
 
 #: includes/admin/views/user/user-profile-fields.php:48
 msgid "Admin"
 msgstr "Administrators"
 
-#: includes/admin/cev-pro-admin-settings.php:334
+#: includes/admin/cev-pro-admin-settings.php:1207
+msgid ""
+"After a successful 2FA verification, skip the 6-digit code prompt on the "
+"same browser/device for this many days. The user will be asked for a code "
+"again on the first login after this period elapses, or any time they sign in "
+"from a different browser/device."
+msgstr ""
+"Pēc veiksmīgas 2FA verifikācijas izlaidiet 6 ciparu koda uzvedni tajā pašā "
+"pārlūkprogrammā/ierīcē norādīto dienu skaitu. Lietotājam kods tiks lūgts "
+"vēlreiz, pirmo reizi piesakoties pēc šī perioda beigām vai jebkurā laikā, "
+"kad viņš piesakās no citas pārlūkprogrammas/ierīces."
+
+#: includes/admin/cev-pro-admin-settings.php:1170
+msgid "All users"
+msgstr "Visi lietotāji"
+
+#: includes/admin/cev-pro-admin-settings.php:1172
+msgid "All users EXCEPT selected roles"
+msgstr "Visi lietotāji, IZŅEMOT atlasītās lomas"
+
+#: includes/admin/cev-pro-admin-settings.php:785
 msgid "Allow 1 Attempt"
 msgstr "Atļaut 1 mēģinājumu"
 
-#: includes/admin/cev-pro-admin-settings.php:335
+#: includes/admin/cev-pro-admin-settings.php:786
 #| msgid "Allow 3 Attempt"
 msgid "Allow 3 Attempts"
 msgstr "Atļaut 3 mēģinājumus"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/admin/cev-pro-admin-settings.php:686
+msgid "Allowed domains (only these can sign up)"
+msgstr "Atļautie domēni (reģistrēties var tikai šie)"
+
+#: includes/admin/cev-pro-admin-settings.php:696
+msgid "Allowlist rejection message"
+msgstr "Atļauto saraksta noraidījuma ziņojums"
+
+#: includes/customizer/cev-customizer-options.php:185
 msgid "Already have an account?"
 msgstr "Jau ir konts?"
 
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:155
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:158
 #: includes/customizer/preview/verify_checkout_guest_user.php:101
 msgid "Already have verification code?"
 msgstr "Vai jums jau ir verifikācijas kods?"
@@ -161,7 +346,7 @@ msgstr "Vai jums jau ir verifikācijas kods?"
 msgid "An account is already registered with your email address."
 msgstr "Ar jūsu e-pasta adresi jau ir reģistrēts konts."
 
-#: includes/cev-pro-enqueue.php:164
+#: includes/cev-pro-enqueue.php:290
 msgid ""
 "An account with this email address already exists. Please use a different "
 "email or log in to your existing account."
@@ -169,7 +354,7 @@ msgstr ""
 "Konts ar šo e-pasta adresi jau pastāv. Lūdzu, izmantojiet citu e-pastu vai "
 "piesakieties savā esošajā kontā."
 
-#: includes/cev-pro-enqueue.php:321
+#: includes/cev-pro-enqueue.php:447
 msgid "An error occurred while verifying. Please try again."
 msgstr "Verifikācijas laikā radās kļūda. Lūdzu, mēģiniet vēlreiz."
 
@@ -177,53 +362,183 @@ msgstr "Verifikācijas laikā radās kļūda. Lūdzu, mēģiniet vēlreiz."
 msgid "An unexpected error occurred. Please try again later."
 msgstr "Radās negaidīta kļūda. Lūdzu, mēģiniet vēlreiz vēlāk."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:359
+#: includes/admin/class-wc-customer-email-verification-admin.php:363
+msgid "Analytics"
+msgstr "Analītika"
+
 #: includes/admin/cev-pro-admin-notice.php:233
 msgid "Analytics for WooCommerce Subscriptions"
 msgstr "WooCommerce abonementu analītika"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:333
+#: includes/signup-verification/cev-pro-signup-ajax.php:369
 msgid "Another request is processing. Please wait a moment and try again."
 msgstr ""
 "Notiek vēl viena pieprasījuma apstrāde. Lūdzu, uzgaidiet brīdi un mēģiniet "
 "vēlreiz."
 
-#: includes/admin/views/cev_users_tab.php:69
+#: includes/admin/views/cev_analytics_tab.php:65
+#: includes/admin/views/cev_users_tab.php:152
 msgid "Apply"
 msgstr "Pieteikties"
 
-#: includes/admin/views/cev_users_tab.php:67
+#: includes/admin/views/cev_users_tab.php:149
 msgid "Apply bulk action"
 msgstr "Lietot masveida darbību"
 
-#: includes/customizer/cev-customizer-options.php:627
-#: includes/customizer/cev-customizer-options.php:1051
+#: includes/two-factor/class-cev-2fa-login.php:375
+#: includes/two-factor/class-cev-2fa-login.php:610
+msgid "Authentication code"
+msgstr "Autentifikācijas kods"
+
+#: includes/two-factor/class-cev-2fa-setup.php:274
+msgid "Authenticator-app status for this user."
+msgstr "Šī lietotāja autentifikatora lietotnes statuss."
+
+#: includes/admin/cev-pro-admin-settings.php:872
+#: includes/admin/views/cev_maintenance_tab.php:135
+msgid "Auto-cleanup unverified records"
+msgstr "Automātiska nepārbaudītu ierakstu tīrīšana"
+
+#: includes/admin/cev-pro-admin-settings.php:934
+#: includes/admin/views/cev_maintenance_tab.php:187
+msgid "Auto-delete unverified user accounts"
+msgstr "Automātiski dzēst neverificētus lietotāju kontus"
+
+#: includes/admin/cev-pro-admin-settings.php:878
+msgid ""
+"Automatically delete pending (unverified) records that have been sitting in "
+"the verification log past the retention window below. Verified records are "
+"never deleted. Helps keep the table from growing unbounded under bot traffic "
+"and supports basic GDPR / data-retention compliance out of the box."
+msgstr ""
+"Automātiski dzēst neapstiprinātos (nepārbaudītos) ierakstus, kas "
+"verifikācijas žurnālā atrodas ilgāk par zemāk norādīto saglabāšanas periodu. "
+"Verificētie ieraksti nekad netiek dzēsti. Palīdz novērst tabulas "
+"neierobežotu pieaugumu botu datplūsmas ietekmē un atbalsta pamata GDPR/datu "
+"saglabāšanas atbilstību no paša sākuma."
+
+#: includes/customizer/cev-customizer-options.php:644
+#: includes/customizer/cev-customizer-options.php:1143
 #| msgid "Available variables"
 msgid "Available Variables"
 msgstr "Pieejamie mainīgie"
 
-#: includes/customizer/cev-customizer-options.php:705
+#: includes/admin/views/cev_analytics_tab.php:196
+msgid "Avg. time to verify"
+msgstr "Vidējais verifikācijas laiks"
+
+#: includes/two-factor/class-cev-2fa-login.php:604
+msgid "Back to login"
+msgstr "Atpakaļ uz pieteikšanos"
+
+#: includes/customizer/cev-customizer-options.php:722
 #| msgid "background Color"
 msgid "Background Color"
 msgstr "fona krāsa"
 
-#: includes/customizer/cev-customizer-options.php:717
+#: includes/admin/cev-pro-admin-settings.php:555
+msgid "Block disposable / temporary emails"
+msgstr "Bloķēt vienreizējās lietošanas/pagaidu e-pastus"
+
+#: includes/admin/cev-pro-admin-settings.php:717
+msgid "Block specific email addresses"
+msgstr "Bloķēt konkrētas e-pasta adreses"
+
+#: includes/admin/cev-pro-admin-settings.php:730
+msgid ""
+"Block specific people by their full email address (exact match). Wildcards "
+"are NOT supported here — use the Disposable \"Additional blocked domains\" "
+"field above for domain-level blocks."
+msgstr ""
+"Bloķējiet konkrētas personas, izmantojot pilnu e-pasta adresi (precīza "
+"atbilstība). Šeit netiek atbalstītas aizstājējzīmes — domēna līmeņa "
+"bloķēšanai izmantojiet iepriekš redzamo lauku \"Papildu bloķētie domēni\"."
+
+#: includes/admin/cev-pro-admin-settings.php:735
+msgid "Blocked email addresses"
+msgstr "Bloķētās e-pasta adreses"
+
+#: includes/admin/cev-pro-admin-settings.php:745
+msgid "Blocked email rejection message"
+msgstr "Bloķēta e-pasta noraidījuma ziņojums"
+
+#: includes/customizer/cev-customizer-options.php:734
 msgid "Border Color"
 msgstr "Apmales krāsa"
 
-#: includes/admin/views/cev_users_tab.php:61
+#: includes/admin/views/cev_analytics_tab.php:235
+msgid "Breakdown of registered users by verification state."
+msgstr "Reģistrēto lietotāju sadalījums pēc verifikācijas statusa."
+
+#: includes/admin/views/cev_maintenance_tab.php:261
+msgid ""
+"Bring lapsed sign-ups back. The plugin emails users who never finished "
+"verifying — at the intervals you choose — with a styled reminder and a one-"
+"click link to complete sign-up."
+msgstr ""
+"Atjaunojiet novecojušas reģistrācijas. Spraudnis nosūta e-pastu lietotājiem, "
+"kuri nav pabeiguši verifikāciju — jūsu izvēlētajos intervālos — ar noformētu "
+"atgādinājumu un saiti, ar kuru var pabeigt reģistrāciju ar vienu klikšķi."
+
+#. %s: link to view the built-in disposable domains list.
+#: includes/admin/cev-pro-admin-settings.php:572
+#, php-format
+msgid "Built-in list contains ~3,000 known disposable email domains. %s"
+msgstr ""
+"Iebūvētajā sarakstā ir aptuveni 3000 zināmu vienreiz lietojamu e-pasta "
+"domēnu. %s"
+
+#: includes/admin/views/cev_users_tab.php:142
 msgid "Bulk Action"
 msgstr "Masveida darbība"
 
-#: includes/admin/views/cev_users_tab.php:60
+#: includes/admin/views/cev_users_tab.php:141
 msgid "Bulk action"
 msgstr "Masveida darbība"
 
-#: includes/admin/views/cev_users_tab.php:55
+#: includes/admin/views/cev_users_tab.php:136
 msgid "Bulk actions"
 msgstr "Masveida darbības"
 
-#: includes/cev-pro-functions.php:618 includes/cev-pro-functions.php:764
-#: includes/cev-pro-enqueue.php:315
+#: includes/cev-pro-enqueue.php:144
+msgid "Bulk send failed."
+msgstr "Masveida nosūtīšana neizdevās."
+
+#: includes/cev-pro-enqueue.php:145
+msgid "Bulk send failed. Check your mailer configuration."
+msgstr ""
+"Masveida nosūtīšana neizdevās. Pārbaudiet pasta programmas konfigurāciju."
+
+#: includes/customizer/cev-customizer-options.php:1103
+msgid "Button Link"
+msgstr "Pogas saite"
+
+#: includes/customizer/cev-customizer-options.php:1089
+#: includes/customizer/cev-customizer-options.php:1092
+msgid "Button Text"
+msgstr "Pogas teksts"
+
+#: includes/two-factor/class-cev-2fa-login.php:395
+#: includes/two-factor/class-cev-2fa-login.php:635
+msgid ""
+"Can't access your authenticator app? Type one of your recovery codes above "
+"instead (10 characters with a dash)."
+msgstr ""
+"Nevarat piekļūt autentifikatora lietotnei? Ievadiet vienu no iepriekš "
+"minētajiem atkopšanas kodiem (10 rakstzīmes ar domuzīmi)."
+
+#: includes/cev-pro-enqueue.php:162
+#: includes/two-factor/class-cev-2fa-setup.php:434
+msgid "Cancel"
+msgstr "Atcelt"
+
+#: includes/two-factor/views/setup-card.php:144
+msgid "Cancel setup"
+msgstr "Atcelt iestatīšanu"
+
+#: includes/cev-pro-functions.php:612 includes/cev-pro-functions.php:882
+#: includes/cev-pro-enqueue.php:441
 #| msgid "Cancle Verification"
 msgid "Cancel Verification"
 msgstr "Atcelt verifikāciju"
@@ -244,28 +559,28 @@ msgstr "CAPTCHA verifikācijas kļūda. Lūdzu, mēģiniet vēlreiz."
 msgid "CAPTCHA verification failed. Please try again."
 msgstr "CAPTCHA verifikācija neizdevās. Lūdzu, mēģiniet vēlreiz."
 
-#: includes/customizer/cev-customizer-options.php:323
-#: includes/customizer/cev-customizer-options.php:679
+#: includes/customizer/cev-customizer-options.php:340
+#: includes/customizer/cev-customizer-options.php:696
 msgid "Center"
 msgstr "Centrs"
 
-#: includes/cev-pro-functions.php:1088
+#: includes/cev-pro-functions.php:1200
 msgid "Change Password"
 msgstr "Mainīt paroli"
 
-#: includes/cev-pro-functions.php:626
+#: includes/cev-pro-functions.php:620
 msgid "Change Password Button"
 msgstr "Paroles maiņas poga"
 
-#: includes/customizer/cev-customizer-options.php:812
+#: includes/customizer/cev-customizer-options.php:829
 msgid "Checkout"
 msgstr "Izrakstīties"
 
-#: includes/customizer/cev-customizer-options.php:436
+#: includes/customizer/cev-customizer-options.php:453
 msgid "Checkout Email Popup"
 msgstr "Norēķinu e-pasta uznirstošais logs"
 
-#: includes/customizer/cev-customizer-options.php:437
+#: includes/customizer/cev-customizer-options.php:454
 msgid "Checkout OTP Popup"
 msgstr "Norēķinu OTP uznirstošais logs"
 
@@ -273,45 +588,135 @@ msgstr "Norēķinu OTP uznirstošais logs"
 msgid "Checkout verification is disabled."
 msgstr "Norēķinu verifikācija ir atspējota."
 
-#: includes/admin/cev-pro-admin-settings.php:248
+#: includes/admin/cev-pro-admin-settings.php:473
 #| msgid "Checkout Verification type"
 msgid "Checkout Verification Type"
 msgstr "Checkout Verifikācijas veids"
 
-#: includes/cev-pro-hooks.php:254
+#: includes/cev-pro-hooks.php:289
 msgid "Checkout via the Store API is disabled."
 msgstr "Norēķināšanās, izmantojot Store API, ir atspējota."
 
-#: includes/admin/cev-pro-admin-settings.php:355
+#: includes/admin/cev-pro-admin-settings.php:806
 #| msgid "Choose if you wish to set expiry time to the OTP / link."
 msgid "Choose if you wish to set expiry time to the OTP."
 msgstr "Izvēlieties, vai vēlaties iestatīt OTP/saites derīguma termiņu."
 
+#. 1: number of records deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:236
+#, php-format
+msgid "Cleaned %1$d record older than %2$d days."
+msgid_plural "Cleaned %1$d records older than %2$d days."
+msgstr[0] "Iztīrīts %1$d ieraksts, kas vecāks par %2$d dienām."
+msgstr[1] "Iztīrīti %1$d ieraksti, kas vecāki par %2$d dienām."
+msgstr[2] ""
+
+#: includes/cev-pro-enqueue.php:135
+msgid "Cleanup complete."
+msgstr "Tīrīšana pabeigta."
+
+#: includes/cev-pro-enqueue.php:136
+msgid "Cleanup failed."
+msgstr "Tīrīšana neizdevās."
+
+#: includes/admin/views/cev_maintenance_tab.php:158
+msgid "Cleanup has not run yet."
+msgstr "Tīrīšana vēl nav sākusies."
+
+#: includes/cev-pro-maintenance.php:227
+msgid "Cleanup query failed. Check the error log."
+msgstr "Tīrīšanas vaicājums neizdevās. Pārbaudiet kļūdu žurnālu."
+
+#: includes/cev-pro-enqueue.php:137
+msgid "Cleanup request failed."
+msgstr "Tīrīšanas pieprasījums neizdevās."
+
+#: includes/two-factor/views/setup-card.php:55
+msgid "Click \"Start setup\" below."
+msgstr "Noklikšķiniet uz \"Sākt iestatīšanu\" zemāk."
+
 #: includes/signup-verification/views/cev-signup-popup.php:92
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:182
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:185
 msgid "Close popup"
 msgstr "Aizvērt uznirstošo logu"
 
-#: includes/customizer/cev-customizer-options.php:318
+#: includes/admin/cev-pro-admin-analytics.php:701
+msgid "Code verified"
+msgstr "Kods verificēts"
+
+#: templates/emails/cev-reengagement-email.php:40
+#: includes/customizer/cev-customizer-options.php:231
+msgid "Complete sign up"
+msgstr "Pabeigt reģistrāciju"
+
+#: includes/admin/cev-pro-admin-settings.php:632
+msgid ""
+"Confirm the email's domain has a mail server before generating an OTP. "
+"Catches typos like gmial.com, fake bot domains, and dead inboxes. Off by "
+"default — DNS lookups can be slow on some hosts."
+msgstr ""
+"Pirms OTP ģenerēšanas pārliecinieties, vai e-pasta domēnam ir pasta serveris."
+" Notver tādas drukas kļūdas kā gmial.com, viltotus robotu domēnus un "
+"nedarbojošās iesūtnes. Pēc noklusējuma izslēgts — DNS meklēšana dažos "
+"resursdatoros var būt lēna."
+
+#: includes/customizer/cev-customizer-options.php:335
 msgid "Content Align"
 msgstr "Satura līdzināšana"
 
-#: includes/customizer/cev-customizer-options.php:674
+#: includes/customizer/cev-customizer-options.php:691
 msgid "Content align"
 msgstr "Satura līdzināšana"
 
-#: includes/customizer/cev-customizer-options.php:349
-#: includes/customizer/cev-customizer-options.php:690
+#: includes/customizer/cev-customizer-options.php:366
+#: includes/customizer/cev-customizer-options.php:707
 msgid "Content Padding"
 msgstr "Satura polsterējums"
 
-#: includes/customizer/cev-customizer-options.php:334
+#: includes/customizer/cev-customizer-options.php:351
 msgid "Content Width"
 msgstr "Satura platums"
 
-#: includes/customizer/cev-customizer-options.php:659
+#: includes/customizer/cev-customizer-options.php:676
 msgid "Content width"
 msgstr "Satura platums"
+
+#: includes/two-factor/class-cev-2fa-setup.php:426
+msgid "Copied to clipboard."
+msgstr "Kopēts starpliktuvē."
+
+#: includes/two-factor/views/setup-card.php:91
+msgid "Copy key"
+msgstr "Kopēšanas atslēga"
+
+#: includes/two-factor/views/setup-card.php:191
+msgid "Copy to clipboard"
+msgstr "Kopēt starpliktuvē"
+
+#: includes/cev-pro-maintenance.php:1600
+msgid "Could not resolve current user."
+msgstr "Nevarēja identificēt pašreizējo lietotāju."
+
+#: includes/cev-pro-enqueue.php:142
+msgid "Could not send reminder."
+msgstr "Nevarēja nosūtīt atgādinājumu."
+
+#: includes/cev-pro-enqueue.php:143
+msgid "Could not send reminder. Check your mailer configuration."
+msgstr ""
+"Nevarēja nosūtīt atgādinājumu. Pārbaudiet e-pasta programmas konfigurāciju."
+
+#: includes/two-factor/class-cev-2fa-setup.php:427
+msgid "Couldn't copy automatically. Select the codes and copy them manually."
+msgstr "Nevarēja automātiski kopēt. Atlasiet kodus un kopējiet tos manuāli."
+
+#: includes/admin/views/cev_analytics_tab.php:56
+msgid "Custom range…"
+msgstr "Pielāgots diapazons…"
+
+#: includes/admin/views/cev_users_tab.php:186
+msgid "Customer"
+msgstr "Klients"
 
 #. Name of the plugin
 #: includes/admin/views/page-header.php:21
@@ -319,7 +724,7 @@ msgid "Customer Email Verification"
 msgstr "Klienta e-pasta verifikācija"
 
 #. Parent menu slug.
-#: includes/admin/class-wc-customer-email-verification-admin.php:165
+#: includes/admin/class-wc-customer-email-verification-admin.php:180
 msgid "Customer Verification"
 msgstr "Klienta verifikācija"
 
@@ -327,24 +732,60 @@ msgstr "Klienta verifikācija"
 msgid "Customer verification"
 msgstr "Klienta verifikācija"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:267
-#: includes/admin/class-wc-customer-email-verification-admin.php:273
+#: includes/admin/class-wc-customer-email-verification-admin.php:334
+#: includes/admin/class-wc-customer-email-verification-admin.php:340
 msgid "Customize"
 msgstr "Pielāgot"
 
-#: includes/admin/views/cev_users_tab.php:62
-#: includes/admin/views/cev_users_tab.php:99
-#: includes/admin/views/cev_users_tab.php:154
+#: includes/admin/views/cev_maintenance_tab.php:263
+msgid "Customize email →"
+msgstr "Pielāgot e-pastu →"
+
+#: includes/admin/views/cev_analytics_tab.php:206
+msgid "Daily activity across the selected period."
+msgstr "Dienas aktivitāte atlasītajā periodā."
+
+#: includes/admin/views/cev_analytics_tab.php:50
+msgid "Date range"
+msgstr "Datumu diapazons"
+
+#: includes/cev-pro-enqueue.php:161 includes/admin/views/cev_users_tab.php:143
+#: includes/admin/views/cev_users_tab.php:309
 msgid "Delete"
 msgstr "Dzēst"
 
-#. %s: Email address
-#: includes/admin/views/cev_users_tab.php:148
-#, php-format
-msgid "Delete entry for %s"
-msgstr "Dzēst ierakstu lietotājam %s"
+#: includes/admin/cev-pro-admin-settings.php:961
+msgid "Delete after"
+msgstr "Dzēst pēc"
 
-#: includes/customizer/cev-customizer-options.php:236
+#: includes/cev-pro-enqueue.php:182
+msgid "Delete now"
+msgstr "Dzēst tūlīt"
+
+#: includes/admin/cev-pro-admin-settings.php:901
+msgid "Delete pending records after"
+msgstr "Dzēst neapstiprinātos ierakstus pēc"
+
+#: includes/cev-pro-enqueue.php:156
+msgid "Delete selected users?"
+msgstr "Vai dzēst atlasītos lietotājus?"
+
+#: includes/cev-pro-enqueue.php:165
+msgid "Delete this entry?"
+msgstr "Vai dzēst šo ierakstu?"
+
+#. 1: number of users deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:794
+#, php-format
+msgid "Deleted %1$d unverified user account older than %2$d days."
+msgid_plural "Deleted %1$d unverified user accounts older than %2$d days."
+msgstr[0] ""
+"Izdzēsts %1$d neverificēts lietotāja konts, kas ir vecāks par %2$d dienām."
+msgstr[1] ""
+"Izdzēsti %1$d neverificēti lietotāju konti, kas vecāki par %2$d dienām."
+msgstr[2] ""
+
+#: includes/customizer/cev-customizer-options.php:253
 msgid "Design"
 msgstr "Dizains"
 
@@ -355,17 +796,17 @@ msgstr "Dizains"
 msgid "Didn't receive an email? <strong>%s</strong>"
 msgstr "Vai nesaņēmāt e-pastu? <strong>%s </strong>"
 
-#: includes/customizer/cev-customizer-options.php:167
-#: includes/customizer/cev-customizer-options.php:172
-#: includes/customizer/cev-customizer-options.php:184
+#: includes/customizer/cev-customizer-options.php:174
+#: includes/customizer/cev-customizer-options.php:179
+#: includes/customizer/cev-customizer-options.php:191
 msgid "Didn't receive an email? <strong>{cev_resend_verification}</strong>"
 msgstr "Vai nesaņēmāt e-pastu? <strong> {cev_resend_verification} </strong>"
 
-#: includes/admin/cev-pro-admin-settings.php:336
+#: includes/admin/cev-pro-admin-settings.php:787
 msgid "Disable Resend"
 msgstr "Atspējot sūtīt atkārtoti"
 
-#: includes/admin/cev-pro-admin-settings.php:294
+#: includes/admin/cev-pro-admin-settings.php:519
 msgid "Disable WooCommerce Store API Checkout"
 msgstr "Atspējot WooCommerce veikala API norēķināšanos"
 
@@ -386,16 +827,54 @@ msgstr "Noraidīt"
 msgid "Dismiss this notice."
 msgstr "Noraidīt šo paziņojumu."
 
+#: includes/class-cev-email-validation.php:234
+#: includes/admin/cev-pro-admin-settings.php:609
+msgid ""
+"Disposable email addresses aren't allowed. Please use a permanent address."
+msgstr ""
+"Vienreizējās e-pasta adreses nav atļautas. Lūdzu, izmantojiet pastāvīgu "
+"adresi."
+
+#: includes/admin/cev-pro-admin-settings.php:606
+msgid "Disposable rejection message"
+msgstr "Vienreizlietojamais noraidījuma ziņojums"
+
 #: includes/admin/views/activity_panel.php:46
 #: includes/admin/views/activity_panel.php:51
 msgid "Documentation"
 msgstr "Dokumentācija"
 
-#: includes/customizer/cev-customizer-options.php:813
+#: includes/admin/cev-pro-admin-settings.php:1199
+msgid "Don't remember — ask for code every login"
+msgstr "Neatceros — pieprasīt kodu katrā pieteikšanās reizē"
+
+#: includes/two-factor/views/setup-card.php:194
+msgid "Download as text file"
+msgstr "Lejupielādēt kā teksta failu"
+
+#: includes/two-factor/views/setup-card.php:186
+msgid ""
+"Each code can be used ONCE if you lose access to your authenticator app. "
+"Store them somewhere safe (password manager, printed copy in a drawer). They "
+"will not be shown again."
+msgstr ""
+"Katru kodu var izmantot VIENU reizi, ja zaudējat piekļuvi autentifikācijas "
+"lietotnei. Glabājiet tos drošā vietā (paroļu pārvaldniekā, izdrukātu kopiju "
+"atvilktnē). Tie vairs netiks parādīti."
+
+#: includes/admin/cev-pro-admin-settings.php:1020
+msgid ""
+"Each user gets at most one email per interval, ever. Pick whatever cadence "
+"matches your brand voice."
+msgstr ""
+"Katrs lietotājs saņem ne vairāk kā vienu e-pasta ziņojumu vienā intervālā. "
+"Izvēlieties ritmu, kas atbilst jūsu zīmola tonim."
+
+#: includes/customizer/cev-customizer-options.php:830
 msgid "Edit Account Email"
 msgstr "Rediģēt konta e-pastu"
 
-#: includes/admin/views/cev_users_tab.php:97
+#: includes/cev-pro-enqueue.php:209
 msgid "Email"
 msgstr "E-pasts"
 
@@ -404,90 +883,110 @@ msgstr "E-pasts"
 msgid "Email address"
 msgstr "Epasta adrese"
 
-#: includes/cev-pro-enqueue.php:309
+#: includes/cev-pro-enqueue.php:435
 msgid "Email address is already verified"
 msgstr "E-pasta adrese jau ir verificēta"
 
-#: includes/cev-pro-enqueue.php:307
+#: includes/cev-pro-enqueue.php:433
 msgid "Email address verified"
 msgstr "E-pasta adrese ir pārbaudīta"
 
-#: includes/customizer/cev-customizer-options.php:266
-#: includes/customizer/cev-customizer-options.php:975
-#: includes/customizer/cev-customizer-options.php:978
-#: includes/customizer/cev-customizer-options.php:1016
-#: includes/customizer/cev-customizer-options.php:1019
+#: includes/customizer/cev-customizer-options.php:1075
+#: includes/customizer/cev-customizer-options.php:1078
+msgid "Email Body"
+msgstr "E-pasta pamatteksts"
+
+#: includes/customizer/cev-customizer-options.php:283
+#: includes/customizer/cev-customizer-options.php:993
+#: includes/customizer/cev-customizer-options.php:996
+#: includes/customizer/cev-customizer-options.php:1034
+#: includes/customizer/cev-customizer-options.php:1037
 msgid "Email Content"
 msgstr "E-pasta saturs"
 
-#: includes/customizer/cev-customizer-options.php:851
-#: includes/customizer/cev-customizer-options.php:854
-#: includes/customizer/cev-customizer-options.php:865
-#: includes/customizer/cev-customizer-options.php:868
-#: includes/customizer/cev-customizer-options.php:920
-#: includes/customizer/cev-customizer-options.php:923
-#: includes/customizer/cev-customizer-options.php:961
-#: includes/customizer/cev-customizer-options.php:964
-#: includes/customizer/cev-customizer-options.php:1002
-#: includes/customizer/cev-customizer-options.php:1005
+#: includes/customizer/cev-customizer-options.php:869
+#: includes/customizer/cev-customizer-options.php:872
+#: includes/customizer/cev-customizer-options.php:883
+#: includes/customizer/cev-customizer-options.php:886
+#: includes/customizer/cev-customizer-options.php:938
+#: includes/customizer/cev-customizer-options.php:941
+#: includes/customizer/cev-customizer-options.php:979
+#: includes/customizer/cev-customizer-options.php:982
+#: includes/customizer/cev-customizer-options.php:1020
+#: includes/customizer/cev-customizer-options.php:1023
+#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:1064
 msgid "Email Heading"
 msgstr "E-pasta virsraksts"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:465
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:516
 msgid "Email is already verified in this session."
 msgstr "E-pasts šajā sesijā jau ir verificēts."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:468
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:118
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:270
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:347
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
+#: includes/signup-verification/cev-pro-signup-ajax.php:504
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:131
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:291
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:381
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:496
 msgid "Email is already verified."
 msgstr "E-pasts jau ir verificēts."
 
-#: includes/cev-pro-enqueue.php:306
+#: includes/cev-pro-enqueue.php:432
 msgid "Email is Invalid"
 msgstr "E-pasts nav derīgs"
 
-#: includes/cev-pro-enqueue.php:305
+#: includes/cev-pro-enqueue.php:431
 msgid "Email is required for verification"
 msgstr "Verifikācijai nepieciešams e-pasts"
 
-#: includes/cev-pro-enqueue.php:163
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:411
+#: includes/cev-pro-enqueue.php:289
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
 msgid "Email is required."
 msgstr "Nepieciešams e-pasts."
 
-#: includes/customizer/cev-customizer-options.php:258
+#: includes/admin/cev-pro-admin-settings.php:997
+msgid ""
+"Email registered users who never finished verifying — at the configured "
+"intervals after sign-up — to bring them back. The email content is fully "
+"customizable through the email customizer."
+msgstr ""
+"Sūtiet e-pastus reģistrētiem lietotājiem, kuri nav pabeiguši verifikāciju — "
+"konfigurētajos intervālos pēc reģistrēšanās —, lai viņus atgrieztu. E-pasta "
+"saturu var pilnībā pielāgot, izmantojot e-pasta pielāgošanas rīku."
+
+#: includes/customizer/cev-customizer-options.php:275
 msgid "Email Style"
 msgstr "E-pasta stils"
 
-#: includes/customizer/cev-customizer-options.php:825
-#: includes/customizer/cev-customizer-options.php:828
-#: includes/customizer/cev-customizer-options.php:838
-#: includes/customizer/cev-customizer-options.php:841
-#: includes/customizer/cev-customizer-options.php:907
-#: includes/customizer/cev-customizer-options.php:910
-#: includes/customizer/cev-customizer-options.php:948
-#: includes/customizer/cev-customizer-options.php:951
-#: includes/customizer/cev-customizer-options.php:989
-#: includes/customizer/cev-customizer-options.php:992
+#: includes/customizer/cev-customizer-options.php:843
+#: includes/customizer/cev-customizer-options.php:846
+#: includes/customizer/cev-customizer-options.php:856
+#: includes/customizer/cev-customizer-options.php:859
+#: includes/customizer/cev-customizer-options.php:925
+#: includes/customizer/cev-customizer-options.php:928
+#: includes/customizer/cev-customizer-options.php:966
+#: includes/customizer/cev-customizer-options.php:969
+#: includes/customizer/cev-customizer-options.php:1007
+#: includes/customizer/cev-customizer-options.php:1010
+#: includes/customizer/cev-customizer-options.php:1048
+#: includes/customizer/cev-customizer-options.php:1051
 msgid "Email Subject"
 msgstr "E-pasta tēma"
 
-#: includes/customizer/cev-customizer-options.php:806
+#: includes/customizer/cev-customizer-options.php:823
 msgid "Email Type"
 msgstr "E-pasta veids"
 
 #. Page title.
-#: includes/admin/cev-pro-admin-user.php:404
-#: includes/admin/class-wc-customer-email-verification-admin.php:166
+#: includes/admin/cev-pro-admin-user.php:469
+#: includes/admin/class-wc-customer-email-verification-admin.php:181
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:124
 #| msgid "Email verification"
 msgid "Email Verification"
 msgstr "E-pasta verifikācija"
 
-#: templates/emails/cev-email-verification.php:45
+#: templates/emails/cev-login-authentication.php:47
+#: templates/emails/cev-email-verification.php:44
 #: includes/signup-verification/views/cev-signup-popup.php:101
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:79
 #: includes/customizer/preview/verify_checkout_guest_user.php:78
@@ -497,12 +996,12 @@ msgstr "E-pasta verifikācija"
 msgid "Email verification"
 msgstr "E-pasta verifikācijas saite"
 
-#: includes/cev-pro-enqueue.php:301
-#: includes/checkout-verification/class-cev-checkout-verification.php:540
+#: includes/cev-pro-enqueue.php:427
+#: includes/checkout-verification/class-cev-checkout-verification.php:546
 msgid "Email verification code"
 msgstr "E-pasta verifikācijas kods"
 
-#: includes/admin/views/admin_options_settings.php:43
+#: includes/admin/views/admin_options_settings.php:58
 msgid "Email verification settings"
 msgstr "E-pasta verifikācijas iestatījumi"
 
@@ -510,41 +1009,72 @@ msgstr "E-pasta verifikācijas iestatījumi"
 msgid "Email verification status:"
 msgstr "E-pasta verifikācijas statuss:"
 
-#: includes/admin/cev-pro-admin-settings.php:388
+#: includes/admin/cev-pro-admin-settings.php:840
 #| msgid "Email verification success message"
 msgid "Email Verification Success Message"
 msgstr "E-pasta verifikācijas veiksmes ziņojums"
 
-#: includes/cev-pro-enqueue.php:322
+#: includes/admin/class-wc-customer-email-verification-admin.php:692
+msgid "Email verification success message"
+msgstr "E-pasta verifikācijas veiksmīgas pabeigšanas ziņojums"
+
+#: includes/cev-pro-enqueue.php:448
 msgid "Email verified successfully"
 msgstr "E-pasts veiksmīgi verificēts"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:229
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:246
 msgid "Email verified successfully."
 msgstr "E-pasts veiksmīgi verificēts."
 
-#: includes/admin/cev-pro-admin-settings.php:237
+#: includes/cev-pro-enqueue.php:194
+msgid "Enable"
+msgstr "Iespējot"
+
+#: includes/admin/cev-pro-admin-settings.php:1153
+msgid "Enable Authenticator App 2FA"
+msgstr "Iespējot autentifikatora lietotnes 2FA"
+
+#: includes/cev-pro-enqueue.php:185
+msgid "Enable auto-delete of unverified user accounts?"
+msgstr "Vai iespējot neverificētu lietotāju kontu automātisku dzēšanu?"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:664
+#: includes/admin/cev-pro-admin-settings.php:462
 msgid "Enable Checkout Verification"
 msgstr "Iespējot Checkout verifikāciju"
 
-#: includes/admin/cev-pro-admin-settings.php:415
+#: includes/admin/class-wc-customer-email-verification-admin.php:700
+#: includes/admin/cev-pro-admin-settings.php:1043
 msgid "Enable Login Authentication"
 msgstr "Iespējot pieteikšanās autentifikāciju"
 
-#: includes/admin/cev-pro-admin-settings.php:219
+#: includes/admin/class-wc-customer-email-verification-admin.php:660
+#: includes/admin/cev-pro-admin-settings.php:444
 msgid "Enable Signup Verification"
 msgstr "Iespējot reģistrācijas verifikāciju"
 
-#: includes/admin/cev-pro-admin-settings.php:270
+#: includes/admin/cev-pro-admin-settings.php:495
 msgid "Enable the email verification on the cart page"
 msgstr "Iespējojiet e-pasta verifikāciju groza lapā"
 
-#: includes/cev-pro-enqueue.php:165
+#: includes/two-factor/class-cev-2fa-setup.php:422
+msgid "Enabling…"
+msgstr "Iespējošana…"
+
+#: includes/cev-pro-enqueue.php:291
 msgid "Enter a valid email address."
 msgstr "Ievadiet derīgu e-pasta adresi."
 
+#: includes/two-factor/class-cev-2fa-setup.php:420
+msgid "Enter the 6-digit code from your app."
+msgstr "Ievadiet sešciparu kodu no savas lietotnes."
+
+#: includes/two-factor/views/setup-card.php:120
+msgid "Enter the 6-digit code your app shows"
+msgstr "Ievadiet sešciparu kodu, ko parāda jūsu lietotne."
+
 #: includes/signup-verification/views/cev-signup-popup.php:116
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:237
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:238
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:95
 #: includes/customizer/preview/preview_cev_popup_page.php:80
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:83
@@ -556,25 +1086,49 @@ msgstr "Ievadiet verifikācijas kodu"
 msgid "Enter your email address"
 msgstr "ievadiet savu e-pasta adresi"
 
+#: includes/cev-pro-enqueue.php:131
+msgid "Error deleting user."
+msgstr "Kļūda, dzēšot lietotāju."
+
+#: includes/cev-pro-enqueue.php:130
+msgid "Error deleting users."
+msgstr "Kļūda, dzēšot lietotājus."
+
+#: includes/admin/cev-pro-admin-settings.php:595
+msgid "Excluded domains (always allowed)"
+msgstr "Izslēgtie domēni (vienmēr atļauti)"
+
+#: includes/admin/views/cev_users_tab.php:162
+msgid "Export CSV"
+msgstr "Eksportēt CSV failu"
+
+#: includes/admin/views/cev_users_tab.php:159
+msgid "Export verification log to CSV"
+msgstr "Eksportēt verifikācijas žurnālu CSV formātā"
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:345
+#: includes/admin/cev-pro-admin-user.php:410
 msgid "Failed to delete ID: %d"
 msgstr "Neizdevās dzēst ID: %d"
 
-#: includes/admin/cev-pro-admin-user.php:377
+#: includes/admin/cev-pro-admin-user.php:442
 msgid "Failed to delete log entries."
 msgstr "Neizdevās dzēst žurnāla ierakstus."
 
-#: includes/admin/cev-pro-admin-user.php:267
+#: includes/admin/cev-pro-admin-user.php:332
 msgid "Failed to delete user log."
 msgstr "Neizdevās izdzēst lietotāja žurnālu."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:265
+#: includes/cev-pro-enqueue.php:125
+msgid "Failed to save settings."
+msgstr "Neizdevās saglabāt iestatījumus."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:289
 msgid "Failed to send OTP email. Please try again later."
 msgstr "Neizdevās nosūtīt OTP e-pastu. Lūdzu, mēģiniet vēlreiz vēlāk."
 
 #: includes/class-cev-ajax-response.php:183
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:531
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:582
 msgid "Failed to send verification email. Please try again later."
 msgstr ""
 "Neizdevās nosūtīt verifikācijas e-pastu. Lūdzu, mēģiniet vēlreiz vēlāk."
@@ -583,26 +1137,46 @@ msgstr ""
 msgid "Filter"
 msgstr "Filtrs"
 
-#: includes/customizer/cev-customizer-options.php:729
+#: includes/customizer/cev-customizer-options.php:228
+msgid "Finish setting up your {site_title} account"
+msgstr "Pabeidziet sava {site_title} konta iestatīšanu"
+
+#: includes/customizer/cev-customizer-options.php:746
 msgid "Font Color"
 msgstr "Fonta krāsa"
 
-#: includes/customizer/cev-customizer-options.php:475
-#: includes/customizer/cev-customizer-options.php:478
-#: includes/customizer/cev-customizer-options.php:517
-#: includes/customizer/cev-customizer-options.php:520
-#: includes/customizer/cev-customizer-options.php:559
-#: includes/customizer/cev-customizer-options.php:562
-#: includes/customizer/cev-customizer-options.php:601
-#: includes/customizer/cev-customizer-options.php:604
-#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:492
+#: includes/customizer/cev-customizer-options.php:495
+#: includes/customizer/cev-customizer-options.php:534
+#: includes/customizer/cev-customizer-options.php:537
+#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:579
+#: includes/customizer/cev-customizer-options.php:618
+#: includes/customizer/cev-customizer-options.php:621
+#: includes/customizer/cev-customizer-options.php:1153
 #| msgid "Footer content"
 msgid "Footer Content"
 msgstr "Kājenes saturs"
 
-#: includes/admin/views/admin_options_settings.php:66
+#: includes/admin/views/cev_analytics_tab.php:61
+msgid "From date"
+msgstr "Sākuma datums"
+
+#: includes/admin/views/admin_options_settings.php:77
 msgid "General Settings"
 msgstr "Vispārīgie iestatījumi"
+
+#: includes/two-factor/class-cev-2fa-setup.php:436
+msgid "Generate new codes"
+msgstr "Ģenerēt jaunus kodus"
+
+#: includes/two-factor/views/setup-card.php:170
+msgid "Generate new recovery codes"
+msgstr "Ģenerēt jaunus atkopšanas kodus"
+
+#: includes/two-factor/class-cev-2fa-setup.php:424
+msgid "Generating…"
+msgstr "Ģenerēšana…"
 
 #. %s: Link to Analytics for WooCommerce Subscriptions product page
 #: includes/admin/cev-pro-admin-notice.php:232
@@ -619,39 +1193,35 @@ msgstr ""
 msgid "Get Support"
 msgstr "Saņemt atbalstu"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:237
-msgid "Go Pro"
-msgstr "Iet uz Pro"
-
-#: includes/customizer/cev-customizer-options.php:400
+#: includes/customizer/cev-customizer-options.php:417
 msgid "Header Font Size"
 msgstr "Galvenes fonta lielums"
 
-#: includes/customizer/cev-customizer-options.php:777
+#: includes/customizer/cev-customizer-options.php:794
 msgid "Header font size"
 msgstr "Galvenes fonta lielums"
 
-#: includes/customizer/cev-customizer-options.php:372
+#: includes/customizer/cev-customizer-options.php:389
 msgid "Header Image"
 msgstr "Galvenes attēls"
 
-#: includes/customizer/cev-customizer-options.php:749
+#: includes/customizer/cev-customizer-options.php:766
 msgid "Header image"
 msgstr "Galvenes attēls"
 
-#: includes/customizer/cev-customizer-options.php:447
-#: includes/customizer/cev-customizer-options.php:450
-#: includes/customizer/cev-customizer-options.php:489
-#: includes/customizer/cev-customizer-options.php:492
-#: includes/customizer/cev-customizer-options.php:531
-#: includes/customizer/cev-customizer-options.php:534
-#: includes/customizer/cev-customizer-options.php:573
-#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:464
+#: includes/customizer/cev-customizer-options.php:467
+#: includes/customizer/cev-customizer-options.php:506
+#: includes/customizer/cev-customizer-options.php:509
+#: includes/customizer/cev-customizer-options.php:548
+#: includes/customizer/cev-customizer-options.php:551
+#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:593
 #| msgid "Header text"
 msgid "Header Text"
 msgstr "Galvenes teksts"
 
-#: includes/customizer/cev-customizer-options.php:189
+#: includes/customizer/cev-customizer-options.php:196
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -706,7 +1276,7 @@ msgstr ""
 "\n"
 "Paldies"
 
-#: includes/customizer/cev-customizer-options.php:207
+#: includes/customizer/cev-customizer-options.php:214
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -716,10 +1286,8 @@ msgstr ""
 #| "We wanted to make sure it was you. Please verify your account using this "
 #| "OTP: <strong>{login_otp}</strong>\n"
 #| "\n"
-#| "If you don't recognize this activity, click the button below to change "
-#| "your password right away.\n"
-#| "\n"
-#| "{cev_change_pw_btn}\n"
+#| "If you don't recognize this activity, please change your password right "
+#| "away.\n"
 #| "\n"
 #| "Thanks"
 msgid ""
@@ -729,7 +1297,9 @@ msgid ""
 "{login_device}\n"
 "\n"
 "We wanted to make sure it was you. Please verify your account using this OTP:"
-" <strong>{login_otp}</strong>\n"
+"\n"
+"\n"
+"{login_otp}\n"
 "\n"
 "If you don't recognize this activity, please change your password right away."
 "\n"
@@ -739,17 +1309,38 @@ msgstr ""
 "Sveiki, {cev_display_name}!\n"
 "\n"
 "Jūsu {site_title} kontā tika veikta jauna pieteikšanās no {login_browser} "
-"ierīcē {login_device}\n"
+"ierīcē {login_device}.\n"
 "\n"
-"Mēs vēlējāmies pārliecināties, ka tas bijāt jūs. Lūdzu, verificējiet savu "
-"kontu, izmantojot šo OTP: <strong>{login_otp}</strong>\n"
+"Vēlējāmies pārliecināties, ka tas bijāt jūs. Lūdzu, verificējiet savu kontu, "
+"izmantojot šo vienreizējo paroli:\n"
 "\n"
-"Ja neatpazīstat šo darbību, noklikšķiniet uz tālāk esošās pogas, lai "
-"nekavējoties mainītu paroli.\n"
+"{login_otp}\n"
 "\n"
-"{cev_change_pw_btn}\n"
+"Ja neatpazīstat šo darbību, lūdzu, nekavējoties nomainiet paroli.\n"
 "\n"
-"Paldies"
+"Paldies!"
+
+#: includes/customizer/cev-customizer-options.php:230
+msgid ""
+"Hi {cev_display_name},\n"
+"\n"
+"You started creating an account at {site_title} but never finished verifying "
+"your email. Click the button below to come back and complete your "
+"registration."
+msgstr ""
+"Sveiki, {cev_display_name}!\n"
+"\n"
+"Jūs sākāt veidot kontu vietnē {site_title}, bet nepabeidzāt sava e-pasta "
+"verifikāciju. Noklikšķiniet uz tālāk redzamās pogas, lai atgrieztos un "
+"pabeigtu reģistrāciju."
+
+#: includes/cev-pro-enqueue.php:212
+msgid "Hide preview"
+msgstr "Slēpt priekšskatījumu"
+
+#: includes/admin/views/cev_analytics_tab.php:222
+msgid "How many of your signups complete verification."
+msgstr "Cik no jūsu reģistrācijām pabeidz verifikāciju."
 
 #. URI of the plugin
 msgid "http://woocommerce.com/products/customer-email-verification/"
@@ -759,56 +1350,107 @@ msgstr "http://woocommerce.com/products/customer-email-verification/"
 msgid "https://www.zorem.com"
 msgstr "https://www.zorem.com"
 
-#: includes/customizer/cev-customizer-options.php:385
-#: includes/customizer/cev-customizer-options.php:762
+#: includes/two-factor/views/setup-card.php:197
+msgid "I've saved them"
+msgstr "Es tos izglābu"
+
+#: includes/customizer/cev-customizer-options.php:402
+#: includes/customizer/cev-customizer-options.php:779
 msgid "Image Width"
 msgstr "Attēla platums"
 
-#: includes/admin/cev-pro-admin-settings.php:211
+#: includes/two-factor/views/setup-card.php:81
+msgid ""
+"In your authenticator app, choose 'Enter a setup key' (or 'Add manually'), "
+"set type to Time-based, then paste:"
+msgstr ""
+"Autentifikatora lietotnē izvēlieties “Ievadīt iestatīšanas atslēgu” (vai "
+"“Pievienot manuāli”), iestatiet tipu uz “Balstīts uz laiku” un pēc tam "
+"ielīmējiet:"
+
+#: includes/two-factor/class-cev-2fa-login.php:306
+msgid ""
+"Incorrect code. Make sure the time on your phone is correct, then try the "
+"latest code your app shows."
+msgstr ""
+"Nepareizs kods. Pārliecinieties, vai tālrunī ir pareizs laiks, pēc tam "
+"izmēģiniet jaunāko kodu, ko parāda jūsu lietotne."
+
+#: includes/two-factor/class-cev-2fa-login.php:513
+msgid ""
+"Incorrect code. Make sure your phone's clock is correct, then try the latest "
+"code your app shows."
+msgstr ""
+"Nepareizs kods. Pārliecinieties, vai tālruņa pulkstenis ir pareizs, un pēc "
+"tam izmēģiniet jaunāko kodu, ko parāda jūsu lietotne."
+
+#: includes/admin/cev-pro-admin-settings.php:436
 msgid "Inline"
 msgstr "Rindā"
 
-#: includes/admin/cev-pro-admin-user.php:864
+#: includes/two-factor/views/setup-card.php:54
+msgid ""
+"Install an authenticator app on your phone (Google Authenticator, Authy, "
+"Microsoft Authenticator, 1Password — any of them work)."
+msgstr ""
+"Instalējiet autentifikācijas lietotni savā tālrunī (Google Authenticator, "
+"Authy, Microsoft Authenticator, 1Password — jebkura no tām darbojas)."
+
+#: includes/admin/cev-pro-admin-user.php:858
 msgid "Invalid action type."
 msgstr "Nederīgs darbības veids."
 
+#: includes/class-cev-email-validation.php:113
 #: includes/class-cev-ajax-response.php:105
-#: includes/signup-verification/cev-pro-signup-ajax.php:446
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:423
+#: includes/signup-verification/cev-pro-signup-ajax.php:482
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:457
 msgid "Invalid email address."
 msgstr "Nederīga e-pasta adrese."
 
+#: includes/cev-pro-maintenance.php:1736
+msgid "Invalid entries."
+msgstr "Nederīgi ieraksti."
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:324
+#: includes/admin/cev-pro-admin-user.php:389
 msgid "Invalid ID: %d"
 msgstr "Nederīgs ID: %d"
 
-#: includes/admin/cev-pro-admin-user.php:308
+#: includes/cev-pro-maintenance.php:1666
+msgid "Invalid log entry."
+msgstr "Nederīgs žurnāla ieraksts."
+
+#: includes/admin/cev-pro-admin-user.php:373
 msgid "Invalid or missing IDs."
 msgstr "Nederīgi vai trūkstoši ID."
 
-#: includes/edit-account/class-cev-edit-account-verification.php:163
+#: includes/edit-account/class-cev-edit-account-verification.php:172
 msgid "Invalid PIN Code"
 msgstr "Nederīgs PIN kods"
 
-#: includes/admin/cev-pro-admin-user.php:228
+#: includes/customizer/cev-customizer.php:305
+msgid "Invalid preview type."
+msgstr "Nederīgs priekšskatījuma veids."
+
+#: includes/admin/cev-pro-admin-user.php:293
 msgid "Invalid request. Missing user ID."
 msgstr "Nederīgs pieprasījums. Trūkst lietotāja ID."
 
-#: includes/cev-pro-enqueue.php:320
+#: includes/cev-pro-enqueue.php:446
 msgid "Invalid response from server"
 msgstr "Nederīga atbilde no servera"
 
-#: includes/admin/cev-pro-admin-user.php:244
-#: includes/admin/cev-pro-admin-user.php:821
+#: includes/admin/cev-pro-admin-user.php:309
+#: includes/admin/cev-pro-admin-user.php:819
 msgid "Invalid user ID provided."
 msgstr "Norādītais lietotāja ID nav derīgs."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:195
+#: includes/two-factor/class-cev-2fa-ajax.php:247
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:219
 msgid "Invalid user."
 msgstr "Nederīgs lietotājs."
 
-#: includes/cev-pro-enqueue.php:317
+#: includes/cev-pro-enqueue.php:443
 msgid "Invalid verification code"
 msgstr "Nederīgs verifikācijas kods"
 
@@ -818,54 +1460,127 @@ msgstr ""
 "Nederīgs verifikācijas kods. Lūdzu, pārbaudiet savu e-pastu un mēģiniet "
 "vēlreiz."
 
-#: includes/admin/cev-pro-admin-settings.php:468
+#: includes/admin/views/cev_analytics_tab.php:54
+msgid "Last 30 days"
+msgstr "Pēdējās 30 dienas"
+
+#: includes/admin/views/cev_analytics_tab.php:53
+msgid "Last 7 days"
+msgstr "Pēdējās 7 dienas"
+
+#: includes/admin/views/cev_analytics_tab.php:55
+msgid "Last 90 days"
+msgstr "Pēdējās 90 dienas"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:716
+#: includes/admin/cev-pro-admin-settings.php:1096
 #| msgid "Last login more then"
 msgid "Last login more than"
 msgstr "Pēdējā pieteikšanās vairāk tad"
 
-#: includes/admin/views/cev_users_tab.php:98
+#: includes/admin/class-wc-customer-email-verification-admin.php:720
+msgid "Last Login more than Time"
+msgstr "Pēdējā pieteikšanās vairāk nekā reizi"
+
+#. 1: time ago, 2: number of records cleaned
+#: includes/admin/views/cev_maintenance_tab.php:151
+#, php-format
+msgid "Last run: %1$s ago — cleaned %2$d records."
+msgstr "Pēdējā palaišana: pirms %1$s — iztīrīti %2$d ieraksti."
+
+#. 1: time ago, 2: number of users deleted
+#: includes/admin/views/cev_maintenance_tab.php:213
+#, php-format
+msgid "Last run: %1$s ago — deleted %2$d users."
+msgstr "Pēdējo reizi palaists: pirms %1$s — dzēsti %2$d lietotāji."
+
+#. 1: time ago, 2: number of reminders sent
+#: includes/admin/views/cev_maintenance_tab.php:287
+#, php-format
+msgid "Last run: %1$s ago — sent %2$d reminders."
+msgstr "Pēdējais skrējiens: pirms %1$s — nosūtīti %2$d atgādinājumi."
+
+#: includes/admin/views/cev_users_tab.php:187
 msgid "Last Updated"
 msgstr "Pēdējoreiz atjaunināts"
 
-#: includes/customizer/cev-customizer-options.php:324
-#: includes/customizer/cev-customizer-options.php:680
+#: includes/customizer/cev-customizer-options.php:341
+#: includes/customizer/cev-customizer-options.php:697
 msgid "Left"
 msgstr "Pa kreisi"
 
-#: includes/admin/cev-pro-admin-settings.php:379
+#: includes/admin/cev-pro-admin-settings.php:1146
+msgid ""
+"Let users add an extra layer of security with an Authenticator App (Google "
+"Authenticator, Authy, Microsoft Authenticator, 1Password, etc.). Setup is "
+"optional — anyone the policy applies to will see a \"Set up 2FA\" card on "
+"their account page, but no one is ever forced to enrol or blocked from "
+"logging in."
+msgstr ""
+"Ļaujiet lietotājiem pievienot papildu drošības slāni, izmantojot "
+"autentifikatora lietotni (Google Authenticator, Authy, Microsoft "
+"Authenticator, 1Password utt.). Iestatīšana ir neobligāta — ikviens, uz kuru "
+"attiecas politika, savā konta lapā redzēs karti “Iestatīt 2FA”, taču neviens "
+"nekad netiek spiests reģistrēties vai bloķēts no pieteikšanās."
+
+#: includes/admin/cev-pro-admin-settings.php:831
 msgid "Limit the number of resend attempts."
 msgstr "Ierobežojiet atkārtotas nosūtīšanas mēģinājumu skaitu."
 
-#: includes/cev-pro-hooks.php:124
-#: includes/admin/views/admin_options_settings.php:89
+#: includes/cev-pro-enqueue.php:197
+#: includes/admin/views/cev_analytics_tab.php:157
+msgid "Loading…"
+msgstr "Notiek ielāde…"
+
+#: includes/admin/cev-pro-admin-settings.php:681
+msgid ""
+"Lock signups to specific domains. Wildcards supported: \"*.acme.com\" "
+"matches every subdomain of acme.com."
+msgstr ""
+"Bloķēt reģistrāciju konkrētos domēnos. Atbalstītās aizstājējzīmes: \"*.acme."
+"com\" atbilst visiem acme.com apakšdomēniem."
+
+#: includes/cev-pro-maintenance.php:1675
+msgid "Log entry not found."
+msgstr "Žurnāla ieraksts nav atrasts."
+
+#: includes/two-factor/class-cev-2fa-login.php:391
+#: includes/two-factor/class-cev-2fa-login.php:626
+msgid "Log in"
+msgstr "Pieslēgties"
+
+#: includes/cev-pro-hooks.php:159
+#: includes/admin/views/admin_options_settings.php:96
 msgid "Login Authentication"
 msgstr "Pieteikšanās autentifikācija"
 
-#: includes/customizer/cev-customizer-options.php:435
+#: includes/customizer/cev-customizer-options.php:452
 msgid "Login Authentication Popup"
 msgstr "Pieteikšanās autentifikācijas uznirstošais logs"
 
-#: includes/cev-pro-functions.php:610
+#: includes/cev-pro-functions.php:604
 msgid "Login Browser"
 msgstr "Pieteikšanās pārlūkprogramma"
 
-#: includes/cev-pro-functions.php:614
+#: includes/cev-pro-functions.php:608
 msgid "Login Device"
 msgstr "Pieteikšanās ierīce"
 
-#: includes/admin/cev-pro-admin-settings.php:450
+#: includes/admin/class-wc-customer-email-verification-admin.php:708
+#: includes/admin/cev-pro-admin-settings.php:1078
 msgid "Login from a new device"
 msgstr "Piesakieties no jaunas ierīces"
 
-#: includes/admin/cev-pro-admin-settings.php:459
+#: includes/admin/class-wc-customer-email-verification-admin.php:712
+#: includes/admin/cev-pro-admin-settings.php:1087
 msgid "Login from a new location"
 msgstr "Piesakieties no jaunas atrašanās vietas"
 
-#: includes/cev-pro-functions.php:602
+#: includes/cev-pro-functions.php:596
 msgid "Login IP"
 msgstr "Pieteikšanās IP"
 
-#: includes/cev-pro-functions.php:622
+#: includes/cev-pro-functions.php:616
 msgid "Login OTP"
 msgstr "Pieteikšanās vienreizējā parole"
 
@@ -873,124 +1588,393 @@ msgstr "Pieteikšanās vienreizējā parole"
 msgid "Login OTP does not match"
 msgstr "Pieteikšanās OTP neatbilst"
 
-#: includes/cev-pro-functions.php:606
+#: includes/cev-pro-functions.php:600
 msgid "Login Time"
 msgstr "Pieteikšanās laiks"
 
-#: includes/customizer/cev-customizer-options.php:461
-#: includes/customizer/cev-customizer-options.php:464
-#: includes/customizer/cev-customizer-options.php:503
-#: includes/customizer/cev-customizer-options.php:506
+#: includes/admin/views/cev_users_tab.php:83
+msgid "Maintenance"
+msgstr "Apkope"
+
+#: includes/admin/cev-pro-admin-settings.php:223
+msgid "Maintenance settings saved."
+msgstr "Apkopes iestatījumi saglabāti."
+
+#: includes/customizer/cev-customizer-options.php:478
+#: includes/customizer/cev-customizer-options.php:481
+#: includes/customizer/cev-customizer-options.php:520
+#: includes/customizer/cev-customizer-options.php:523
 msgid "Message"
 msgstr "Ziņojums"
 
-#: includes/admin/cev-pro-admin-settings.php:390
+#: includes/admin/cev-pro-admin-settings.php:843
 msgid "Message shown after successful verification."
 msgstr "Pēc veiksmīgas verifikācijas tiek parādīts ziņojums."
 
-#: includes/admin/views/cev_users_tab.php:111
-#: includes/admin/views/cev_users_tab.php:118
+#: includes/admin/cev-pro-admin-settings.php:610
+msgid ""
+"Message shown to the customer when their email is blocked as disposable."
+msgstr ""
+"Ziņojums, kas tiek parādīts klientam, ja viņa e-pasts ir bloķēts kā vienreiz "
+"lietojams."
+
+#: includes/admin/cev-pro-admin-settings.php:650
+msgid ""
+"Message shown to the customer when their email's domain has no mail server "
+"(typo, fake domain, or dead inbox)."
+msgstr ""
+"Ziņojums, kas tiek parādīts klientam, ja viņa e-pasta domēnam nav pasta "
+"servera (drukāšanas kļūda, viltots domēns vai nedarbojas iesūtne)."
+
+#: includes/admin/cev-pro-admin-settings.php:700
+msgid "Message shown when a customer's email domain is not in the Allowlist."
+msgstr ""
+"Ziņojums, kas tiek parādīts, ja klienta e-pasta domēns nav atļauto adresātu "
+"sarakstā."
+
+#: includes/admin/cev-pro-admin-settings.php:749
+msgid "Message shown when a customer's email is on the personal ban list."
+msgstr ""
+"Ziņojums, kas tiek parādīts, ja klienta e-pasts ir personīgajā aizliegumu "
+"sarakstā."
+
+#: includes/cev-pro-enqueue.php:153
+msgid "Missing security token. Please reload the page."
+msgstr "Trūkst drošības žetona. Lūdzu, ielādējiet lapu atkārtoti."
+
+#: includes/admin/cev-pro-admin-settings.php:646
+msgid "MX rejection message"
+msgstr "MX noraidījuma ziņojums"
+
+#: includes/admin/views/cev_users_tab.php:221
 msgid "N/A"
 msgstr "Nav pieejams"
 
-#: includes/cev-pro-enqueue.php:318
+#: includes/cev-pro-enqueue.php:444
 msgid "Network error. Please check your connection and try again."
 msgstr "Tīkla kļūda. Lūdzu, pārbaudiet savienojumu un mēģiniet vēlreiz."
 
-#: includes/admin/cev-pro-admin-settings.php:323
+#: includes/admin/cev-pro-admin-settings.php:774
 msgid "Never"
 msgstr "Nekad"
 
-#: includes/customizer/cev-customizer-options.php:815
+#: includes/customizer/cev-customizer-options.php:832
 msgid "New Login Authentication"
 msgstr "Jauna pieteikšanās autentifikācija"
 
-#: includes/customizer/cev-customizer-options.php:814
+#: includes/customizer/cev-customizer-options.php:831
 msgid "New Login OTP"
 msgstr "Jauna pieteikšanās OTP"
 
-#: includes/customizer/cev-customizer-options.php:187
-#: includes/customizer/cev-customizer-options.php:188
-#: includes/customizer/cev-customizer-options.php:205
-#: includes/customizer/cev-customizer-options.php:206
+#: includes/two-factor/class-cev-2fa-ajax.php:214
+msgid "New recovery codes generated. The old codes will no longer work."
+msgstr "Ģenerēti jauni atkopšanas kodi. Vecie kodi vairs nedarbosies."
+
+#: includes/customizer/cev-customizer-options.php:194
+#: includes/customizer/cev-customizer-options.php:195
+#: includes/customizer/cev-customizer-options.php:212
+#: includes/customizer/cev-customizer-options.php:213
 msgid "New sign-in from {login_browser} on {login_device}"
 msgstr "Jauna pierakstīšanās no {login_browser} ierīcē {login_device}"
 
-#: includes/customizer/cev-customizer.php:532
+#: includes/admin/views/cev_analytics_tab.php:260
+msgid "No blocks recorded in this period."
+msgstr "Šajā periodā bloki nav reģistrēti."
+
+#: includes/customizer/cev-customizer.php:544
 msgid "No data provided."
 msgstr "Nav sniegti dati."
+
+#: includes/admin/views/cev_maintenance_tab.php:220
+msgid "No eligible users right now."
+msgstr "Pašlaik nav atbilstošu lietotāju."
+
+#: includes/cev-pro-maintenance.php:1729
+msgid "No entries selected."
+msgstr "Nav atlasītu ierakstu."
 
 #: includes/login-authentication/class-cev-login-authentication-ajax.php:85
 msgid "No OTP code found. Please request a new code."
 msgstr "Nav atrasts vienreizējās paroles kods. Lūdzu, pieprasiet jaunu kodu."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:188
+#: includes/edit-account/cev-pro-edit-account-ajax.php:225
 msgid "No pending email verification found."
 msgstr "Nav atrasta neviena e-pasta verifikācija, kas gaida apstiprinājumu."
 
-#: includes/admin/views/cev_users_tab.php:181
+#: includes/admin/views/cev_analytics_tab.php:242
+msgid "No registered users in this period."
+msgstr "Šajā periodā nav reģistrētu lietotāju."
+
+#: includes/admin/views/cev_maintenance_tab.php:294
+msgid "No reminders sent yet."
+msgstr "Vēl nav nosūtīts neviens atgādinājums."
+
+#: includes/two-factor/class-cev-2fa-manager.php:225
+msgid "No setup in progress. Please scan the QR code first."
+msgstr "Iestatīšana nenotiek. Lūdzu, vispirms noskenējiet QR kodu."
+
+#: includes/admin/views/cev_users_tab.php:338
 msgid "No user found!"
 msgstr "Nav atrasts neviens lietotājs!"
 
-#: includes/admin/views/cev_users_tab.php:177
+#: includes/cev-pro-enqueue.php:200
+msgid "No users currently match your settings."
+msgstr "Pašlaik neviens lietotājs neatbilst jūsu iestatījumiem."
+
+#: includes/admin/views/cev_users_tab.php:334
 msgid "No users found"
 msgstr "Nav atrasts neviens lietotājs"
+
+#: includes/cev-pro-enqueue.php:132
+msgid "No users selected for deletion"
+msgstr "Nav atlasīts neviens lietotājs dzēšanai"
+
+#: includes/admin/views/cev_analytics_tab.php:170
+msgid "No verification activity yet"
+msgstr "Vēl nav veikta verifikācija"
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:40
 msgid "Nonce verification failed."
 msgstr "Nonce pārbaude neizdevās."
 
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Not set up"
+msgstr "Nav iestatīts"
+
+#: includes/two-factor/views/setup-card.php:42
+msgid "Off"
+msgstr "Izslēgts"
+
+#. %d: number of days
+#: includes/admin/views/cev_maintenance_tab.php:108
+#: includes/admin/views/cev_users_tab.php:110
+msgid "oldest pending: %d day"
+msgid_plural "oldest pending: %d days"
+msgstr[0] "vecākā gaidīšanas režīmā: %d diena"
+msgstr[1] "vecākā gaidīšanas režīmā: %d dienas"
+msgstr[2] ""
+
+#: includes/two-factor/views/setup-card.php:41
+msgid "On"
+msgstr "Ieslēgts"
+
+#: includes/admin/views/cev_analytics_tab.php:172
+msgid ""
+"Once your first customer signs up or a spam attempt is blocked, charts and "
+"stats will appear here. Try widening the date range — events older than the "
+"selected window won't show."
+msgstr ""
+"Kad reģistrēsies jūsu pirmais klients vai surogātpasta mēģinājums tiks "
+"bloķēts, šeit tiks parādītas diagrammas un statistika. Mēģiniet paplašināt "
+"datumu diapazonu — notikumi, kas vecāki par atlasīto laika periodu, netiks "
+"rādīti."
+
+#: includes/admin/cev-pro-admin-settings.php:599
+msgid ""
+"One domain per line. Always allowed, even if on the built-in or additional "
+"blocked list. Wildcard supported: \"*.acme.com\" excludes every subdomain of "
+"acme.com. Useful for whitelisting corporate domains or fixing false "
+"positives."
+msgstr ""
+"Viens domēns katrā rindā. Vienmēr atļauts, pat ja tas ir iebūvētajā vai "
+"papildu bloķēto sarakstā. Atbalstītā aizstājējzīme: \"*.acme.com\" izslēdz "
+"visus acme.com apakšdomēnus. Noderīgi korporatīvo domēnu iekļaušanai baltajā "
+"sarakstā vai kļūdaini pozitīvu rezultātu labošanai."
+
+#: includes/admin/cev-pro-admin-settings.php:585
+msgid ""
+"One domain per line. Blocked in addition to the built-in list. Wildcard "
+"supported: \"*.ru\" blocks every .ru domain. Lines starting with # are "
+"comments."
+msgstr ""
+"Viens domēns katrā rindā. Bloķēts papildus iebūvētajam sarakstam. "
+"Atbalstītās aizstājējzīmes: \"*.ru\" bloķē visus .ru domēnus. Rindas, kas "
+"sākas ar #, ir komentāri."
+
+#: includes/admin/cev-pro-admin-settings.php:690
+msgid ""
+"One domain per line. Leave EMPTY to disable the gate (no restriction). When "
+"non-empty, ONLY listed domains can sign up. Wildcard supported: \"*.acme."
+"com\" matches subdomains. Lines starting with # are comments."
+msgstr ""
+"Viens domēns katrā rindā. Atstājiet TUKŠU, lai atspējotu vārteju (bez "
+"ierobežojumiem). Ja nav tukšs, reģistrēties var TIKAI norādītie domēni. "
+"Atbalstītās aizstājējzīmes: \"*.acme.com\" atbilst apakšdomēniem. Rindas, "
+"kas sākas ar #, ir komentāri."
+
+#: includes/admin/cev-pro-admin-settings.php:739
+msgid ""
+"One full email address per line. Exact match only. Useful for permanently "
+"banning specific abusers, scrapers, or customers. Lines starting with # are "
+"comments. Invalid email lines are silently skipped."
+msgstr ""
+"Viena pilna e-pasta adrese katrā rindā. Tikai precīza atbilstība. Noderīgi "
+"konkrētu pārkāpēju, komentāru lasītāju vai klientu pastāvīgai bloķēšanai. "
+"Rindas, kas sākas ar #, ir komentāri. Nederīgas e-pasta adreses rindas tiek "
+"nemanāmi izlaistas."
+
+#: includes/admin/cev-pro-admin-settings.php:1171
+msgid "Only users with selected roles"
+msgstr "Tikai lietotāji ar atlasītajām lomām"
+
+#. %s: Email address
+#: includes/admin/views/cev_users_tab.php:287
+#, php-format
+msgid "Open actions menu for %s"
+msgstr "Atvērt darbību izvēlni lietotājam %s"
+
 #: includes/admin/views/activity_panel.php:25
 msgid "Open support menu"
 msgstr "Atvērt atbalsta izvēlni"
 
+#: includes/two-factor/class-cev-2fa-login.php:372
+#: includes/two-factor/class-cev-2fa-login.php:592
+msgid ""
+"Open your authenticator app and enter the 6-digit code shown for this site."
+msgstr ""
+"Atveriet autentifikatora lietotni un ievadiet šai vietnei norādīto 6 ciparu "
+"kodu."
+
+#: includes/two-factor/views/setup-card.php:70
+msgid "Option A — scan with your phone"
+msgstr "A variants — skenēšana ar tālruni"
+
+#: includes/two-factor/views/setup-card.php:79
+msgid "Option B — copy the key"
+msgstr "B variants — atslēgas kopēšana"
+
+#: includes/two-factor/views/setup-card.php:75
+msgid "OR"
+msgstr "VAI"
+
 #. %d: OTP digit position number
 #: includes/signup-verification/views/cev-signup-popup.php:120
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:241
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:242
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:99
 #: includes/customizer/preview/preview_cev_popup_page.php:84
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:87
 msgid "OTP digit %d"
 msgstr "Vienreizējās paroles cipars %d"
 
-#: includes/admin/cev-pro-admin-settings.php:352
+#: includes/admin/cev-pro-admin-settings.php:803
 #| msgid "OTP expiration"
 msgid "OTP Expiration"
 msgstr "OTP derīguma termiņš"
 
-#: includes/admin/cev-pro-admin-settings.php:344
+#: includes/admin/class-wc-customer-email-verification-admin.php:680
+msgid "OTP expiration"
+msgstr "Vienreizējās paroles derīguma termiņš"
+
+#: includes/admin/cev-pro-admin-settings.php:795
 #| msgid "OTP length"
 msgid "OTP Length"
 msgstr "OTP garums"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:676
+msgid "OTP length"
+msgstr "Vienreizējās paroles garums"
 
 #: includes/signup-verification/views/cev-signup-popup.php:148
 #| msgid "Otp Send Sucsessfully"
 msgid "OTP sent successfully"
 msgstr "Otp Sūtīt veiksmīgi"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:215
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:239
 msgid "OTP verification is not required for your account."
 msgstr "Jūsu kontam nav nepieciešama vienreizējās paroles (OTP) verifikācija."
 
-#: includes/customizer/cev-customizer-options.php:294
+#: includes/customizer/cev-customizer-options.php:311
 #| msgid "Overlay background Color"
 msgid "Overlay Background Color"
 msgstr "Pārklājoša fona krāsa"
 
-#: includes/cev-pro-enqueue.php:162
+#: includes/cev-pro-enqueue.php:288
 msgid "Password is required."
 msgstr "Nepieciešama parole."
+
+#: includes/admin/cev-pro-admin-settings.php:904
+msgid ""
+"Pending records older than this are deleted on the next daily cleanup run. "
+"We recommend 14 days — enough time for a distracted customer to come back "
+"and finish, but not so long that bots pile up."
+msgstr ""
+"Neapstiprinātie ieraksti, kas ir vecāki par šo laiku, tiek dzēsti nākamajā "
+"ikdienas tīrīšanas reizē. Mēs iesakām 14 dienas — pietiekami ilgs laiks, lai "
+"neuzmanīgs klients atgrieztos un pabeigtu darbu, bet ne tik ilgs laiks, lai "
+"uzkrātos robotprogrammatūra."
+
+#: includes/admin/views/cev_maintenance_tab.php:100
+#: includes/admin/views/cev_users_tab.php:102
+msgid "pending verifications"
+msgstr "gaida verifikācijas"
+
+#: includes/admin/cev-pro-admin-settings.php:640
+msgid ""
+"Performs a fast DNS lookup to confirm the email's domain has a mail server. "
+"Results are cached for 24 hours per domain so repeat signups don't pay the "
+"lookup cost twice."
+msgstr ""
+"Veic ātru DNS meklēšanu, lai apstiprinātu, ka e-pasta domēnam ir pasta "
+"serveris. Rezultāti tiek kešatmiņā saglabāti 24 stundas katram domēnam, lai "
+"atkārtotas reģistrācijas gadījumā meklēšanas maksa nebūtu jāmaksā divreiz."
+
+#. %s: customer email address.
+#: includes/cev-pro-enqueue.php:167
+#, php-format
+msgid "Permanently delete the verification log entry for <strong>%s</strong>?"
+msgstr ""
+"Vai neatgriezeniski dzēst verifikācijas žurnāla ierakstu lietotājam <strong>"
+"%s</strong>?"
+
+#: includes/cev-pro-enqueue.php:168
+msgid "Permanently delete this verification log entry?"
+msgstr "Vai neatgriezeniski dzēst šo verifikācijas žurnāla ierakstu?"
+
+#: includes/admin/cev-pro-admin-settings.php:940
+msgid ""
+"Permanently deletes WP user accounts that never verified their email. "
+"DESTRUCTIVE. Has built-in safeguards: verified users, users with orders, "
+"active subscriptions, elevated roles, or recent login activity are never "
+"deleted."
+msgstr ""
+"Neatgriezeniski dzēš WP lietotāju kontus, kuru e-pasts nekad nav verificēts. "
+"DESTRUKTĪVS. Iebūvēti drošības mehānismi: verificēti lietotāji, lietotāji ar "
+"pasūtījumiem, aktīviem abonementiem, paaugstinātām lomām vai nesenām "
+"pieteikšanās darbībām nekad netiek dzēsti."
+
+#: includes/admin/cev-pro-admin-settings.php:723
+msgid ""
+"Personal ban list. Enter exact email addresses to block them permanently. "
+"Useful for scrapers, abusers, or banned customers who keep re-signing up."
+msgstr ""
+"Personīgais aizliegumu saraksts. Ievadiet precīzas e-pasta adreses, lai tās "
+"bloķētu neatgriezeniski. Noderīgi lietotājiem, ļaunprātīgas izmantošanas "
+"gadījumā vai aizliegtiem klientiem, kuri regulāri reģistrējas atkārtoti."
+
+#: includes/admin/cev-pro-admin-settings.php:1175
+msgid ""
+"Pick which users see the Authenticator-App setup card on their account page. "
+"Setup is OPTIONAL — no user is ever forced to enrol or blocked from logging "
+"in. \"Only users with selected roles\" is useful when you want to offer 2FA "
+"to staff (Administrator / Editor) but keep it hidden from shoppers."
+msgstr ""
+"Izvēlieties, kuri lietotāji savā konta lapā redz Autentifikatora lietotnes "
+"iestatīšanas karti. Iestatīšana ir NEPIECIEŠAMA — neviens lietotājs nekad "
+"netiek spiests reģistrēties vai bloķēts no pieteikšanās. Opcija “Tikai "
+"lietotāji ar atlasītajām lomām” ir noderīga, ja vēlaties piedāvāt 2FA "
+"darbiniekiem (administratoram/redaktoram), bet turēt to paslēptu no "
+"pircējiem."
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:106
 msgid "Please complete the CAPTCHA."
 msgstr "Lūdzu, aizpildiet CAPTCHA."
 
-#: includes/cev-pro-enqueue.php:316
+#: includes/cev-pro-enqueue.php:442
 msgid "Please enter the verification code"
 msgstr "Lūdzu, ievadiet verifikācijas kodu"
 
 #. %s: search WooCommerce plugin link
-#: customer-email-verification.php:223
+#: customer-email-verification.php:269
 #, php-format
 msgid ""
 "Please install and activate %1$sWooCommerce%2$s plugin for the Customer "
@@ -999,13 +1983,13 @@ msgstr ""
 "Lūdzu, instalējiet un aktivizējiet %1$sWooCommerce%2$s spraudni, lai "
 "Customer Email Verification PRO darbotos."
 
-#: includes/customizer/cev-customizer-options.php:125
-#: includes/customizer/cev-customizer-options.php:130
-#: includes/customizer/cev-customizer-options.php:135
+#: includes/customizer/cev-customizer-options.php:132
+#: includes/customizer/cev-customizer-options.php:137
+#: includes/customizer/cev-customizer-options.php:142
 msgid "Please Verify Your Email Address on {site_title}"
 msgstr "Lūdzu, pārbaudiet savu e-pasta adresi vietnē {site_title}"
 
-#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:184
 msgid "Please verify your email address to proceed to checkout."
 msgstr "Lūdzu, apstipriniet savu e-pasta adresi, lai turpinātu norēķināties."
 
@@ -1014,53 +1998,140 @@ msgstr "Lūdzu, apstipriniet savu e-pasta adresi, lai turpinātu norēķināties
 msgid "Please verify your email address."
 msgstr "Lūdzu, apstipriniet savu e-pasta adresi."
 
-#: includes/cev-pro-enqueue.php:308
+#: includes/cev-pro-enqueue.php:434
 msgid "Please verify your email to enable the Place Order button."
 msgstr ""
 "Lūdzu, apstipriniet savu e-pasta adresi, lai iespējotu pogu “Veikt "
 "pasūtījumu”."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:253
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:277
 msgid "Please wait a few minutes before requesting another OTP email."
 msgstr "Lūdzu, uzgaidiet dažas minūtes, pirms pieprasāt vēl vienu OTP e-pastu."
 
-#: includes/admin/cev-pro-admin-settings.php:210
+#: includes/admin/cev-pro-admin-settings.php:435
 msgid "Popup"
 msgstr "Uznirstošais logs"
 
-#: includes/customizer/cev-customizer-options.php:251
+#: includes/customizer/cev-customizer-options.php:268
 msgid "Popup Content"
 msgstr "Uznirstošā loga saturs"
 
-#: includes/customizer/cev-customizer-options.php:364
+#: includes/customizer/cev-customizer-options.php:381
 msgid "Popup Header"
 msgstr "Uznirstošo logu galvene"
 
-#: includes/customizer/cev-customizer-options.php:243
+#: includes/customizer/cev-customizer-options.php:260
 msgid "Popup Style"
 msgstr "Uznirstošā stila"
 
-#: includes/customizer/cev-customizer-options.php:429
+#: includes/customizer/cev-customizer-options.php:446
 msgid "Popup Type"
 msgstr "Uznirstošā loga veids"
 
-#: includes/customizer/cev-customizer-options.php:811
+#: includes/admin/views/cev_maintenance_tab.php:230
+msgid "Preview affected users"
+msgstr "Priekšskatīt ietekmētos lietotājus"
+
+#: includes/cev-pro-enqueue.php:198
+msgid "Preview failed."
+msgstr "Priekšskatījums neizdevās."
+
+#: includes/cev-pro-enqueue.php:199
+msgid "Preview request failed."
+msgstr "Priekšskatījuma pieprasījums neizdevās."
+
+#: includes/customizer/cev-customizer-options.php:833
+msgid "Re-engagement Reminder"
+msgstr "Atgādinājums par atkārtotu iesaisti"
+
+#: templates/emails/cev-reengagement-email.php:76
+msgid "Re-engagement reminder"
+msgstr "Atgādinājums par atkārtotu iesaisti"
+
+#: includes/admin/views/cev_maintenance_tab.php:256
+msgid "Re-engagement reminder emails"
+msgstr "Atgādinājuma e-pasti par atkārtotu iesaisti"
+
+#: includes/admin/cev-pro-admin-settings.php:346
+msgid "Re-engagement settings saved."
+msgstr "Atkārtotas iesaistes iestatījumi ir saglabāti."
+
+#: includes/cev-pro-enqueue.php:193
+msgid ""
+"Recommended: click <strong>Preview affected users</strong> first to see what "
+"would be deleted."
+msgstr ""
+"Ieteicams: vispirms noklikšķiniet uz <strong>Priekšskatīt skartos "
+"lietotājus</strong>, lai redzētu, kas tiks dzēsts."
+
+#: includes/two-factor/views/setup-card.php:157
+msgid "Recovery codes"
+msgstr "Atkopšanas kodi"
+
+#: includes/two-factor/class-cev-2fa-setup.php:430
+msgid "recovery-codes.txt"
+msgstr "atkopšanas kodi.txt"
+
+#: includes/cev-pro-enqueue.php:210
+msgid "Registered"
+msgstr "Reģistrēts"
+
+#: includes/customizer/cev-customizer-options.php:828
 msgid "Registration"
 msgstr "Reģistrācija"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:253
+#: includes/signup-verification/cev-pro-signup-ajax.php:275
 msgid "Registration and verification successful"
 msgstr "Reģistrācija un pārbaude ir veiksmīga"
 
-#: includes/customizer/cev-customizer-options.php:434
+#: includes/cev-pro-functions.php:624
+msgid "Registration Page URL"
+msgstr "Reģistrācijas lapas URL"
+
+#: includes/customizer/cev-customizer-options.php:451
 msgid "Registration Popup"
 msgstr "Reģistrācijas uznirstošais logs"
 
-#: includes/admin/cev-pro-admin-settings.php:278
+#: includes/admin/cev-pro-admin-settings.php:561
+msgid ""
+"Reject signups and guest checkouts using known temporary email services "
+"(mailinator, 10minutemail, tempmail, etc.)."
+msgstr ""
+"Noraidīt reģistrācijas un viesu izrakstīšanos, izmantojot zināmus pagaidu e-"
+"pasta pakalpojumus (Mailinator, 10minutemail, tempmail utt.)."
+
+#: includes/admin/cev-pro-admin-settings.php:1197
+msgid "Remember this device for"
+msgstr "Atcerēties šo ierīci"
+
+#. %s: recipient email
+#: includes/cev-pro-maintenance.php:1694
+#, php-format
+msgid "Reminder sent to %s."
+msgstr "Atgādinājums nosūtīts uz %s."
+
+#: includes/cev-pro-enqueue.php:140
+msgid "Reminder sent."
+msgstr "Atgādinājums nosūtīts."
+
+#: includes/cev-pro-enqueue.php:141
+msgid "Reminders sent."
+msgstr "Atgādinājumi nosūtīti."
+
+#: includes/two-factor/class-cev-2fa-setup.php:435
+msgid "Replace recovery codes?"
+msgstr "Vai aizstāt atkopšanas kodus?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:429
+msgid "Replace your recovery codes? The old codes will stop working."
+msgstr "Vai nomainīt atkopšanas kodus? Vecie kodi vairs nedarbosies."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:668
+#: includes/admin/cev-pro-admin-settings.php:503
 msgid "Require checkout verification only for free orders"
 msgstr "Pieprasiet kases verifikāciju tikai bezmaksas pasūtījumiem"
 
-#: includes/admin/cev-pro-admin-settings.php:258
+#: includes/admin/cev-pro-admin-settings.php:483
 msgid ""
 "Require email verification only when Create an account during checkout is "
 "selected"
@@ -1068,98 +2139,362 @@ msgstr ""
 "Pieprasīt e-pasta verifikāciju tikai tad, ja ir atlasīta opcija “Izveidot "
 "kontu norēķināšanās laikā”"
 
-#: includes/admin/cev-pro-admin-settings.php:426
+#: includes/admin/class-wc-customer-email-verification-admin.php:704
+#: includes/admin/cev-pro-admin-settings.php:1054
 msgid "Require OTP verification for unrecognized login"
 msgstr "Pieprasīt OTP verifikāciju neatpazītai pieteikšanās reizei"
 
-#: includes/admin/cev-pro-admin-settings.php:377
+#: includes/admin/cev-pro-admin-settings.php:828
 #| msgid "Resend limit message"
 msgid "Resend Limit Message"
 msgstr "Atkārtoti nosūtīt ierobežojuma ziņojumu"
 
-#: includes/cev-pro-enqueue.php:304
-#: includes/edit-account/class-cev-edit-account-verification.php:179
-#: includes/edit-account/class-cev-edit-account-verification.php:181
-#: includes/checkout-verification/class-cev-checkout-verification.php:543
+#: includes/admin/class-wc-customer-email-verification-admin.php:688
+msgid "Resend limit message"
+msgstr "Atkārtoti nosūtīt ierobežojuma ziņojumu"
+
+#: includes/cev-pro-enqueue.php:430
+#: includes/edit-account/class-cev-edit-account-verification.php:188
+#: includes/edit-account/class-cev-edit-account-verification.php:190
+#: includes/checkout-verification/class-cev-checkout-verification.php:549
 #: includes/login-authentication/views/popup-template.php:158
 msgid "Resend verification code"
 msgstr "Nosūtīt atkārtoti verifikācijas kodu"
 
 #: includes/admin/views/login-form-resend-link.php:17
 #: includes/login-authentication/views/login-form-resend-link.php:17
-#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Resend verification email"
 msgstr "Sūtīt verifikācijas e-pastu atkārtoti"
 
-#: includes/admin/views/admin_options_settings.php:117
+#: includes/two-factor/class-cev-2fa-setup.php:440
+msgid "Reset 2FA"
+msgstr "Atiestatīt 2FA"
+
+#: includes/two-factor/class-cev-2fa-setup.php:296
+msgid "Reset 2FA for this user"
+msgstr "Atiestatīt šī lietotāja 2FA"
+
+#: includes/two-factor/class-cev-2fa-setup.php:439
+msgid "Reset this user's 2FA?"
+msgstr "Vai atiestatīt šī lietotāja 2FA?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:294
+msgid ""
+"Reset this user's two-factor authentication? They'll be able to log in with "
+"just their password and re-enrol."
+msgstr ""
+"Vai atiestatīt šī lietotāja divfaktoru autentifikāciju? Viņš varēs "
+"pieteikties, izmantojot tikai savu paroli, un atkārtoti reģistrēties."
+
+#: includes/two-factor/class-cev-2fa-setup.php:425
+msgid "Resetting…"
+msgstr "Notiek atiestatīšana…"
+
+#: includes/admin/cev-pro-admin-settings.php:668
+msgid "Restrict signups to specific domains (B2B mode)"
+msgstr "Ierobežot reģistrāciju noteiktos domēnos (B2B režīms)"
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:208
+msgid "Retention window: %d days."
+msgstr "Saglabāšanas periods: %d dienas."
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:202
+msgid ""
+"Retention window: %d days. All recent / staff / paying customers are safely "
+"excluded."
+msgstr ""
+"Saglabāšanas periods: %d dienas. Visi nesenie / darbinieki / maksājošie "
+"klienti ir droši izslēgti."
+
+#: includes/cev-pro-enqueue.php:211
+msgid "Role"
+msgstr "Loma"
+
+#: includes/admin/cev-pro-admin-settings.php:1182
+msgid "Roles"
+msgstr "Lomas"
+
+#: includes/admin/views/cev_maintenance_tab.php:168
+msgid "Run cleanup now"
+msgstr "Palaist tīrīšanu tūlīt"
+
+#: includes/cev-pro-enqueue.php:146
+msgid "Run failed."
+msgstr "Palaišana neizdevās."
+
+#: includes/cev-pro-enqueue.php:147
+msgid "Run failed. Check your mailer configuration."
+msgstr "Izpilde neizdevās. Pārbaudiet pasta programmas konfigurāciju."
+
+#: includes/admin/views/cev_maintenance_tab.php:237
+#: includes/admin/views/cev_maintenance_tab.php:311
+msgid "Run now"
+msgstr "Palaist tūlīt"
+
+#: includes/cev-pro-enqueue.php:180
+msgid "Run user cleanup now?"
+msgstr "Vai palaist lietotāja tīrīšanu tūlīt?"
+
+#: includes/two-factor/views/setup-card.php:165
+msgid "Running low — generate a new set and store them somewhere safe."
+msgstr ""
+"Sākas zems krājumu klāsts — ģenerējiet jaunu komplektu un uzglabājiet tos "
+"drošā vietā."
+
+#: includes/admin/cev-pro-admin-settings.php:886
+msgid ""
+"Runs once per day in the background. Only PENDING records are deleted — "
+"verified records stay forever as proof of verification."
+msgstr ""
+"Darbojas vienu reizi dienā fonā. Tiek dzēsti tikai NEPABEIGTIE ieraksti — "
+"verificēti ieraksti paliek uz visiem laikiem kā verifikācijas pierādījums."
+
+#: includes/cev-pro-enqueue.php:187
+msgid "Safeguards (always applied):"
+msgstr "Drošības pasākumi (vienmēr piemēroti):"
+
+#: includes/admin/views/cev_maintenance_tab.php:329
+#: includes/admin/views/admin_options_settings.php:44
 msgid "Save"
 msgstr "Saglabāt"
 
-#: includes/admin/views/admin_options_settings.php:115
-msgid "Save all settings"
-msgstr "Saglabāt visus iestatījumus"
+#: includes/admin/views/cev_maintenance_tab.php:329
+msgid "Save all maintenance settings"
+msgstr "Saglabāt visus apkopes iestatījumus"
+
+#: includes/two-factor/views/setup-card.php:184
+msgid "Save your recovery codes"
+msgstr "Saglabājiet atkopšanas kodus"
+
+#: includes/two-factor/views/setup-card.php:56
+msgid "Scan the QR code with your app, then type the 6-digit code it shows."
+msgstr ""
+"Noskenējiet QR kodu ar savu lietotni un pēc tam ievadiet tajā redzamo 6 "
+"ciparu kodu."
+
+#: includes/cev-pro-maintenance.php:213 includes/cev-pro-maintenance.php:778
+#: includes/cev-pro-maintenance.php:823 includes/cev-pro-maintenance.php:1558
+#: includes/cev-pro-maintenance.php:1595 includes/cev-pro-maintenance.php:1661
+#: includes/cev-pro-maintenance.php:1725
+#: includes/admin/cev-pro-admin-analytics.php:84
+#: includes/two-factor/class-cev-2fa-ajax.php:73
+#: includes/two-factor/class-cev-2fa-ajax.php:128
+#: includes/two-factor/class-cev-2fa-ajax.php:169
+#: includes/two-factor/class-cev-2fa-ajax.php:193
+#: includes/two-factor/class-cev-2fa-ajax.php:233
+msgid "Security check failed."
+msgstr "Drošības pārbaude neizdevās."
+
+#: includes/two-factor/class-cev-2fa-login.php:482
+msgid "Security check failed. Please refresh and try again."
+msgstr ""
+"Drošības pārbaude neizdevās. Lūdzu, atsvaidziniet lapu un mēģiniet vēlreiz."
 
 #: includes/class-cev-ajax-response.php:86
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 "Drošības pārbaude neizdevās. Lūdzu, atsvaidziniet lapu un mēģiniet vēlreiz."
 
-#: includes/customizer/cev-customizer-options.php:287
-#: includes/customizer/cev-customizer-options.php:652
+#: includes/admin/cev-pro-admin-user.php:229
+msgid "Security check failed. Please reload the page and try again."
+msgstr ""
+"Drošības pārbaude neizdevās. Lūdzu, ielādējiet lapu atkārtoti un mēģiniet "
+"vēlreiz."
+
+#: includes/customizer/cev-customizer-options.php:304
+#: includes/customizer/cev-customizer-options.php:669
 msgid "Select"
 msgstr "Atlasiet"
 
-#: includes/admin/views/cev_users_tab.php:89
-#: includes/admin/views/cev_users_tab.php:94
+#: includes/admin/views/cev_users_tab.php:178
+#: includes/admin/views/cev_users_tab.php:183
 msgid "Select all entries"
 msgstr "Atlasīt visus ierakstus"
 
-#: includes/admin/views/cev_users_tab.php:58
+#: includes/admin/views/cev_users_tab.php:139
 msgid "Select bulk action"
 msgstr "Atlasīt masveida darbību"
 
 #. %s: Email address
-#: includes/admin/views/cev_users_tab.php:127
+#: includes/admin/views/cev_users_tab.php:239
 #, php-format
 msgid "Select entry for %s"
 msgstr "Atlasīt ierakstu %s"
 
-#: includes/admin/views/cev_users_tab.php:135
+#: includes/admin/views/cev_users_tab.php:247
 msgid "Select this entry"
 msgstr "Atlasīt šo ierakstu"
 
-#: includes/checkout-verification/class-cev-checkout-verification.php:418
+#: includes/cev-pro-enqueue.php:177
+msgid "Send"
+msgstr "Sūtīt"
+
+#: includes/admin/views/cev_users_tab.php:144
+msgid "Send re-engagement reminder"
+msgstr "Nosūtīt atgādinājumu par atkārtotu iesaisti"
+
+#: includes/admin/cev-pro-admin-settings.php:991
+msgid "Send re-engagement reminder emails"
+msgstr "Sūtīt atkārtotas iesaistes atgādinājuma e-pastus"
+
+#: includes/cev-pro-enqueue.php:171
+msgid "Send re-engagement reminder?"
+msgstr "Vai nosūtīt atgādinājumu par atkārtotu iesaisti?"
+
+#: includes/admin/views/cev_users_tab.php:300
+msgid "Send reminder"
+msgstr "Sūtīt atgādinājumu"
+
+#: includes/admin/cev-pro-admin-settings.php:1010
+msgid "Send reminder at"
+msgstr "Sūtīt atgādinājumu uz"
+
+#: includes/admin/views/cev_maintenance_tab.php:304
+msgid "Send test"
+msgstr "Sūtīt testu"
+
+#. %d: number of selected users (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:175
+msgid ""
+"Send the customizer-defined reminder email to <strong>%d</strong> users."
+msgstr ""
+"Nosūtīt pielāgotāja definēto atgādinājuma e-pastu <strong>%d</strong> "
+"lietotājiem."
+
+#. 1: number of users, 2: noun (user/users)
+#: includes/cev-pro-enqueue.php:173
+msgid "Send the customizer-defined reminder email to <strong>1</strong> user."
+msgstr ""
+"Nosūtīt pielāgotāja definēto atgādinājuma e-pastu <strong>1</strong> "
+"lietotājam."
+
+#: includes/checkout-verification/class-cev-checkout-verification.php:424
 msgid "Send Verification Code"
 msgstr "Nosūtīt verifikācijas kodu"
 
-#: includes/admin/cev-pro-admin-user.php:720
-msgid "Send verification email"
-msgstr "Nosūtīt verifikācijas e-pastu"
+#. 1: sent count, 2: skipped count
+#: includes/cev-pro-maintenance.php:1772
+#, php-format
+msgid "Sent %1$d reminders, skipped %2$d."
+msgstr "Nosūtīti %1$d atgādinājumi, izlaisti %2$d."
 
-#: includes/cev-pro-enqueue.php:319
+#. %d: number of reminders sent
+#: includes/cev-pro-maintenance.php:1567
+msgid "Sent %d re-engagement reminder."
+msgid_plural "Sent %d re-engagement reminders."
+msgstr[0] "Nosūtīts %d atkārtotas iesaistes atgādinājums."
+msgstr[1] "Nosūtīti %d atkārtotas iesaistes atgādinājumi."
+msgstr[2] ""
+
+#: includes/cev-pro-enqueue.php:445
 msgid "Server error. Please try again later."
 msgstr "Servera kļūda. Lūdzu, mēģiniet vēlreiz vēlāk."
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:240
-#: includes/admin/class-wc-customer-email-verification-admin.php:257
-#: includes/admin/class-wc-customer-email-verification-admin.php:261
+#: includes/two-factor/class-cev-2fa-login.php:249
+#: includes/two-factor/class-cev-2fa-login.php:270
+msgid "Session expired"
+msgstr "Sesija ir beigusies"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:289
+#: includes/admin/class-wc-customer-email-verification-admin.php:324
+#: includes/admin/class-wc-customer-email-verification-admin.php:328
 msgid "Settings"
 msgstr "Iestatījumi"
 
-#: includes/admin/cev-pro-admin-settings.php:776
-#: includes/customizer/cev-customizer.php:569
+#: includes/admin/cev-pro-admin-settings.php:1599
+msgid "Settings handler is not available."
+msgstr "Iestatījumu apstrādātājs nav pieejams."
+
+#: includes/admin/cev-pro-admin-settings.php:1528
+#: includes/customizer/cev-customizer.php:581
 msgid "Settings saved successfully."
 msgstr "Iestatījumi veiksmīgi saglabāti."
 
-#: includes/cev-pro-functions.php:569 includes/cev-pro-functions.php:594
+#: includes/admin/cev-pro-admin-settings.php:1667
+msgid "Settings saved."
+msgstr "Iestatījumi saglabāti."
+
+#: includes/two-factor/views/setup-card.php:89
+msgid "Setup key"
+msgstr "Iestatīšanas atslēga"
+
+#: includes/admin/cev-pro-admin-settings.php:1168
+msgid "Show 2FA option to"
+msgstr "Rādīt 2FA opciju"
+
+#: includes/class-cev-email-validation.php:429
+#: includes/admin/cev-pro-admin-settings.php:699
+msgid ""
+"Sign-ups are restricted to specific company domains. Please contact us for "
+"access."
+msgstr ""
+"Reģistrācija ir ierobežota ar konkrētiem uzņēmumu domēniem. Lūdzu, "
+"sazinieties ar mums, lai piekļūtu."
+
+#: includes/admin/views/cev_analytics_tab.php:205
+msgid "Signups vs verified vs blocked"
+msgstr ""
+"Reģistrēšanās salīdzinājumā ar verificētajām un bloķētajām reģistrācijām"
+
+#: includes/cev-pro-functions.php:563 includes/cev-pro-functions.php:588
 msgid "Site Title"
 msgstr "Mājas lapas nosaukums"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:402
-#: includes/admin/class-wc-customer-email-verification-admin.php:406
-#: includes/admin/cev-pro-admin-settings.php:955
-#: includes/admin/cev-pro-admin-settings.php:959
-#: includes/customizer/cev-customizer-options.php:126
+#: includes/admin/class-wc-customer-email-verification-admin.php:696
+msgid "Skip email verification for the selected user roles"
+msgstr "Izlaist e-pasta verifikāciju atlasītajām lietotāju lomām"
+
+#: includes/admin/cev-pro-admin-settings.php:948
+msgid ""
+"Skip rules (always applied): verified users, users with any orders, active "
+"subscriptions, non-customer roles, or login activity in the last 30 days are "
+"never deleted."
+msgstr ""
+"Izlaišanas noteikumi (vienmēr tiek piemēroti): verificēti lietotāji, "
+"lietotāji ar pasūtījumiem, aktīviem abonementiem, lomām, kas nav klienti, "
+"vai pieteikšanās aktivitāte pēdējo 30 dienu laikā nekad netiek dzēsti."
+
+#: includes/two-factor/class-cev-2fa-setup.php:431
+msgid "Something went wrong. Please try again."
+msgstr "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
+
+#: includes/admin/views/cev_analytics_tab.php:191
+msgid "Spam blocked"
+msgstr "Surogātpasts bloķēts"
+
+#: includes/admin/views/admin_options_settings.php:148
+msgid "Spam Protection"
+msgstr "Aizsardzība pret surogātpastu"
+
+#: includes/two-factor/views/setup-card.php:59
+msgid "Start setup"
+msgstr "Sākt iestatīšanu"
+
+#. %s: admin email address
+#: includes/cev-pro-maintenance.php:1627
+#, php-format
+msgid "Test email sent to %s."
+msgstr "Testa e-pasts nosūtīts uz %s."
+
+#: includes/cev-pro-enqueue.php:148
+msgid "Test email sent."
+msgstr "Testa e-pasts nosūtīts."
+
+#: includes/cev-pro-enqueue.php:149
+msgid "Test send failed."
+msgstr "Testa sūtīšana neizdevās."
+
+#: includes/cev-pro-enqueue.php:150
+msgid "Test send failed. Check your mailer configuration."
+msgstr "Testa sūtīšana neizdevās. Pārbaudiet pasta programmas konfigurāciju."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:557
+#: includes/admin/class-wc-customer-email-verification-admin.php:561
+#: includes/admin/cev-pro-admin-settings.php:1853
+#: includes/admin/cev-pro-admin-settings.php:1857
+#: includes/customizer/cev-customizer-options.php:133
 msgid ""
 "Thank you for signing up for {site_title}, to activate your account, we need "
 "to verify your email address.<p>Your verification code: <strong>"
@@ -1168,6 +2503,19 @@ msgstr ""
 "Paldies, ka reģistrējāties vietnei {site_title}. Lai aktivizētu jūsu kontu, "
 "mums ir jāverificē jūsu e-pasta adrese.<p>Jūsu verifikācijas kods: <strong>"
 "{cev_user_verification_pin}</strong></p>"
+
+#: includes/two-factor/class-cev-2fa-manager.php:233
+msgid ""
+"That code is incorrect. Make sure your phone's clock is set to \"Network "
+"time\" and try the next code."
+msgstr ""
+"Šis kods ir nepareizs. Pārliecinieties, vai tālruņa pulkstenis ir iestatīts "
+"uz “Tīkla laiku”, un mēģiniet ievadīt nākamo kodu."
+
+#: includes/two-factor/class-cev-2fa-login.php:305
+#: includes/two-factor/class-cev-2fa-login.php:512
+msgid "That recovery code is not valid (or has already been used)."
+msgstr "Šis atkopšanas kods nav derīgs (vai jau ir izmantots)."
 
 #. Description of the plugin
 msgid ""
@@ -1181,18 +2529,76 @@ msgstr ""
 "pārbaudīt savu e-pasta adresi, reģistrējot kontu vai pirms viņi var "
 "norēķināties jūsu veikalā."
 
+#: includes/admin/cev-pro-admin-settings.php:1187
+msgid ""
+"The roles the policy above applies to. Default selection is Administrator + "
+"Editor (matches the legacy behaviour)."
+msgstr ""
+"Lomas, uz kurām attiecas iepriekš minētā politika. Noklusējuma atlase ir "
+"Administrators + Redaktors (atbilst mantotajai darbībai)."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:265
+msgid ""
+"The user's two-factor authentication has been reset. They can log in with "
+"their password and re-enrol."
+msgstr ""
+"Lietotāja divfaktoru autentifikācija ir atiestatīta. Viņš var pieteikties ar "
+"savu paroli un atkārtoti reģistrēties."
+
 #: includes/class-cev-ajax-response.php:196
 msgid "The verification code has expired. Please request a new code."
 msgstr ""
 "Verifikācijas koda derīguma termiņš ir beidzies. Lūdzu, pieprasiet jaunu "
 "kodu."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:203
+#: includes/cev-pro-enqueue.php:160
+msgid "This action cannot be undone."
+msgstr "Šo darbību nevar atsaukt."
+
+#: includes/class-cev-email-validation.php:362
+#: includes/admin/cev-pro-admin-settings.php:748
+msgid "This email address is not allowed at our store."
+msgstr "Šī e-pasta adrese nav atļauta mūsu veikalā."
+
+#: includes/signup-verification/cev-pro-signup-ajax.php:220
 msgid "This email has already been verified."
 msgstr "Šī e-pasta adrese jau ir verificēta."
 
-#: includes/customizer/cev-customizer-options.php:131
-#: includes/customizer/cev-customizer-options.php:136
+#: includes/two-factor/class-cev-2fa-setup.php:300
+msgid "This user hasn't enrolled an authenticator app yet."
+msgstr "Šis lietotājs vēl nav reģistrējis autentifikācijas lietotni."
+
+#. %d: number of selected entries (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:159
+msgid ""
+"This will permanently delete <strong>%d</strong> verification log entries."
+msgstr ""
+"Tas neatgriezeniski dzēsīs <strong>%d</strong> verifikācijas žurnāla "
+"ierakstus."
+
+#: includes/cev-pro-enqueue.php:157
+msgid "This will permanently delete <strong>1</strong> verification log entry."
+msgstr ""
+"Tas neatgriezeniski dzēsīs <strong>1</strong> verifikācijas žurnāla ierakstu."
+
+#: includes/cev-pro-enqueue.php:181
+msgid ""
+"This will permanently delete unverified user accounts that pass all the "
+"safeguard checks (orders, subscriptions, roles, recent login)."
+msgstr ""
+"Tas neatgriezeniski dzēsīs neverificētus lietotāju kontus, kas iztur visas "
+"drošības pārbaudes (pasūtījumi, abonementi, lomas, nesenā pieteikšanās)."
+
+#: includes/cev-pro-enqueue.php:186
+msgid ""
+"This will permanently delete WP user accounts that never verified their "
+"email after the retention window."
+msgstr ""
+"Tas neatgriezeniski dzēsīs WP lietotāju kontus, kuru e-pasta adreses pēc "
+"saglabāšanas perioda beigām netika verificētas."
+
+#: includes/customizer/cev-customizer-options.php:138
+#: includes/customizer/cev-customizer-options.php:143
 msgid ""
 "To complete your order on {site_title}, please confirm your email address. "
 "This ensures we have the right email in case we need to contact you.<p>Your "
@@ -1202,11 +2608,16 @@ msgstr ""
 "pasta adresi. Tas nodrošinās, ka mums ir pareiza e-pasta adrese, ja mums būs "
 "jāsazinās ar jums.<p>Jūsu verifikācijas kods: {cev_user_verification_pin}</p>"
 
-#: includes/cev-pro-enqueue.php:151 includes/class-cev-ajax-response.php:136
-#: includes/admin/cev-pro-admin-settings.php:380
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:497
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:228
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:172
+#: includes/admin/views/cev_analytics_tab.php:63
+msgid "To date"
+msgstr "Līdz šim brīdim"
+
+#: includes/cev-pro-enqueue.php:277 includes/class-cev-ajax-response.php:136
+#: includes/admin/class-wc-customer-email-verification-admin.php:689
+#: includes/admin/cev-pro-admin-settings.php:832
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:548
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:252
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:175
 #: includes/customizer/preview/verify_checkout_guest_user.php:116
 #| msgid "Too many attempts, please contact us</a> for further assistance"
 msgid "Too many attempts, please contact us for further assistance"
@@ -1219,8 +2630,16 @@ msgid "Too many incorrect attempts. Please request a new verification code."
 msgstr ""
 "Pārāk daudz nepareizu mēģinājumu. Lūdzu, pieprasiet jaunu verifikācijas kodu."
 
-#: includes/cev-pro-functions.php:598 includes/cev-pro-functions.php:881
-#: includes/cev-pro-functions.php:890 includes/cev-pro-functions.php:897
+#: includes/admin/views/cev_analytics_tab.php:252
+msgid "Top blocked domains"
+msgstr "Visbiežāk bloķētie domēni"
+
+#: includes/admin/views/cev_analytics_tab.php:181
+msgid "Total signups"
+msgstr "Kopējais reģistrāciju skaits"
+
+#: includes/cev-pro-functions.php:592 includes/cev-pro-functions.php:999
+#: includes/cev-pro-functions.php:1008 includes/cev-pro-functions.php:1015
 msgid "Try Again"
 msgstr "Mēģini vēlreiz"
 
@@ -1230,17 +2649,84 @@ msgstr "Mēģini vēlreiz"
 msgid "Try again"
 msgstr "Mēģini vēlreiz"
 
+#: includes/two-factor/class-cev-2fa-setup.php:438
+msgid "Turn it off"
+msgstr "Izslēdziet to"
+
+#: includes/two-factor/views/setup-card.php:176
+msgid "Turn off two-factor authentication"
+msgstr "Izslēdziet divfaktoru autentifikāciju"
+
+#: includes/two-factor/class-cev-2fa-setup.php:437
+msgid "Turn off two-factor authentication?"
+msgstr "Vai izslēgt divfaktoru autentifikāciju?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:428
+msgid "Turn off two-factor authentication? You can re-enable it later."
+msgstr ""
+"Vai izslēgt divfaktoru autentifikāciju? Vēlāk varēsiet to atkārtoti iespējot."
+
+#: includes/two-factor/class-cev-2fa-setup.php:423
+msgid "Turning off…"
+msgstr "Izslēdzas…"
+
+#: includes/two-factor/class-cev-2fa-setup.php:108
+msgid "Two-Factor Auth"
+msgstr "Divfaktoru autentifikācija"
+
+#: includes/two-factor/class-cev-2fa-login.php:359
+#: includes/two-factor/class-cev-2fa-login.php:590
+#: includes/two-factor/class-cev-2fa-setup.php:138
+#: includes/two-factor/class-cev-2fa-setup.php:272
+#: includes/admin/views/admin_options_settings.php:115
+#: includes/two-factor/views/setup-card.php:33
+msgid "Two-Factor Authentication"
+msgstr "Divfaktoru autentifikācija"
+
+#: includes/two-factor/class-cev-2fa-ajax.php:181
+msgid "Two-factor authentication has been turned off for your account."
+msgstr "Divfaktoru autentifikācija jūsu kontam ir izslēgta."
+
+#: includes/two-factor/views/setup-card.php:153
+msgid ""
+"Two-factor authentication is active on your account. You'll be asked for a 6-"
+"digit code from your authenticator app every time you log in."
+msgstr ""
+"Jūsu kontā ir aktīva divfaktoru autentifikācija. Katru reizi, kad "
+"pieteiksieties, jums tiks lūgts ievadīt 6 ciparu kodu no autentifikācijas "
+"lietotnes."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:86
+msgid ""
+"Two-factor authentication is already enabled. Disable it first to set up a "
+"new device."
+msgstr ""
+"Divfaktoru autentifikācija jau ir iespējota. Lai iestatītu jaunu ierīci, "
+"vispirms to atspējojiet."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:151
+msgid ""
+"Two-factor authentication is now active. Save the recovery codes below — "
+"they're your only way back in if you lose your phone."
+msgstr ""
+"Divfaktoru autentifikācija tagad ir aktīva. Saglabājiet atkopšanas kodus "
+"zemāk — tie ir vienīgais veids, kā atgūt piekļuvi, ja pazaudējat tālruni."
+
 #: includes/admin/views/user/user-profile-fields.php:78
 msgid "Un-verify email"
 msgstr "Noņemiet e-pasta verifikāciju"
 
-#: includes/admin/cev-pro-admin-settings.php:442
+#: includes/admin/cev-pro-admin-settings.php:1590
+msgid "Unknown settings section."
+msgstr "Nezināmu iestatījumu sadaļa."
+
+#: includes/admin/cev-pro-admin-settings.php:1070
 msgid "Unrecognized Login Conditions:"
 msgstr "Neatpazīti pieteikšanās nosacījumi:"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:236
-#: includes/admin/class-wc-customer-email-verification-admin.php:279
-#: includes/admin/class-wc-customer-email-verification-admin.php:283
+#: includes/admin/class-wc-customer-email-verification-admin.php:285
+#: includes/admin/class-wc-customer-email-verification-admin.php:347
+#: includes/admin/class-wc-customer-email-verification-admin.php:351
 msgid "Unverified Users"
 msgstr "Nepārbaudīti lietotāji"
 
@@ -1249,110 +2735,162 @@ msgstr "Nepārbaudīti lietotāji"
 msgid "Unverify"
 msgstr "Atcelt verifikāciju"
 
-#: includes/cev-pro-functions.php:582
+#: includes/cev-pro-enqueue.php:129
+msgid "User deleted successfully."
+msgstr "Lietotājs ir veiksmīgi izdzēsts."
+
+#: includes/cev-pro-functions.php:576
 msgid "User display name"
 msgstr "Lietotāja parādītais vārds"
 
-#: includes/cev-pro-functions.php:586
+#: includes/cev-pro-functions.php:580
 msgid "User email"
 msgstr "Lietotāja e-pasts"
 
-#: includes/admin/cev-pro-admin-user.php:261
+#: includes/admin/views/cev_users_tab.php:78
+msgid "User List"
+msgstr "Lietotāju saraksts"
+
+#: includes/admin/cev-pro-admin-user.php:326
 msgid "User log deleted successfully."
 msgstr "Lietotāja žurnāls ir veiksmīgi izdzēsts."
 
-#: includes/admin/views/cev_users_tab.php:84
+#: includes/admin/views/cev_users_tab.php:173
 msgid "User log entries"
 msgstr "Lietotāja žurnāla ieraksti"
 
-#: includes/cev-pro-functions.php:578
+#: includes/cev-pro-functions.php:572
 msgid "User login"
 msgstr "Lietotāja pieteikšanās"
 
-#: includes/admin/cev-pro-admin-user.php:841
+#: includes/admin/cev-pro-admin-user.php:839
 msgid "User not found."
 msgstr "Lietotājs nav atrasts."
 
-#: includes/admin/cev-pro-admin-user.php:891
+#: includes/admin/cev-pro-admin-user.php:890
 msgid "User unverified successfully."
 msgstr "Lietotāja verifikācija ir veiksmīgi atcelta."
 
-#: includes/admin/cev-pro-admin-user.php:1004
+#: includes/admin/cev-pro-admin-user.php:1009
 msgid "User unverified."
 msgstr "Lietotājs nav verificēts."
 
-#: includes/admin/cev-pro-admin-user.php:913
-#: includes/admin/cev-pro-admin-user.php:994
+#: includes/admin/cev-pro-admin-user.php:946
+#: includes/admin/cev-pro-admin-user.php:999
 msgid "User verified successfully."
 msgstr "Lietotājs ir veiksmīgi verificēts."
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:484
+#: includes/admin/cev-pro-admin-settings.php:284
+msgid "User-cleanup settings saved."
+msgstr "Lietotāja tīrīšanas iestatījumi ir saglabāti."
+
+#: includes/cev-pro-enqueue.php:128
+msgid "Users deleted successfully."
+msgstr "Lietotāji ir veiksmīgi dzēsti."
+
+#: includes/cev-pro-enqueue.php:176
+msgid ""
+"Users who already verified, have orders, or were active recently are skipped "
+"automatically."
+msgstr ""
+"Lietotāji, kuri jau ir verificēti, kuriem ir pasūtījumi vai kuri nesen bija "
+"aktīvi, tiek automātiski izlaisti."
+
+#: includes/cev-pro-enqueue.php:190
+msgid "Users with active subscriptions are never deleted"
+msgstr "Lietotāji ar aktīviem abonementiem nekad netiek dzēsti"
+
+#: includes/cev-pro-enqueue.php:189
+msgid "Users with any orders are never deleted"
+msgstr "Lietotāji ar jebkādiem pasūtījumiem nekad netiek dzēsti"
+
+#: includes/cev-pro-enqueue.php:191
+msgid "Users with elevated roles (admin, editor, etc.) are never deleted"
+msgstr ""
+"Lietotāji ar paaugstinātām lomām (administrators, redaktors utt.) nekad "
+"netiek dzēsti."
+
+#: includes/cev-pro-enqueue.php:192
+msgid "Users with login activity in the last 30 days are never deleted"
+msgstr ""
+"Lietotāji, kuri pēdējo 30 dienu laikā ir veikuši pieteikšanās aktivitāti, "
+"nekad netiek dzēsti."
+
+#: includes/admin/cev-pro-admin-settings.php:626
+msgid "Validate email domain (MX check)"
+msgstr "E-pasta domēna validēšana (MX pārbaude)"
+
+#: includes/admin/views/cev_analytics_tab.php:45
+msgid "Verification analytics"
+msgstr "Verifikācijas analītika"
+
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:535
 msgid "Verification code already sent. Please check your email."
 msgstr "Verifikācijas kods jau nosūtīts. Lūdzu, pārbaudiet savu e-pastu."
 
-#: includes/cev-pro-enqueue.php:302
-#: includes/checkout-verification/class-cev-checkout-verification.php:541
+#: includes/cev-pro-enqueue.php:428
+#: includes/checkout-verification/class-cev-checkout-verification.php:547
 #: includes/login-authentication/views/preview-popup.php:95
 msgid "Verification code does not match"
 msgstr "Verifikācijas kods neatbilst"
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:208
+#: includes/edit-account/cev-pro-edit-account-ajax.php:245
 msgid "Verification code has been resent to your email."
 msgstr "Verifikācijas kods ir atkārtoti nosūtīts uz jūsu e-pastu."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:123
+#: includes/signup-verification/cev-pro-signup-ajax.php:136
 msgid "Verification email has been sent."
 msgstr "Verifikācijas e-pasts ir nosūtīts."
 
-#: includes/admin/cev-pro-admin-settings.php:368
+#: includes/admin/cev-pro-admin-settings.php:819
 #| msgid "Verification email resend limit"
 msgid "Verification Email Resend Limit"
 msgstr "Verifikācijas e-pasta ziņojuma atkārtotas nosūtīšanas ierobežojums"
 
-#: includes/cev-pro-enqueue.php:171
-#: includes/signup-verification/cev-pro-signup-ajax.php:388
+#: includes/admin/class-wc-customer-email-verification-admin.php:684
+msgid "Verification email resend limit"
+msgstr "Verifikācijas e-pasta atkārtotas nosūtīšanas ierobežojums"
+
+#: includes/admin/cev-pro-admin-analytics.php:696
+msgid "Verification email sent"
+msgstr "Verifikācijas e-pasts nosūtīts"
+
+#: includes/cev-pro-enqueue.php:297
+#: includes/signup-verification/cev-pro-signup-ajax.php:424
 msgid "Verification email sent successfully"
 msgstr "Verifikācijas e-pasts veiksmīgi nosūtīts"
 
-#: includes/admin/cev-pro-admin-user.php:931
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:147
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:301
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:373
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:523
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:160
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:322
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:407
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:574
 msgid "Verification email sent successfully."
 msgstr "Verifikācijas e-pasts veiksmīgi nosūtīts."
 
-#. %s: Number of users to whom verification emails were sent
-#: includes/admin/views/user/bulk-action-notices.php:48
-#, php-format
-#| msgid "Varification email sent to %s user."
-#| msgid_plural "Varification email sent to %s users."
-msgid "Verification email sent to %s user."
-msgid_plural "Verification email sent to %s users."
-msgstr[0] "Variācijas e-pasts nosūtīts %s lietotājam."
-msgstr[1] "% S lietotājiem nosūtīts e-pasta ziņojums par izmaiņām."
-msgstr[2] "% S lietotājiem nosūtīts e-pasta ziņojums par izmaiņām."
+#: includes/admin/views/cev_analytics_tab.php:221
+msgid "Verification funnel"
+msgstr "Verifikācijas piltuve"
 
-#: includes/admin/cev-pro-admin-user.php:984
-msgid "Verification email successfully sent."
-msgstr "Verifikācijas e-pasts ir veiksmīgi nosūtīts."
-
-#: includes/customizer/cev-customizer-options.php:879
-#: includes/customizer/cev-customizer-options.php:882
-#: includes/customizer/cev-customizer-options.php:893
-#: includes/customizer/cev-customizer-options.php:896
-#: includes/customizer/cev-customizer-options.php:934
-#: includes/customizer/cev-customizer-options.php:937
+#: includes/customizer/cev-customizer-options.php:897
+#: includes/customizer/cev-customizer-options.php:900
+#: includes/customizer/cev-customizer-options.php:911
+#: includes/customizer/cev-customizer-options.php:914
+#: includes/customizer/cev-customizer-options.php:952
+#: includes/customizer/cev-customizer-options.php:955
 msgid "Verification Message"
 msgstr "Pārbaudes ziņojums"
 
-#: includes/cev-pro-functions.php:565 includes/cev-pro-functions.php:590
+#: includes/cev-pro-functions.php:559 includes/cev-pro-functions.php:584
 msgid "Verification Pin"
 msgstr "Verifikācijas tapa"
 
 #: includes/class-cev-ajax-response.php:198
 msgid "Verification session expired. Please request a new code."
 msgstr "Verifikācijas sesija ir beigusies. Lūdzu, pieprasiet jaunu kodu."
+
+#: includes/admin/views/cev_analytics_tab.php:234
+msgid "Verification status"
+msgstr "Verifikācijas statuss"
 
 #. %s: Number of users whose verification status was updated
 #: includes/admin/views/user/bulk-action-notices.php:23
@@ -1365,35 +2903,48 @@ msgstr[0] "%S lietotāja modifikācijas statuss ir atjaunināts."
 msgstr[1] "% S lietotājiem atjaunināts izmaiņas statuss."
 msgstr[2] "%s lietotāju verifikācijas statuss ir atjaunināts."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:672
+msgid "Verification type"
+msgstr "Verifikācijas veids"
+
+#: includes/admin/views/cev_analytics_tab.php:186
 #: includes/admin/views/user/verification-status-column.php:23
 #: includes/admin/views/user/user-profile-fields.php:41
 msgid "Verified"
 msgstr "Verificēts"
 
-#: includes/cev-pro-enqueue.php:303
-#: includes/edit-account/class-cev-edit-account-verification.php:171
-#: includes/edit-account/class-cev-edit-account-verification.php:173
-#: includes/checkout-verification/class-cev-checkout-verification.php:542
+#: includes/cev-pro-enqueue.php:188
+msgid "Verified users are never deleted"
+msgstr "Verificēti lietotāji nekad netiek dzēsti"
+
+#: includes/cev-pro-enqueue.php:429
+#: includes/edit-account/class-cev-edit-account-verification.php:180
+#: includes/edit-account/class-cev-edit-account-verification.php:182
+#: includes/checkout-verification/class-cev-checkout-verification.php:548
 #: includes/signup-verification/views/cev-signup-popup.php:143
 msgid "Verify"
 msgstr "Pārbaudiet"
 
-#: includes/customizer/cev-customizer-options.php:173
-#: includes/customizer/cev-customizer-options.php:179
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:261
+#: includes/two-factor/views/setup-card.php:136
+msgid "Verify and enable"
+msgstr "Verificēt un iespējot"
+
+#: includes/customizer/cev-customizer-options.php:180
+#: includes/customizer/cev-customizer-options.php:186
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:262
 #: includes/login-authentication/views/popup-template.php:141
 #: includes/login-authentication/views/preview-popup.php:103
 msgid "Verify Code"
 msgstr "Pārbaudīt kodu"
 
-#: includes/admin/views/user/user-profile-fields.php:64
+#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Verify email manually"
 msgstr "Pārbaudiet e-pastu manuāli"
 
-#: includes/customizer/cev-customizer-options.php:165
-#: includes/customizer/cev-customizer-options.php:170
-#: includes/customizer/cev-customizer-options.php:176
-#: includes/customizer/cev-customizer-options.php:182
+#: includes/customizer/cev-customizer-options.php:172
+#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:189
 #: includes/signup-verification/views/cev-signup-popup.php:41
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:55
 #: includes/login-authentication/views/popup-template.php:53
@@ -1409,35 +2960,48 @@ msgstr "Pārbaudiet to jūs."
 msgid "Verify OTP code"
 msgstr "Pārbaudīt vienreizējās paroles kodu"
 
-#: includes/admin/cev-pro-admin-user.php:719
+#: includes/admin/cev-pro-admin-user.php:744
 msgid "Verify users email"
 msgstr "Pārbaudiet lietotāju e-pastu"
 
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:77
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:165
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:168
 #: includes/customizer/preview/verify_checkout_guest_user.php:47
 #: includes/customizer/preview/verify_checkout_guest_user.php:110
 msgid "Verify Your Email"
 msgstr "Pārbaudiet savu e-pastu"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:153
-#: includes/customizer/cev-customizer-options.php:124
-#: includes/customizer/cev-customizer-options.php:129
+#: includes/edit-account/class-cev-edit-account-verification.php:162
+#: includes/customizer/cev-customizer-options.php:131
+#: includes/customizer/cev-customizer-options.php:136
 msgid "Verify Your Email Address"
 msgstr "Pārbaudiet savu e-pasta adresi"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:125
+#: includes/two-factor/class-cev-2fa-setup.php:421
+msgid "Verifying…"
+msgstr "Pārbauda…"
+
+#: includes/admin/cev-pro-admin-settings.php:573
+msgid "View built-in list ↗"
+msgstr "Skatīt iebūvēto sarakstu ↗"
+
+#: includes/class-cev-email-validation.php:299
+#: includes/admin/cev-pro-admin-settings.php:649
+msgid "We couldn't deliver mail to that domain. Please check the address."
+msgstr "Mēs nevarējām piegādāt pastu uz šo domēnu. Lūdzu, pārbaudiet adresi."
+
+#: includes/edit-account/class-cev-edit-account-verification.php:134
 msgid "We have sent a verification email, please verify your email address."
 msgstr ""
 "Esam nosūtījuši verifikācijas e-pastu, lūdzu, apstipriniet savu e-pasta "
 "adresi."
 
-#: includes/cev-pro-enqueue.php:300
+#: includes/cev-pro-enqueue.php:426
 msgid "We sent a verification code to your email"
 msgstr "Mēs nosūtījām verifikācijas kodu uz jūsu e-pastu"
 
-#: includes/customizer/cev-customizer-options.php:166
-#: includes/customizer/cev-customizer-options.php:171
+#: includes/customizer/cev-customizer-options.php:173
+#: includes/customizer/cev-customizer-options.php:178
 msgid ""
 "We sent verification code to  {customer_email}. To verify your email address,"
 " please check your inbox and enter the code below."
@@ -1458,7 +3022,7 @@ msgstr ""
 "pārbaudītu savu e-pasta adresi, lūdzu, pārbaudiet iesūtni un ievadiet kodu "
 "zemāk."
 
-#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:190
 #: includes/signup-verification/views/cev-signup-popup.php:47
 #: includes/customizer/preview/preview_cev_popup_page.php:58
 #| msgid ""
@@ -1471,32 +3035,107 @@ msgstr ""
 "Mēs nosūtījām verifikācijas kodu adresātam <span>% s </span>. Lai pārbaudītu "
 "savu e-pasta adresi, lūdzu, pārbaudiet iesūtni un zemāk ievadiet kodu."
 
-#: includes/customizer/cev-customizer-options.php:306
+#: includes/admin/cev-pro-admin-settings.php:674
+msgid ""
+"When enabled with a non-empty Allowlist, ONLY the listed domains can sign up."
+" Perfect for B2B / wholesale stores limiting signups to partner companies. "
+"Leave the Allowlist empty to disable the gate without flipping the toggle."
+msgstr ""
+"Ja atļauto domēnu saraksts ir iespējots un nav tukšs, reģistrēties var TIKAI "
+"norādītie domēni. Lieliski piemērots B2B/vairumtirdzniecības veikaliem, kas "
+"ierobežo reģistrāciju partneruzņēmumiem. Atstājiet atļauto sarakstu tukšu, "
+"lai atspējotu vārteju, neieslēdzot slēdzi."
+
+#: includes/admin/views/cev_analytics_tab.php:253
+msgid "Where the spam is coming from."
+msgstr "No kurienes nāk surogātpasts."
+
+#: includes/customizer/cev-customizer-options.php:323
 #| msgid "Widget background Color"
 msgid "Widget Background Color"
 msgstr "Logrīka fona krāsa"
 
-#: includes/customizer/cev-customizer-options.php:545
-#: includes/customizer/cev-customizer-options.php:548
-#: includes/customizer/cev-customizer-options.php:587
-#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:562
+#: includes/customizer/cev-customizer-options.php:565
+#: includes/customizer/cev-customizer-options.php:604
+#: includes/customizer/cev-customizer-options.php:607
 msgid "Widget Content"
 msgstr "Logrīka saturs"
 
-#: includes/customizer/cev-customizer-options.php:741
+#: includes/customizer/cev-customizer-options.php:758
 msgid "Widget Header"
 msgstr "Logrīka galvene"
 
-#: includes/cev-pro-enqueue.php:167 includes/cev-pro-enqueue.php:294
-#: includes/cev-pro-enqueue.php:314
+#: includes/cev-pro-maintenance.php:1639 includes/cev-pro-maintenance.php:1705
+msgid "wp_mail() returned false."
+msgstr "wp_mail() atgrieza vērtību “false”."
+
+#: includes/cev-pro-enqueue.php:293 includes/cev-pro-enqueue.php:420
+#: includes/cev-pro-enqueue.php:440
 msgid "You can resend the code in"
 msgstr "Kodu var atkārtoti nosūtīt,"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:184
+#: includes/admin/cev-pro-admin-user.php:219
+msgid "You do not have permission to export the verification log."
+msgstr "Jums nav atļaujas eksportēt verifikācijas žurnālu."
+
+#: includes/cev-pro-maintenance.php:818
+msgid "You do not have permission to preview unverified users."
+msgstr "Jums nav atļaujas priekšskatīt neverificētus lietotājus."
+
+#: includes/cev-pro-maintenance.php:205
+msgid "You do not have permission to run cleanup."
+msgstr "Jums nav atļaujas veikt tīrīšanu."
+
+#: includes/cev-pro-maintenance.php:1553
+msgid "You do not have permission to run re-engagement."
+msgstr "Jums nav atļaujas veikt atkārtotu iesaisti."
+
+#: includes/cev-pro-maintenance.php:773
+msgid "You do not have permission to run user cleanup."
+msgstr "Jums nav atļaujas palaist lietotāja tīrīšanu."
+
+#: includes/cev-pro-maintenance.php:1590
+msgid "You do not have permission to send a test email."
+msgstr "Jums nav atļaujas nosūtīt testa e-pastu."
+
+#: includes/cev-pro-maintenance.php:1656 includes/cev-pro-maintenance.php:1720
+msgid "You do not have permission to send reminders."
+msgstr "Jums nav atļaujas sūtīt atgādinājumus."
+
+#: includes/admin/cev-pro-admin-settings.php:173
+msgid "You do not have permission to update maintenance settings."
+msgstr "Jums nav atļaujas atjaunināt apkopes iestatījumus."
+
+#: includes/admin/cev-pro-admin-settings.php:313
+msgid "You do not have permission to update re-engagement settings."
+msgstr "Jums nav atļaujas atjaunināt atkārtotas iesaistes iestatījumus."
+
+#: includes/admin/cev-pro-admin-settings.php:1570
+msgid "You do not have permission to update settings."
+msgstr "Jums nav atļaujas atjaunināt iestatījumus."
+
+#: includes/admin/cev-pro-admin-settings.php:252
+msgid "You do not have permission to update user-cleanup settings."
+msgstr "Jums nav atļaujas atjaunināt lietotāja tīrīšanas iestatījumus."
+
+#: includes/admin/cev-pro-admin-analytics.php:88
+msgid "You do not have permission."
+msgstr "Jums nav atļaujas."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:255
+msgid "You don't have permission to edit this user."
+msgstr "Jums nav atļaujas rediģēt šo lietotāju."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:239
+msgid "You don't have permission to reset other users' 2FA."
+msgstr "Jums nav atļaujas atiestatīt citu lietotāju 2FA."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:208
 msgid "You must be logged in to resend OTP."
 msgstr "Lai atkārtoti nosūtītu vienreizējo paroli, jums jāpiesakās."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:168
+#: includes/edit-account/cev-pro-edit-account-ajax.php:205
 msgid "You must be logged in to resend verification code."
 msgstr "Lai atkārtoti nosūtītu verifikācijas kodu, jums jāpiesakās."
 
@@ -1508,20 +3147,53 @@ msgstr "Lai verificētu savu e-pastu, jums jāpiesakās."
 msgid "You must be logged in to verify your OTP."
 msgstr "Lai pārbaudītu savu vienreizējo paroli (OTP), jums jāpiesakās."
 
-#: includes/customizer/cev-customizer-options.php:134
+#: includes/two-factor/class-cev-2fa-ajax.php:78
+#: includes/two-factor/class-cev-2fa-ajax.php:133
+#: includes/two-factor/class-cev-2fa-ajax.php:174
+#: includes/two-factor/class-cev-2fa-ajax.php:198
+msgid "You must be logged in."
+msgstr "Jums ir jāpiesakās."
+
+#: includes/two-factor/class-cev-2fa-manager.php:372
+msgid "You must complete 2FA setup before regenerating recovery codes."
+msgstr ""
+"Pirms atkopšanas kodu atkārtotas ģenerēšanas ir jāpabeidz 2FA iestatīšana."
+
+#: includes/customizer/cev-customizer-options.php:141
 msgid "You recently changed the email address {site_title}"
 msgstr "Jūs nesen mainījāt e-pasta adresi {site_title}"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:150
+#: includes/customizer/cev-customizer-options.php:229
+msgid "You're almost there!"
+msgstr "Tu jau gandrīz klāt!"
+
+#: includes/two-factor/class-cev-2fa-login.php:452
+msgid "Your 2FA session expired. Please log in again."
+msgstr "Jūsu 2FA sesija ir beigusies. Lūdzu, piesakieties vēlreiz."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:174
 msgid "Your Email is verified!"
 msgstr "Jūsu e-pasts ir verificēts!"
 
-#: includes/cev-pro-enqueue.php:148
-#: includes/admin/cev-pro-admin-settings.php:391
-#: includes/edit-account/cev-pro-edit-account-ajax.php:135
-#: includes/edit-account/class-cev-edit-account-verification.php:504
+#: includes/cev-pro-enqueue.php:274
+#: includes/admin/class-wc-customer-email-verification-admin.php:693
+#: includes/admin/cev-pro-admin-settings.php:844
+#: includes/edit-account/cev-pro-edit-account-ajax.php:172
+#: includes/edit-account/class-cev-edit-account-verification.php:517
 msgid "Your email is verified!"
 msgstr "Jūsu e-pasts ir pārbaudīts!"
+
+#: includes/cev-pro-enqueue.php:124
+msgid "Your Settings have been successfully saved."
+msgstr "Jūsu iestatījumi ir veiksmīgi saglabāti."
+
+#: includes/two-factor/class-cev-2fa-login.php:248
+#: includes/two-factor/class-cev-2fa-login.php:269
+msgid ""
+"Your two-factor authentication session has expired. Please log in again."
+msgstr ""
+"Jūsu divfaktoru autentifikācijas sesija ir beigusies. Lūdzu, piesakieties "
+"vēlreiz."
 
 #. Author of the plugin
 msgid "zorem"

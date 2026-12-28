@@ -4,9 +4,99 @@ namespace SlimStat\Tracker;
 
 use SlimStat\Services\Browscap;
 use SlimStat\Utils\Consent;
+use SlimStat\Utils\Query;
 
 class Ajax
 {
+    /** Requests one client may make inside RATE_LIMIT_WINDOW before being refused. */
+    private const RATE_LIMIT_HITS = 10;
+
+    /** Length of the rate-limiting window, in seconds. */
+    private const RATE_LIMIT_WINDOW = 5;
+
+    /** Object-cache group for the slots. Kept out of 'default' so a flush is targeted. */
+    private const RATE_LIMIT_GROUP = 'slimstat_rl';
+
+    /**
+     * Whether rate limiting is in effect on this site.
+     *
+     * Exposed so the Tracker Health endpoint can report it: a protection that turns
+     * itself off according to the hosting environment is one a site owner has to be
+     * able to see.
+     *
+     * @param string $ip Client address, when the decision is being made for a request.
+     * @return bool
+     */
+    public static function isRateLimitingActive(string $ip = ''): bool
+    {
+        /**
+         * Filters whether tracking requests are rate limited at all.
+         *
+         * @param bool   $enabled Defaults to true only when a persistent object cache
+         *                        can hold the counter without a database write.
+         * @param string $ip      Client address, or '' when queried for reporting.
+         */
+        // function_exists guarded like every other wp_using_ext_object_cache() call in
+        // the plugin: the tracker can run before the full object-cache API is loaded.
+        $has_persistent_cache = function_exists('wp_using_ext_object_cache') && wp_using_ext_object_cache();
+
+        return (bool) apply_filters('slimstat_rate_limit_enabled', $has_persistent_cache, $ip);
+    }
+
+    /**
+     * Whether this client has exceeded the tracking rate limit.
+     *
+     * The budget lives in the object cache, never in the options table. It used to be
+     * a transient with a five-second TTL, which is shorter than the gap between most
+     * visitors' hits — so the timeout row was normally expired, WordPress deleted both
+     * rows and re-inserted them, and the measured cost was 2 to 4 `wp_options` writes
+     * on *every tracked hit*. That is several times the write work of storing the
+     * pageview, spent to save roughly six queries on the rare request it refuses. (D29)
+     *
+     * Without a persistent object cache there is nowhere free to keep a cross-request
+     * counter, so the limiter stands down rather than charging every site a write per
+     * hit for a counter it cannot afford. Two things make that the right trade rather
+     * than a silent loss of protection:
+     *
+     *   - by the time this runs, the request has already paid for the full WordPress
+     *     bootstrap, so refusing it saves a fraction of its cost. A cap that matters
+     *     belongs at the edge, ahead of PHP;
+     *   - `slimstat_rate_limit_enabled` lets a site turn it back on regardless.
+     *
+     * The budget is keyed on the raw REMOTE_ADDR, unchanged. Behind a CDN or a NAT
+     * gateway that is one bucket for everyone behind it, which is a real limitation —
+     * `slimstat_rate_limit_key` exists so such a site can supply the client address it
+     * trusts. Resolving forwarded headers here by default would let anyone evade the
+     * limit by varying a header, which is a worse trade than the one it fixes.
+     *
+     * @param string $ip Client address, already validated by the caller.
+     * @return bool True when the request should be refused.
+     */
+    public static function isRateLimited(string $ip): bool
+    {
+        if (!self::isRateLimitingActive($ip)) {
+            return false;
+        }
+
+        /**
+         * Filters the identity a rate-limit budget is tracked against.
+         *
+         * @param string $ip Client address as seen by PHP.
+         */
+        // Separate slots also release clients blocked by older, non-expiring Redis counters.
+        $key = 'rl_slot_' . md5((string) apply_filters('slimstat_rate_limit_key', $ip));
+
+        // Each atomic add reserves one request for five seconds, without a reset that can lose concurrent hits.
+        for ($slot = 0; $slot < self::RATE_LIMIT_HITS; ++$slot) {
+            if (wp_cache_add($key . '_' . $slot, 1, self::RATE_LIMIT_GROUP, self::RATE_LIMIT_WINDOW)) {
+                return false;
+            }
+        }
+
+        // Preserve fail-open behavior during cache outages without changing any occupied slot.
+        return wp_cache_set($key . '_available', 1, self::RATE_LIMIT_GROUP, self::RATE_LIMIT_WINDOW);
+    }
+
     /**
      * Validate click position as strict "x,y" format with 1-5 digit coordinates.
      *
@@ -26,6 +116,11 @@ class Ajax
         if ($position !== '' && !preg_match('/^\d{1,5},\d{1,5}$/', $position)) {
             return '';
         }
+        // "0,0" is the tracker's default when a click has no coordinates (keyboard,
+        // form submit, synthetic). Storing it painted a false top-left hotspot.
+        if (preg_match('/^0+,0+$/', $position)) {
+            return '';
+        }
         return $position;
     }
 
@@ -34,7 +129,7 @@ class Ajax
      *
      * @internal Extracted from handle() (#306) to provide a unit-testable seam.
      *
-     * Uses sanitize_url() with `android-app` added to the allow-list
+     * Uses esc_url_raw() with `android-app` added to the allow-list
      * (Processor::REFERER_ALLOWED_SCHEMES) rather than the default wp_allowed_protocols():
      *   - app-scheme referers such as `android-app://com.google.android.googlequicksearchbox/`
      *     (Google Discover) survive — the original #306 bug was the default list emptying them;
@@ -52,7 +147,7 @@ class Ajax
     public static function sanitizeReferer($rawEncoded)
     {
         $referer    = Utils::base64UrlDecode($rawEncoded);
-        $parsed_ref = parse_url($referer ?: '');
+        $parsed_ref = wp_parse_url($referer ?: '');
 
         // Security: Validate referer format
         if (false === $parsed_ref) {
@@ -82,7 +177,7 @@ class Ajax
             $referer = substr($referer, 0, 2048);
         }
 
-        return sanitize_url($referer, Processor::REFERER_ALLOWED_SCHEMES);
+        return esc_url_raw($referer, Processor::REFERER_ALLOWED_SCHEMES);
     }
 
     /**
@@ -93,6 +188,7 @@ class Ajax
     {
         $result = self::process();
         Utils::sendTrackingHeaders('ajax', $result);
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plain-text tracking protocol; HTML escaping would change the response bytes.
         echo $result;
         exit;
     }
@@ -105,19 +201,24 @@ class Ajax
      */
     public static function process()
     {
-        $remote_ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
-        if (!empty($remote_ip)) {
-            $key        = 'slimstat_rl_' . md5($remote_ip);
-            $hits_in_5s = (int) get_transient($key);
-            if ($hits_in_5s >= 10) {
-                return Utils::logError(429);
-            }
-
-            set_transient($key, $hits_in_5s + 1, 5);
-        }
-
+        // Tracking-disabled is checked first: it is an array read, so a site with
+        // tracking off short-circuits without touching the object cache at all.
         if ('on' != \wp_slimstat::$settings['is_tracking']) {
             return Utils::logError(204);
+        }
+
+        // Let the browser's existing queue retry before any visit or event is processed.
+        if (\wp_slimstat::$wpdb !== $GLOBALS['wpdb'] && empty(\wp_slimstat::$wpdb->dbh)) {
+            \wp_slimstat::record_degradation('analytics database unavailable', 'The analytics database connection is unavailable.', \wp_slimstat::DEGRADATION_TRACKING);
+            status_header(503);
+            return -503;
+        }
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Input shape is checked before unslashing and context-specific sanitization below.
+        $remote_ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $remote_ip = is_string($remote_ip) ? sanitize_text_field(wp_unslash($remote_ip)) : '';
+        if (!empty($remote_ip) && self::isRateLimited($remote_ip)) {
+            return Utils::logError(429);
         }
 
         $id = 0;
@@ -127,8 +228,8 @@ class Ajax
         $data_js   = \wp_slimstat::get_data_js();
         $stat      = \wp_slimstat::get_stat();
 
-        $site_host = parse_url(get_site_url(), PHP_URL_HOST);
-        $home_host = parse_url(home_url(), PHP_URL_HOST);
+        $site_host = wp_parse_url(get_site_url(), PHP_URL_HOST);
+        $home_host = wp_parse_url(home_url(), PHP_URL_HOST);
         $http_host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
         $allowed_hosts = array_filter([$site_host, $home_host, $http_host]);
         $normalize_host = static function ($host) {
@@ -181,7 +282,7 @@ class Ajax
                 }
             }
 
-            $data_js['id'] = Utils::getValueWithoutChecksum($data_js['id']);
+            $data_js['id'] = Utils::getValueWithoutChecksum($data_js['id'], Utils::DOMAIN_PAGEVIEW);
             if (false === $data_js['id']) {
                 return Utils::logError(101);
             }
@@ -189,7 +290,29 @@ class Ajax
             $stat['id'] = intval($data_js['id']);
             if ($stat['id'] < 0) {
                 do_action('slimstat_track_exit_' . abs($stat['id']));
-                return Utils::getValueWithChecksum($stat['id']);
+                return Utils::getValueWithChecksum($stat['id'], Utils::DOMAIN_PAGEVIEW);
+            }
+
+            if ($isConsentUpgrade && empty($data_js['pos']) && 'on' === (\wp_slimstat::$settings['anonymous_tracking'] ?? 'off')) {
+                // The verified existing ID must use the session-wide consent merge,
+                // rather than the ordinary one-row update path below. Only when
+                // anonymous tracking is on, though: that merge (Processor::process(),
+                // the `$isAnonymousTracking && $piiAllowed` block) is the only thing
+                // process() does for an upgrade, and with anonymous tracking off it
+                // fell through to a plain INSERT — a second row for one pageview,
+                // whose resource was the tracker endpoint itself, because process()
+                // falls back to REQUEST_URI and its self-tracking guard names only
+                // admin-ajax.php, never the REST route. The ordinary update path
+                // below is what an upgrade of one known, already-identified row
+                // means: re-process the IP under the new consent, collect the PII
+                // consent now permits, and leave the resource alone.
+                \wp_slimstat::set_stat(Utils::getClientInfo($data_js, $stat));
+                $id = Processor::process();
+                if (empty($id) || $id < 0) {
+                    return $id ?: 0;
+                }
+                do_action('slimstat_track_success');
+                return Utils::getValueWithChecksum($id, Utils::DOMAIN_PAGEVIEW);
             }
 
             // Process IP according to consent status (cookie set only by consent upgrade handler)
@@ -203,13 +326,26 @@ class Ajax
                     $stat['email']    = $GLOBALS['current_user']->data->user_email;
                     $stat['notes'][]  = 'user:' . $GLOBALS['current_user']->data->ID;
                 } elseif (isset($_COOKIE['comment_author_' . COOKIEHASH])) {
-                    if (!empty($_COOKIE['comment_author_' . COOKIEHASH])) {
-                        $stat['username'] = sanitize_user($_COOKIE['comment_author_' . COOKIEHASH]);
+                    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Input shape is checked before unslashing and context-specific sanitization below.
+                    $comment_author = $_COOKIE['comment_author_' . COOKIEHASH] ?? '';
+                    if (is_string($comment_author) && '' !== $comment_author) {
+                        $stat['username'] = sanitize_user(wp_unslash($comment_author));
                     }
 
-                    if (!empty($_COOKIE['comment_author_email_' . COOKIEHASH])) {
-                        $stat['email'] = sanitize_email($_COOKIE['comment_author_email_' . COOKIEHASH]);
+                    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Input shape is checked before unslashing and context-specific sanitization below.
+                    $comment_email = $_COOKIE['comment_author_email_' . COOKIEHASH] ?? '';
+                    if (is_string($comment_email) && '' !== $comment_email) {
+                        $stat['email'] = sanitize_email(wp_unslash($comment_email));
                     }
+                }
+            }
+
+            // Heatmap batch for this verified pageview; it never stops the hit.
+            if (!empty($data_js['hm']) && is_string($data_js['hm'])) {
+                try {
+                    \SlimStat\Heatmap\Store::ingest((int) $stat['id'], $data_js['hm']);
+                } catch (\Throwable $e) {
+                    \wp_slimstat::record_degradation('heatmap insert', $e->getMessage(), \wp_slimstat::DEGRADATION_OPERATIONAL);
                 }
             }
 
@@ -218,10 +354,10 @@ class Ajax
                 // This ensures we track the correct page for navigation requests while preventing injection attacks
                 if (!empty($data_js['res'])) {
                     $resource = Utils::base64UrlDecode($data_js['res']);
-                    $parsed_resource = parse_url($resource ?: '');
+                    $parsed_resource = wp_parse_url($resource ?: '');
 
                     // Security: Validate host is from current site domain
-                    $site_host = parse_url(get_site_url(), PHP_URL_HOST);
+                    $site_host = wp_parse_url(get_site_url(), PHP_URL_HOST);
                     if (false !== $parsed_resource && !empty($parsed_resource['host'])) {
                         // Security: Whitelist validation - only allow current site domain
                         if (!$is_allowed_host($parsed_resource['host'])) {
@@ -234,17 +370,15 @@ class Ajax
                         // Remove any path traversal attempts
                         $path = str_replace(['../', '..\\', '%2e%2e', '%2E%2E'], '', $path);
                         // Validate path contains only safe characters
-                        if (!preg_match('#^[/\w\-\.~!*\'();:@&=+$,?#\[\]%]*$#', $path)) {
+                        if (!preg_match('#^[/\w\-\.~!*\'();:@&=+$,?\#\[\]%]*$#', $path)) {
                             // Invalid path format - reject request
                             return Utils::logError(203);
                         }
 
                         // Extract path from resource URL
                         $stat['resource'] = $path . (empty($parsed_resource['query']) ? '' : '?' . $parsed_resource['query']);
-                        $stat['resource'] = sanitize_text_field(urldecode($stat['resource']));
-                        $stat['resource'] = preg_replace_callback('/[^\x20-\x7E]/', function ($m) {
-                            return '%' . bin2hex($m[0]);
-                        }, $stat['resource']);
+                        $stat['resource'] = Utils::normalizeResourceParameters($stat['resource']);
+                        $stat['resource'] = Processor::sanitizeResource($stat['resource']);
 
                         // Security: Limit resource length to prevent DoS
                         if (strlen($stat['resource']) > 2048) {
@@ -262,21 +396,37 @@ class Ajax
                     unset($stat['resource']);
                 }
 
+                // Client info BEFORE ensureVisitId — this order is load-bearing (D68
+                // mechanism c). The other way round, the anonymous branch derived the
+                // identity without the fingerprint, fell to the weaker IP+UA formula,
+                // produced a different id for the same person, and updateRow() then
+                // rewrote the original row's visit_id with it.
+                $stat = Utils::getClientInfo($data_js, $stat);
+
                 // Sync local stat (including id from client) to global before ensureVisitId,
                 // which calls get_stat()/set_stat() internally and would lose the id otherwise.
                 // See: https://github.com/wp-slimstat/wp-slimstat/issues/242
                 \wp_slimstat::set_stat($stat);
 
-                // Security: Ensure visit ID is generated successfully
-                $visitIdAssigned = Session::ensureVisitId(true);
+                // A signed update belongs to the original pageview, even after its
+                // cookie expires or the request identity changes. Consent merges
+                // use Processor above; only unassigned rows need a session here.
+                $existingVisit = (int) Query::select('visit_id')
+                    ->from($GLOBALS['wpdb']->prefix . 'slim_stats')
+                    ->where('id', '=', $stat['id'])
+                    ->getVar();
+                if ($existingVisit > 0) {
+                    $stat['visit_id'] = $existingVisit;
+                    \wp_slimstat::set_stat($stat);
+                } else {
+                    Session::ensureVisitId(true);
+                }
                 $stat = \wp_slimstat::get_stat();
 
                 // Security: Validate visit_id exists - return error if generation failed
                 if (empty($stat['visit_id']) || $stat['visit_id'] <= 0) {
                     return Utils::logError(500);
                 }
-
-                $stat = Utils::getClientInfo($data_js, $stat);
 
                 if (empty($stat['resolution'])) {
                     $stat['dt_out'] = \wp_slimstat::date_i18n('U');
@@ -342,7 +492,7 @@ class Ajax
                             $stat['id'] = intval($existing_record->id);
                             \wp_slimstat::set_stat($stat);
                             $GLOBALS['wpdb']->query('COMMIT');
-                            return Utils::getValueWithChecksum($stat['id']);
+                            return Utils::getValueWithChecksum($stat['id'], Utils::DOMAIN_PAGEVIEW);
                         }
 
                         $GLOBALS['wpdb']->query('COMMIT');
@@ -352,7 +502,28 @@ class Ajax
                     }
                 }
 
-                $id = Storage::updateRow($stat);
+                $id = Storage::updateRow($stat)->id();
+                if ($id > 0 && $existingVisit <= 0) {
+                    // Another first assignment can win after our read. Its session
+                    // must also win in the response cookie, or the next page splits.
+                    $winner = (int) Query::select('visit_id')
+                        ->from($GLOBALS['wpdb']->prefix . 'slim_stats')
+                        ->where('id', '=', $id)->getVar();
+                    if ($winner > 0 && $winner !== (int) $stat['visit_id']) {
+                        $stat['visit_id'] = $winner;
+                        \wp_slimstat::set_stat($stat);
+                        $remaining = null;
+                        if ('on' !== (\wp_slimstat::$settings['extend_session'] ?? 'off')) {
+                            $started = (int) Query::select('dt')
+                                ->from($GLOBALS['wpdb']->prefix . 'slim_stats')
+                                ->where('visit_id', '=', $winner)
+                                ->orderBy('dt', 'ASC')->limit(1)->getVar();
+                            $duration = (int) (\wp_slimstat::$settings['session_duration'] ?: 1800);
+                            $remaining = max(0, $started + $duration - \wp_slimstat::now());
+                        }
+                        Session::setTrackingCookie($winner, 'visit', $remaining);
+                    }
+                }
             } else {
                 // Security: Validate and sanitize event position (x,y coordinates)
                 $position = self::sanitizePosition($data_js['pos'] ?? '');
@@ -376,12 +547,27 @@ class Ajax
 
                 $shouldEventBeTracked = apply_filters('slimstat_track_event_enabled', true, $event_info);
                 if ($shouldEventBeTracked) {
-                    Storage::insertRow($event_info, $GLOBALS['wpdb']->prefix . 'slim_events');
+                    // C30's sharpest edge lands here: slim_events carries a FOREIGN KEY onto
+                    // slim_stats, so a pageview id of 0 made this insert fail — and the
+                    // failure was discarded, so the event vanished with no trace anywhere.
+                    $eventWrite = Storage::insertRow($event_info, $GLOBALS['wpdb']->prefix . 'slim_events');
+
+                    // NOT isFailed(): under INSERT IGNORE an FK refusal is downgraded to a
+                    // warning — rows_affected 0, last_error empty — so it arrives as IGNORED,
+                    // not FAILED. Asking "did it fail" would have missed the exact case this
+                    // guard exists for, which is a pageview id that no longer references a row.
+                    if (!$eventWrite->isStored()) {
+                        \wp_slimstat::record_degradation(
+                            'event insert stored no row',
+                            $eventWrite->error() ?: 'no matching pageview (foreign key)',
+                            \wp_slimstat::DEGRADATION_OPERATIONAL
+                        );
+                    }
                 }
 
                 if (!empty($data_js['res'])) {
                     $resource        = Utils::base64UrlDecode($data_js['res']);
-                    $parsed_resource = parse_url($resource ?: '');
+                    $parsed_resource = wp_parse_url($resource ?: '');
                     if (false === $parsed_resource || empty($parsed_resource['host'])) {
                         return Utils::logError(203);
                     }
@@ -405,34 +591,34 @@ class Ajax
                         \wp_slimstat::set_stat($stat);
                         $id = Processor::process();
                     } elseif (!$is_allowed_host($parsed_resource['host'])) {
-                        $sanitized_url = sanitize_url($resource);
+                        $sanitized_url = esc_url_raw($resource);
                         $stat['outbound_resource'] = !empty($sanitized_url) ? $sanitized_url : '';
                         $stat['dt_out']             = \wp_slimstat::date_i18n('U');
 
                         // Update stat before storage
                         \wp_slimstat::set_stat($stat);
-                        $id = Storage::updateRow($stat);
+                        $id = Storage::updateRow($stat)->id();
                     }
                 } else {
                     $stat['dt_out'] = \wp_slimstat::date_i18n('U');
 
                     // Update stat before storage
                     \wp_slimstat::set_stat($stat);
-                    $id = Storage::updateRow($stat);
+                    $id = Storage::updateRow($stat)->id();
                 }
             }
         } else {
             $stat['resource'] = '';
             if (!empty($data_js['res'])) {
                 $stat['resource'] = Utils::base64UrlDecode($data_js['res']);
-                if (false === parse_url($stat['resource'] ?: '')) {
+                if (false === wp_parse_url($stat['resource'] ?: '')) {
                     return Utils::logError(203);
                 }
             }
 
             $stat = Utils::getClientInfo($data_js, $stat);
             if (!empty($data_js['ci'])) {
-                $validated_ci = Utils::getValueWithoutChecksum($data_js['ci']);
+                $validated_ci = Utils::getValueWithoutChecksum($data_js['ci'], Utils::DOMAIN_CONTENT);
                 if (false === $validated_ci) {
                     Utils::logWarning(102);
                     $data_js['ci'] = '';
@@ -483,6 +669,6 @@ class Ajax
         }
 
         do_action('slimstat_track_success');
-        return Utils::getValueWithChecksum($id);
+        return Utils::getValueWithChecksum($id, Utils::DOMAIN_PAGEVIEW);
     }
 }

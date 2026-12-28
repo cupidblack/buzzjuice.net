@@ -4,6 +4,7 @@ namespace ElementorPro\Modules\AtomicForm\Label;
 use Elementor\Modules\AtomicWidgets\Controls\Section;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Text_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Inline_Editing_Control;
+use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Has_Template;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
@@ -15,13 +16,16 @@ use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
 class Label extends Atomic_Widget_Base {
 	use Has_Template;
+
+	public static function get_computed_html_tag( array $settings ): string {
+		return 'label';
+	}
 
 	public static $widget_description = 'Display a label with customizable text and for attribute.';
 
@@ -42,22 +46,31 @@ class Label extends Atomic_Widget_Base {
 	}
 
 	public function get_keywords() {
-		return [ 'atomic', 'form', 'label', 'text' ];
+		return [ 'atomic', 'form', 'label', 'text', 'caption' ];
 	}
 
 	protected static function define_props_schema(): array {
+		$uses_escaped_html = class_exists( 'Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type' );
+		$text_prop_type = $uses_escaped_html
+			? 'Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type'::class
+			: Html_V3_Prop_Type::class;
+		$default_text = __( 'Form label', 'elementor-pro' );
+		$text_default = $uses_escaped_html
+			? $default_text
+			: [
+				'content' => String_Prop_Type::generate( $default_text ),
+				'children' => [],
+			];
+
 		return [
 			'tag' => String_Prop_Type::make()
 				->default( 'label' ),
 			'classes' => Classes_Prop_Type::make()
 				->default( [] ),
-			'text' => Html_V3_Prop_Type::make()
-				->default( [
-					'content'  => String_Prop_Type::generate( 'Form label' ),
-					'children' => [],
-				] ),
+			'text' => $text_prop_type::make()
+				->default( $text_default ),
 			'input-id' => String_Prop_Type::make()
-				->default( '' ),
+				->default( '' )->description( 'ID of connected input' ),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
 	}
@@ -66,13 +79,16 @@ class Label extends Atomic_Widget_Base {
 		return [
 			Section::make()
 				->set_label( __( 'Content', 'elementor-pro' ) )
+				->set_id( 'content' )
 				->set_items( [
 					Inline_Editing_Control::bind_to( 'text' )
 						->set_label( __( 'Label text', 'elementor-pro' ) ),
-					Text_Control::bind_to( 'input-id' )
+					Select_Control::bind_to( 'input-id' )
+						->set_options( [] )
+						->set_collection_id( 'form-elements' )
 						->set_label( __( 'Connected to input ID', 'elementor-pro' ) )
 						->set_meta( [
-							'layout' => 'two-columns',
+							'layout' => 'full',
 						] ),
 				] ),
 			Section::make()

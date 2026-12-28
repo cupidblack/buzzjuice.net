@@ -54,10 +54,16 @@ final class PluginInitialParams implements \JsonSerializable
     private $virtualPatchesSubscriptionGuid;
 
     /**
-     * @param string $nonce
-     * @param bool   $debug
-     * @param ?int   $installationId
-     * @param ?float $tokenIssuedAt
+     * @var string[]
+     */
+    private $hiddenFeatures = [];
+
+    /**
+     * @param string   $nonce
+     * @param bool     $debug
+     * @param ?int     $installationId
+     * @param ?float   $tokenIssuedAt
+     * @param string[] $hiddenFeatures
      */
     public function __construct(
         $nonce,
@@ -67,7 +73,8 @@ final class PluginInitialParams implements \JsonSerializable
         UrlsParams $urls,
         Config $config,
         $installationId = null,
-        $tokenIssuedAt = null
+        $tokenIssuedAt = null,
+        array $hiddenFeatures = []
     ) {
         $this->nonce = $nonce;
         $this->debug = $debug;
@@ -83,30 +90,7 @@ final class PluginInitialParams implements \JsonSerializable
 
         $this->installationId = $installationId;
         $this->tokenIssuedAt = $tokenIssuedAt;
-    }
-
-    /**
-     * @param int $installationId
-     *
-     * @return self
-     */
-    public function setInstallationId($installationId)
-    {
-        $this->installationId = $installationId;
-
-        return $this;
-    }
-
-    /**
-     * @param float $tokenIssuedAt
-     *
-     * @return self
-     */
-    public function setTokenIssuedAt($tokenIssuedAt)
-    {
-        $this->tokenIssuedAt = $tokenIssuedAt;
-
-        return $this;
+        $this->hiddenFeatures = $hiddenFeatures;
     }
 
     /**
@@ -168,6 +152,10 @@ final class PluginInitialParams implements \JsonSerializable
 
         if ($this->virtualPatchesSubscriptionGuid !== null) {
             $result['virtualPatchesSubscriptionGuid'] = $this->virtualPatchesSubscriptionGuid;
+        }
+
+        if (!empty($this->hiddenFeatures)) {
+            $result['hiddenFeatures'] = $this->hiddenFeatures;
         }
 
         $result['config'] = $this->config;

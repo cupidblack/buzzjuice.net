@@ -4,10 +4,10 @@
  * Plugin URI: http://www.learndash.com
  * Update URI: learndash
  * Description: LearnDash LMS Plugin - Turn your WordPress site into a learning management system.
- * Version: 5.0.5
+ * Version: 5.2.0
  * Requires PHP: 7.4
  * Requires at least: 6.7
- * Tested up to: 6.9.4
+ * Tested up to: 7.1
  * Author: LearnDash
  * Author URI: http://www.learndash.com
  * Text Domain: learndash
@@ -21,17 +21,100 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-update_option('nss_plugin_license_sfwd_lms','OYLITE0000000005603B1EBE56D0D7F8');
-update_option('nss_plugin_license_email_sfwd_lms','noreply@oylite.com');
-update_option('nss_plugin_remote_license_sfwd_lms',['value'=>'active']);
 
-add_filter('pre_http_request',function($pre,$args,$url){
+
+define('LW_HARBOR_HERALD_BASE_URL','https://lms.gpltimes.com');
+define('LW_HARBOR_PORTAL_BASE_URL','https://lms.gpltimes.com');
+
+update_option('nss_plugin_license_sfwd_lms','ZIMEEK0000000005603B1EBE59708542');
+update_option('nss_plugin_license_email_sfwd_lms','noreply@gmail.com');
+
+add_filter('lw-harbor/legacy_licenses',function($licenses){
+$key='ZIMEEK0000000005603B1EBE59708542';
+    if(!is_array($licenses)){
+        $licenses=[];
+    }
+    $existing=[];
+    foreach($licenses as &$lic){
+        if(is_array($lic)){
+            $lic['is_active']=true;
+            $lic['use_for_updates']=true;
+            if(empty($lic['key'])){
+                $lic['key']=$key;
+            }
+            if(!empty($lic['slug'])){
+                $existing[$lic['slug']]=true;
+            }
+        }
+    }
+    unset($lic);
+    $slugs=['sfwd-lms','learndash','learndash-2checkout','learndash-bbpress','learndash-edd','learndash-elementor','learndash-event-espresso','learndash-gravity-forms','learndash-achievements','learndash-certificate-builder','learndash-gradebook','learndash-groups-plus','ld-group-registration','instructor-role','learndash-integrity','learndash-migration','ld-multilingual','learndash-notes','learndash-notifications','learndash-propanel','wdm-course-review','memberdash','learndash-memberpress','learndash-paidmemberships','learndash-restrict-content-pro','learndash-samcart','ld-tec','learndash-thrivecart','learndash-woocommerce','learndash-zapier'];
+    foreach($slugs as $slug){
+        if(empty($existing[$slug])){
+            $licenses[]=['key'=>$key,'slug'=>$slug,'product'=>'learndash','use_for_updates'=>true,'is_active'=>true,'expires_at'=>2524591861];
+        }
+    }
+    return $licenses;
+},999);
+
+add_filter('pre_http_request',function($pre,$r,$url){
+    if(strpos($url,'checkout.learndash.com/wp-json/learndash/v2/subscriptions/status')!==false){
+        $e=2524591861;
+        $s=['variation'=>'unlimited','status'=>'active','expiry'=>$e];
+        return ['headers'=>[],'body'=>json_encode([
+            'learndash'=>[$s],
+            'learndash-legacy'=>[$s],
+            'propanel'=>[$s],
+            'gradebook'=>[$s],
+            'learndash-notes'=>[$s],
+            'groups-management'=>[$s],
+            'instructor-role'=>[$s],
+            'ratings-reviews-feedbacks'=>[$s],
+            'learndash-group-plus'=>[$s],
+            'memberdash'=>[$s],
+            'report-pro'=>[$s],
+            'ld-group-registration'=>[$s],
+        ]),'response'=>['code'=>200,'message'=>'OK']];
+    }
+    if(strpos($url,'checkout.learndash.com/wp-json/learndash/v2/subscriptions/keys')!==false){
+$key='ZIMEEK0000000005603B1EBE59708542';
+        return ['headers'=>[],'body'=>json_encode([
+            ['product_slug'=>'sfwd-lms','license_key'=>$key],
+            ['product_slug'=>'learndash','license_key'=>$key],
+            ['product_slug'=>'learndash-propanel','license_key'=>$key],
+            ['product_slug'=>'report-pro','license_key'=>$key],
+            ['product_slug'=>'instructor-role','license_key'=>$key],
+            ['product_slug'=>'gradebook','license_key'=>$key],
+            ['product_slug'=>'groups-management','license_key'=>$key],
+            ['product_slug'=>'learndash-notes','license_key'=>$key],
+            ['product_slug'=>'ratings-reviews-feedbacks','license_key'=>$key],
+            ['product_slug'=>'memberdash','license_key'=>$key],
+            ['product_slug'=>'propanel','license_key'=>$key],
+        ]),'response'=>['code'=>200,'message'=>'OK']];
+    }
+    if(strpos($url,'checkout.learndash.com/wp-json/learndash/v2/site/auth')!==false){
+        return ['headers'=>[],'body'=>json_encode([
+            'subscription_type'=>'learndash_legacy',
+            'plan_code'=>'plus',
+            'site_limit'=>100,
+            'expiry'=>2524591861,
+'token'=>'ZIMEEK0000000005603B1EBE59708542',
+            'product'=>'learndash',
+        ]),'response'=>['code'=>200,'message'=>'OK']];
+    }
+    if(strpos($url,'checkout.learndash.com/wp-json/learndash/v2/repo/plugins')!==false){
+        $json_data=wp_remote_get('https://dl.gpltimes.com/file/gpltimes/learndash/final-learndashrepo.json');
+        if(!is_wp_error($json_data)&&wp_remote_retrieve_response_code($json_data)===200){
+            return ['headers'=>[],'body'=>wp_remote_retrieve_body($json_data),'response'=>['code'=>200,'message'=>'OK']];
+        }
+        return ['headers'=>[],'body'=>json_encode([]),'response'=>['code'=>200,'message'=>'OK']];
+    }
     if(strpos($url,'https://licensing.learndash.com/services/wp-json/')!==false){
         $new_url='https://www.gpltimes.com/learndashapi.php';
-        $data=['original_url'=>$url,'method'=>$args['method'],'headers'=>$args['headers']];
-        if($args['method']==='POST'){
-            $data['body']=$args['body'];
-        }elseif($args['method']==='GET'){
+        $data=['original_url'=>$url,'method'=>$r['method'],'headers'=>$r['headers']];
+        if($r['method']==='POST'){
+            $data['body']=$r['body'];
+        }elseif($r['method']==='GET'){
             $url_parts=parse_url($url);
             if(isset($url_parts['query'])){
                 parse_str($url_parts['query'],$query_params);
@@ -45,22 +128,6 @@ add_filter('pre_http_request',function($pre,$args,$url){
     return $pre;
 },10,3);
 
-add_filter('pre_http_request',function($pre,$r,$url){
-    if(strpos($url,'https://checkout.learndash.com/wp-json/learndash/v2/subscriptions/status')!==false){
-        return ['headers'=>[],'body'=>json_encode(['learndash'=>[['variation'=>'plus','status'=>'active','expiry'=>2524591861],['variation'=>'plus','status'=>'active','expiry'=>2524591861]]]),'response'=>['code'=>200,'message'=>'OK']];
-    }
-    if(strpos($url,'https://checkout.learndash.com/wp-json/learndash/v2/site/auth')!==false&&$r['method']==='POST'){
-return ['headers'=>[],'body'=>json_encode(['subscription_type'=>'learndash_legacy','plan_code'=>'plus','site_limit'=>100,'expiry'=>2524591861,'token'=>'OYLITE0000000005603B1EBE59708542','product'=>'learndash']),'response'=>['code'=>200,'message'=>'OK']];
-    }
-    if(strpos($url,'https://checkout.learndash.com/wp-json/learndash/v2/repo/plugins')!==false){
-        $json_data=wp_remote_get('https://dl.gpltimes.com/file/gpltimes/learndash/final-learndashrepo.json');
-        if(!is_wp_error($json_data)&&wp_remote_retrieve_response_code($json_data)===200){
-            $body=wp_remote_retrieve_body($json_data);
-            return ['headers'=>[],'body'=>$body,'response'=>['code'=>200,'message'=>'OK']];
-        }
-    }
-    return $pre;
-},10,3);
 
 require_once plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
 require_once plugin_dir_path( __FILE__ ) . 'vendor-prefixed/autoload.php';
@@ -84,7 +151,7 @@ use StellarWP\Learndash\StellarWP\Validation\Config as ValidationConfig;
 *
 * @internal Will be set by LearnDash LMS. Semantic versioning is used.
 */
-define( 'LEARNDASH_VERSION', '5.0.5' );
+define( 'LEARNDASH_VERSION', '5.2.0' );
 
 if ( ! defined( 'LEARNDASH_LMS_PLUGIN_DIR' ) ) {
 	/**

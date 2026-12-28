@@ -46,26 +46,20 @@ function bb_groups_pro_update_to_1_2_0() {
  */
 function bb_reset_group_cover_position_on_change_sizes( $old_value, $value, $option ) {
 	if ( ! bb_pro_should_lock_features() && ( 'bb-pro-cover-group-width' === $option || 'bb-pro-cover-group-height' === $option ) ) {
-		$all_groups = groups_get_groups(
-			array(
-				'fields'      => 'ids',
-				'per_page'    => -1,
-				'orderby'     => 'last_activity',
-				'meta_query'  => array(
-					array(
-						'key'     => 'bp_cover_position',
-						'compare' => 'EXISTS',
-					),
-				),
-				'show_hidden' => true,
+		global $wpdb;
+
+		$bp = buddypress();
+		// Delete all bp_cover_position groupmeta in a single query instead of N+1 calls.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$bp->groups->table_name_groupmeta} WHERE meta_key = %s",
+				'bp_cover_position'
 			)
 		);
 
-		if ( ! empty( $all_groups ) && ! empty( $all_groups['groups'] ) ) {
-			foreach ( $all_groups['groups'] as $group_id ) {
-				groups_delete_groupmeta( $group_id, 'bp_cover_position' );
-			}
-		}
+		// Clear group meta caches.
+		wp_cache_flush_group( 'group_meta' );
 	}
 }
 

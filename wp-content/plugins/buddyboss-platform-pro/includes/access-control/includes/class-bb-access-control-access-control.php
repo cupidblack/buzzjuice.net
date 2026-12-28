@@ -106,6 +106,11 @@ class BB_Access_Control_Access_Control {
 				'is_enabled' => function_exists( 'wc_memberships' ) ? true : false,
 				'class'      => BB_Access_Control_Woo_Membership::class,
 			),
+			'buddyboss-membership' => array(
+				'label'      => __( 'BuddyBoss Membership', 'buddyboss-pro' ),
+				'is_enabled' => defined( 'BBMS_VERSION' ) ? true : false,
+				'class'      => BB_Access_Control_Buddyboss_Membership::class,
+			),
 
 		);
 

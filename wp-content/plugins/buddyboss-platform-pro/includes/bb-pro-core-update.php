@@ -177,9 +177,11 @@ function bbp_pro_version_updater() {
 			bbp_pro_update_to_2_3_42();
 		}
 
-		if ( $raw_db_version < 315 ) {
-			bbp_pro_update_to_2_6_41();
-		}
+		// The < 315 SSO data migration (bbp_pro_update_to_2_6_41 and its avatar
+		// cleanup) was removed in 3.2.0. Social Login moved to the BuddyBoss Addons
+		// plugin, which now owns the bb_social_sign_on_users table (created with the
+		// first_name / last_name columns) and the bb_sso_avatars attachments — Pro
+		// must not alter or permanently delete that add-on-owned data.
 
 		if ( $raw_db_version < 320 ) {
 			bbp_pro_update_to_2_6_81();
@@ -189,17 +191,14 @@ function bbp_pro_version_updater() {
 			bbp_pro_update_to_2_12_00();
 		}
 
-		if ( $raw_db_version !== $current_db ) {
-			if ( function_exists( 'bb_pro_reaction_migration' ) ) {
-				bb_pro_reaction_migration();
-			}
+		// Settings 2.0: migrate OneSignal, Zoom, and Pusher integration feature toggles.
+		if ( $raw_db_version < 335 ) {
+			bbp_pro_update_to_2_13_10();
+		}
 
+		if ( $raw_db_version !== $current_db ) {
 			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'activity' ) && class_exists( 'BB_Schedule_Posts' ) ) {
 				BB_Schedule_Posts::bb_create_activity_schedule_cron_event();
-			}
-
-			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'activity' ) && class_exists( 'BB_Polls' ) ) {
-				BB_Polls::instance()->create_table();
 			}
 		}
 	}
@@ -410,160 +409,6 @@ function bbp_pro_update_to_2_3_42() {
 }
 
 /**
- * Update migration for a version 2.6.60.
- *
- * @since 2.6.60
- */
-function bbp_pro_update_to_2_6_41() {
-	global $wpdb;
-
-	$is_already_run = get_transient( 'bb_pro_background_remove_sso_attachments' );
-
-	if ( $is_already_run ) {
-		return;
-	}
-
-	$allow_registration = function_exists( 'bp_enable_site_registration' ) && bp_enable_site_registration();
-	bp_update_option( 'bb-sso-reg-options', $allow_registration );
-
-	// Get the table name with the proper prefix.
-	$table_name = $wpdb->base_prefix . 'bb_social_sign_on_users';
-
-	// Query to check for the existence of both columns in one go.
-	$columns = $wpdb->get_col(
-		$wpdb->prepare(
-			"SELECT COLUMN_NAME 
-			FROM INFORMATION_SCHEMA.COLUMNS 
-			WHERE TABLE_NAME = %s 
-			AND TABLE_SCHEMA = %s 
-			AND COLUMN_NAME IN ('first_name', 'last_name')",
-			$table_name,
-			DB_NAME
-		)
-	);
-
-	// Determine which columns are missing.
-	$missing_columns = array_diff( array( 'first_name', 'last_name' ), $columns );
-
-	if ( in_array( 'first_name', $missing_columns, true ) ) {
-		// Add the `first_name` column and its index.
-		$wpdb->query( "ALTER TABLE {$table_name} ADD COLUMN `first_name` VARCHAR(255) AFTER `wp_user_id`" );
-		$wpdb->query( "ALTER TABLE {$table_name} ADD INDEX `first_name` (`first_name`)" );
-	}
-
-	if ( in_array( 'last_name', $missing_columns, true ) ) {
-		// Add the `last_name` column and its index.
-		$wpdb->query( "ALTER TABLE {$table_name} ADD COLUMN `last_name` VARCHAR(255) AFTER `first_name`" );
-		$wpdb->query( "ALTER TABLE {$table_name} ADD INDEX `last_name` (`last_name`)" );
-	}
-
-	bb_pro_background_remove_sso_attachments();
-
-	set_transient( 'bb_pro_background_remove_sso_attachments', true, HOUR_IN_SECONDS );
-}
-
-/**
- * Background job to remove SSO attachments.
- *
- * @since 2.6.60
- */
-function bb_pro_background_remove_sso_attachments() {
-	global $bb_background_updater, $wpdb;
-
-	$table_name = $bb_background_updater::$table_name;
-
-	$total_bg = $wpdb->get_row(
-		$wpdb->prepare(
-			"SELECT count(DISTINCT id) as total FROM {$table_name} WHERE `type` = %s AND `group` = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			'pro_sso_remove_attachments',
-			'bb_pro_sso_remove_attachments'
-		)
-	);
-
-	// Ensure that the background job count does not exceed 4.
-	if ( ! empty( $total_bg->total ) && $total_bg->total > 4 ) {
-		return;
-	}
-
-	$bb_background_updater->data(
-		array(
-			'type'     => 'pro_sso_remove_attachments',
-			'group'    => 'bb_pro_sso_remove_attachments',
-			'priority' => 3,
-			'callback' => 'bb_pro_sso_remove_attachments_callback',
-			'args'     => array(),
-		),
-	);
-
-	$bb_background_updater->save()->schedule_event();
-}
-
-/**
- * Callback to remove SSO attachments.
- *
- * @since 2.6.60
- */
-function bb_pro_sso_remove_attachments_callback() {
-	global $blog_id, $wpdb;
-
-	// Set the limit for the number of attachments to process.
-	$limit = apply_filters( 'bb_pro_sso_remove_attachments_limit', 50 );
-
-	// Define an array of upload directories.
-	$bb_sso_upload_dir_names = array( 'bb_sso_avatars' );
-	if ( defined( 'BB_SSO_AVATARS_FOLDER' ) ) {
-		$bb_sso_upload_dir_names[] = BB_SSO_AVATARS_FOLDER;
-	}
-
-	$bb_sso_upload_dir_names = array_unique( $bb_sso_upload_dir_names );
-
-	// Add multiple directory conditions to the query.
-	$like_conditions = array();
-	$query_arguments = array();
-	foreach ( $bb_sso_upload_dir_names as $dir_name ) {
-		$like_conditions[] = "pm2.meta_value LIKE %s";
-		$query_arguments[] = '%' . $dir_name . '%';
-	}
-
-	// Prepare the SQL query to select attachment IDs.
-	$sql = "SELECT DISTINCT p.ID FROM {$wpdb->posts} AS p
-		INNER JOIN {$wpdb->postmeta} AS pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_wp_attachment_wp_user_avatar'
-		INNER JOIN {$wpdb->postmeta} AS pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_wp_attached_file'
-		WHERE p.post_type = 'attachment'
-		AND p.post_status = 'private'
-		AND (" . implode( ' OR ', $like_conditions ) . ")
-		LIMIT %d";
-
-	$query_arguments[] = $limit;
-
-	$prepared_sql = $wpdb->prepare( $sql, $query_arguments );
-
-	$results = $wpdb->get_col( $prepared_sql );
-
-	if ( empty( $results ) ) {
-		return;
-	}
-
-	$post_ids = implode( ',', array_map( 'intval', $results ) );
-
-	// Delete user meta in a single query.
-	$user_meta_sql = "DELETE um FROM {$wpdb->usermeta} um
-			  INNER JOIN {$wpdb->postmeta} pm ON um.user_id = pm.meta_value
-			  WHERE pm.post_id IN ($post_ids)
-			  AND pm.meta_key = '_wp_attachment_wp_user_avatar'
-			  AND (um.meta_key = '{$wpdb->get_blog_prefix( $blog_id )}user_avatar' OR um.meta_key = 'bb_sso_user_avatar_md5')";
-	$wpdb->query( $user_meta_sql );
-
-	// Delete posts and their files.
-	foreach ( $results as $post_id ) {
-		wp_delete_attachment( $post_id, true );
-	}
-
-	// Re-register the background jobs until the result is empty.
-	bb_pro_background_remove_sso_attachments();
-}
-
-/**
  * Update migration for a version 2.6.90.
  * Removes empty identifiers from social sign-on users table.
  *
@@ -673,4 +518,55 @@ function bb_pro_background_remove_empty_identifiers() {
  */
 function bbp_pro_update_to_2_12_00() {
 	flush_rewrite_rules();
+}
+
+/**
+ * Settings 2.0 migration: enable OneSignal, Zoom, and Pusher integration feature
+ * toggles based on existing connected state.
+ *
+ * In legacy, these integrations had no main feature toggle — they were always
+ * available once configured. Settings 2.0 introduces feature cards with on/off
+ * toggles. This migration ensures that sites with existing connections have
+ * their toggles enabled after upgrade.
+ *
+ * @since 3.0.0
+ */
+function bbp_pro_update_to_2_13_10() {
+
+	$active_features = bp_get_option( 'bb-active-features', array() );
+	$needs_update    = false;
+
+	// OneSignal: enable if previously connected or configured.
+	$onesignal_settings = bp_get_option( 'bb-onesignal', array() );
+	$os_connected       = ! empty( $onesignal_settings['is_connected'] );
+	$os_credentials     = ! empty( $onesignal_settings['app_id'] ) && ! empty( $onesignal_settings['rest_api_key'] );
+
+	if ( $os_connected || $os_credentials ) {
+		$active_features['onesignal'] = 1;
+		$needs_update                 = true;
+	}
+
+	// Zoom: enable if S2S/SDK connected or has any credentials.
+	$zoom_settings = bp_get_option( 'bb-zoom', array() );
+	$s2s_connected = ! empty( $zoom_settings['zoom_is_connected'] );
+	$sdk_connected = ! empty( $zoom_settings['zoom_sdk_is_connected'] );
+	$has_s2s_creds = ! empty( $zoom_settings['s2s-account-id'] ) && ! empty( $zoom_settings['s2s-client-id'] ) && ! empty( $zoom_settings['s2s-client-secret'] );
+	$has_sdk_creds = ! empty( $zoom_settings['meeting-sdk-client-id'] ) && ! empty( $zoom_settings['meeting-sdk-client-secret'] );
+
+	if ( $s2s_connected || $sdk_connected || $has_s2s_creds || $has_sdk_creds ) {
+		$active_features['zoom'] = 1;
+		$needs_update            = true;
+	}
+
+	// Pusher: enable only when the integration was previously validated and
+	// marked connected by bb_pusher_credential_validate(). Stale credentials
+	// from an aborted Connect flow should NOT auto-enable the feature.
+	if ( (bool) bp_get_option( 'bb-pusher-enabled', false ) ) {
+		$active_features['pusher'] = 1;
+		$needs_update              = true;
+	}
+
+	if ( $needs_update ) {
+		bp_update_option( 'bb-active-features', $active_features );
+	}
 }

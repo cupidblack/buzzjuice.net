@@ -3,6 +3,7 @@
 
 namespace Webpros\WptkWpPlugin;
 
+use Webpros\WptkWpPlugin\WpToolkit\ApplicationPasswordsRestriction\ApplicationPasswordsRestrictionBootstrap;
 use Webpros\WptkWpPlugin\WpToolkit\Event\EventBootstrap;
 use Webpros\WptkWpPlugin\WpToolkit\Login\LoginBootstrap;
 use Webpros\WptkWpPlugin\WpToolkit\Panel\PanelBootstrap;
@@ -26,6 +27,7 @@ MSG
 
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/Waf/waf-bootstrap.php';
+ApplicationPasswordsRestrictionBootstrap::init();
 LoginBootstrap::init();
 PanelBootstrap::init();
 UIBootstrap::init();

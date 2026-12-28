@@ -104,6 +104,19 @@ function bb_onesignal_update_app_details() {
 
 		$request = bbpro_remote_get( bb_onesignal_view_app_endpoint( $app_id ), $args );
 
+		// Handle connection failure (DNS, SSL, timeout).
+		if ( is_wp_error( $request ) ) {
+			$settings['errors']['connection_error'] = sprintf(
+				/* translators: %s: Error message from wp_remote_get. */
+				__( 'There was a problem connecting to your OneSignal account: %s', 'buddyboss-pro' ),
+				sanitize_text_field( $request->get_error_message() )
+			);
+			$settings['is_connected']    = false;
+			$settings['sidewide_errors'] = array();
+			bb_onesignal_update_settings( $settings );
+			return;
+		}
+
 		$web_url  = wp_parse_url( site_url() );
 		$site_url = ( isset( $web_url['scheme'] ) && $web_url['host'] ) ? $web_url['scheme'] . '://' . $web_url['host'] : site_url();
 
@@ -116,7 +129,7 @@ function bb_onesignal_update_app_details() {
 				$settings['warnings']['only_ssl'] = sprintf(
 					/* translators: 1. App name 2. App configuration URL */
 					__( 'The %1$s app is currently set to only support secure (HTTPS) sites. Please update this app\'s %2$s in OneSignal or create a new app for this site.', 'buddyboss-pro' ),
-					'<strong>' . $response['name'] . ' </strong>',
+					'<strong>' . esc_html( $response['name'] ) . ' </strong>',
 					'<a href="' . esc_url( 'https://app.onesignal.com/apps/' . $response['id'] . '/settings/webpush/configure' ) . '" target="_blank">' . __( 'configuration', 'buddyboss-pro' ) . '</a>'
 				);
 			} elseif (
@@ -128,7 +141,7 @@ function bb_onesignal_update_app_details() {
 				$settings['warnings']['url_not_matched'] = sprintf(
 					/* translators: 1. App name 2. App configuration URL */
 					__( 'The Site URL for the %1$s app does not match this site\'s url. Please update this app\'s %2$s in OneSignal or create a new app for this site.', 'buddyboss-pro' ),
-					'<strong>' . $response['name'] . ' </strong>',
+					'<strong>' . esc_html( $response['name'] ) . ' </strong>',
 					'<a href="' . esc_url( 'https://app.onesignal.com/apps/' . $response['id'] . '/settings/webpush/configure' ) . '" target="_blank">' . __( 'configuration', 'buddyboss-pro' ) . '</a>'
 				);
 			}
@@ -146,7 +159,9 @@ function bb_onesignal_update_app_details() {
 
 			$response_errors = '';
 			if ( ! empty( $response['errors'] ) ) {
-				$response_errors = is_array( $response['errors'] ) ? implode( ', ', $response['errors'] ) : $response['errors'];
+				$response_errors = is_array( $response['errors'] )
+				? implode( ', ', array_map( 'sanitize_text_field', $response['errors'] ) )
+				: sanitize_text_field( $response['errors'] );
 			}
 
 			$settings['errors']['invalid_app_id_or_rest_api_key'] = sprintf(
@@ -982,3 +997,4 @@ function bb_onesignal_rest_api_key( $default = '' ) {
 function bb_onesignal_app_is_connected( $default = false ) {
 	return (bool) apply_filters( 'bb_onesignal_app_is_connected', bb_onesignal_get_settings( 'is_connected', $default ) );
 }
+

@@ -6,6 +6,37 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
     class Better_Messages_Ultimate_Member
     {
 
+        public function on_account_status_changed( $status, $user_id, $old_status = null ){
+            if( ! isset( Better_Messages()->websocket ) || ! Better_Messages()->websocket ) return;
+
+            $user_id = (int) $user_id;
+
+            if( $status === 'approved' ){
+                Better_Messages()->websocket->restore_user( $user_id, 'ultimate-member' );
+                Better_Messages()->websocket->check_user_access( $user_id );
+            } else if( $old_status === 'approved' || ( ( $old_status === null || $old_status === '' ) && $this->has_sessions( $user_id ) ) ){
+                Better_Messages()->websocket->revoke_user( $user_id, 'ultimate-member' );
+            }
+        }
+
+        private function has_sessions( $user_id ){
+            if( ! class_exists( 'WP_Session_Tokens' ) ) return true;
+
+            $sessions = WP_Session_Tokens::get_instance( (int) $user_id )->get_all();
+
+            return ! empty( $sessions );
+        }
+
+        public function can_connect( $can_connect, $user_id ){
+            if( ! $can_connect || (int) $user_id <= 0 ) return $can_connect;
+
+            $status = get_user_meta( (int) $user_id, 'account_status', true );
+
+            if( is_string( $status ) && $status !== '' && $status !== 'approved' ) return false;
+
+            return $can_connect;
+        }
+
         public static function instance()
         {
 
@@ -20,6 +51,9 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
 
         public function __construct(){
             add_filter( 'um_user_profile_tabs', array( $this, 'um_add_profile_tab' ), 200 );
+
+            add_action( 'um_after_user_status_is_changed', array( $this, 'on_account_status_changed' ), 10, 3 );
+            add_filter( 'better_messages_user_can_connect', array( $this, 'can_connect' ), 10, 2 );
 
             add_action( 'um_profile_content_messages_default', array( $this, 'um_content_messages' ), 1 );
 
@@ -101,7 +135,7 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
 
                     <span class="um-message-live-count" style="display:none">0</span>
                     <ul class="dropdown-menu msg-drop-menu" aria-labelledby="dropdownMenuButton">
-                        <div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>
+                        <div class="bm-wrap bm-threads-list" style="height:400px"></div>
                     </ul>
                 </div>
             </div>
@@ -271,7 +305,6 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             if( ! is_user_logged_in() ) return false;
             ob_start();
 
-            //<span class="um-tab-notifier">1</span>
             ?>
             <script type="text/javascript">
                 wp.hooks.addAction('better_messages_update_unread', 'better_messages', function( unread ) {
@@ -332,10 +365,16 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
 
             $notFollowed = array();
 
-            foreach($recipients as $recipient){
-                $user = get_userdata($recipient);
+            $current_user_id = Better_Messages()->functions->get_current_user_id();
 
-                $allowed = Better_Messages()->functions->is_followers( Better_Messages()->functions->get_current_user_id(), $user->ID );
+            foreach($recipients as $recipient){
+                if( $recipient < 0 ) continue;
+                if( intval( $recipient ) === $current_user_id ) continue;
+
+                $user = get_userdata($recipient);
+                if( ! $user ) continue;
+
+                $allowed = Better_Messages()->functions->is_followers( $current_user_id, $user->ID );
 
                 if( ! $allowed ) {
                     $notFollowed[] = Better_Messages()->functions->get_name($user->ID);
@@ -360,9 +399,6 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             reset($participants['recipients']);
 
             $user_id_2 = key($participants['recipients']);
-            /**
-             * Allow users reply to admins even if not friends
-             */
             if( current_user_can('manage_options') || user_can( $user_id_2, 'manage_options' ) ) {
                 return $allowed;
             }
@@ -392,12 +428,16 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
 
             $notFriends = array();
 
+            $current_user_id = Better_Messages()->functions->get_current_user_id();
+
             foreach($recipients as $recipient){
                 if( $recipient < 0 ) continue;
+                if( intval( $recipient ) === $current_user_id ) continue;
 
                 $user = get_userdata($recipient);
+                if( ! $user ) continue;
 
-                if( ! UM()->Friends_API()->api()->is_friend( Better_Messages()->functions->get_current_user_id(), $user->ID ) ) {
+                if( ! UM()->Friends_API()->api()->is_friend( $current_user_id, $user->ID ) ) {
                     $notFriends[] = Better_Messages()->functions->get_name($user->ID);
                 }
             }
@@ -422,9 +462,6 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             reset($participants['recipients']);
 
             $friend_id = key($participants['recipients']);
-            /**
-             * Allow users reply to admins even if not friends
-             */
             if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) || $friend_id < 0 ) {
                 return $allowed;
             }
@@ -491,7 +528,7 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             $link_attr  = '';
 
             if ( Better_Messages()->settings['umForceMiniChat'] === '1' ) {
-                $link_class .= ' bpbm-pm-button open-mini-chat ';
+                $link_class .= ' bm-pm-button open-mini-chat ';
                 $link_attr .= ' data-user-id="' . esc_attr( $user_id ) . '"';
             }
 
@@ -501,10 +538,10 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
         }
 
         public function um_pm_link( $args ){
-            $class = 'um-members-bpbm-btn';
+            $class = 'um-members-bm-btn';
 
             if ( doing_action( 'um_members_list_just_after_actions_tmpl' ) ) {
-                $class .= ' um-members-list-footer-button-wrapper bpbm-pm-button';
+                $class .= ' um-members-list-footer-button-wrapper bm-pm-button';
             }
             ?>
             <# if ( user.bm_pm_button && user.bm_pm_button != '' ) { #>

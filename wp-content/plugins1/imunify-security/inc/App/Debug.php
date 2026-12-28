@@ -13,6 +13,18 @@ namespace CloudLinux\Imunify\App;
  */
 class Debug {
 	/**
+	 * Transient key prefix for error throttling.
+	 */
+	const ERROR_THROTTLE_PREFIX = 'imunify_security_error_';
+
+	/**
+	 * Set once the transient layer throws, so the rest of the request skips it.
+	 *
+	 * @var bool
+	 */
+	private static $throttleUnavailable = false;
+
+	/**
 	 * Website url.
 	 *
 	 * @var string
@@ -73,7 +85,7 @@ class Debug {
 		E_USER_ERROR        => 'E_USER_ERROR',
 		E_USER_WARNING      => 'E_USER_WARNING',
 		E_USER_NOTICE       => 'E_USER_NOTICE',
-		E_STRICT            => 'E_STRICT',
+		// E_STRICT is deprecated as of PHP 8.4.0. It is added in the constructor conditionally.
 		E_RECOVERABLE_ERROR => 'E_RECOVERABLE_ERROR',
 		E_DEPRECATED        => 'E_DEPRECATED',
 		E_USER_DEPRECATED   => 'E_USER_DEPRECATED',
@@ -83,30 +95,40 @@ class Debug {
 	/**
 	 * Environment.
 	 *
-	 * @var string
+	 * @var Environment
 	 */
 	private $environment;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $environment Environment.
+	 * @param Environment $environment Environment instance.
 	 */
 	public function __construct( $environment ) {
 		$this->environment = $environment;
 		add_action( 'imunify_security_set_error', array( $this, 'error' ), 10, 5 );
 		add_action( 'imunify_security_set_error_handler', array( $this, 'setErrorHandler' ), 10, 0 );
 		add_action( 'imunify_security_restore_error_handler', array( $this, 'restoreErrorHandler' ), 10, 0 );
+
+		// E_STRICT is deprecated as of PHP 8.4.0.
+		if ( PHP_VERSION_ID < 80400 ) {
+			$this->codes[ E_STRICT ] = 'E_STRICT';
+		}
 	}
 
 	/**
-	 * Get constant home.
+	 * Get the site home URL via the WordPress API.
+	 *
+	 * The home_url() function reads the `home` option — which reflects the
+	 * WP_HOME constant through the `option_home` filter — and applies the
+	 * `home_url` filter. Guarded so the accessor degrades to '' before
+	 * WordPress is loaded.
 	 *
 	 * @return string
 	 */
-	protected function wpHomeConstant() {
-		if ( defined( 'WP_HOME' ) && WP_HOME ) {
-			return (string) WP_HOME;
+	protected function wpHome() {
+		if ( function_exists( 'home_url' ) ) {
+			return (string) home_url();
 		}
 
 		return '';
@@ -155,14 +177,14 @@ class Debug {
 			return $this->website;
 		}
 
-		$wp_home_constant = $this->wpHomeConstant();
-		$wp_home_option   = $this->wpHomeOption();
+		$wp_home        = $this->wpHome();
+		$wp_home_option = $this->wpHomeOption();
 
-		if ( ! empty( $wp_home_constant ) ) {
-			$this->website = $wp_home_constant;
+		if ( ! empty( $wp_home ) ) {
+			$this->website = $wp_home;
 		} elseif ( ! empty( $wp_home_option ) ) {
 			$this->website = $wp_home_option;
-		} elseif ( is_array( $_SERVER ) && array_key_exists( 'SERVER_NAME', $_SERVER ) ) {
+		} elseif ( array_key_exists( 'SERVER_NAME', $_SERVER ) ) {
 			$this->website = esc_url_raw( wp_unslash( $_SERVER['SERVER_NAME'] ) );
 		}
 
@@ -197,7 +219,7 @@ class Debug {
 			return $this->request_uri;
 		}
 
-		if ( is_array( $_SERVER ) && array_key_exists( 'REQUEST_URI', $_SERVER ) ) {
+		if ( array_key_exists( 'REQUEST_URI', $_SERVER ) ) {
 			$this->request_uri = esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 		}
 
@@ -260,7 +282,30 @@ class Debug {
 	 */
 	public function setErrorHandler() {
 		// @phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
-		set_error_handler( array( $this, 'error' ), E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED ); // @phpstan-ignore-line
+		set_error_handler( array( $this, 'handlePhpError' ), E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED ); // @phpstan-ignore-line
+	}
+
+	/**
+	 * PHP error handler installed by setErrorHandler().
+	 *
+	 * Keyed on the level, file and line rather than the message, so a warning
+	 * whose text varies per request still occupies one slot.
+	 *
+	 * @param int     $errno   number.
+	 * @param string  $errstr  message.
+	 * @param ?string $errfile file.
+	 * @param ?int    $errline line.
+	 * @param array   $extra   extra data.
+	 *
+	 * @return void
+	 *
+	 * @since 4.1.2
+	 */
+	public function handlePhpError( $errno, $errstr, $errfile = null, $errline = null, $extra = array() ) {
+		// nosemgrep: php.lang.security.weak-crypto.weak-crypto -- bounds the transient key length, not cryptography.
+		if ( self::throttleGate( 'php_error_' . md5( $errno . ':' . $errfile . ':' . $errline ) ) ) {
+			$this->error( $errno, $errstr, $errfile, $errline, $extra );
+		}
 	}
 
 	/**
@@ -313,8 +358,14 @@ class Debug {
 	 * @return array
 	 */
 	public function data( $errno, $errstr, $errfile = null, $errline = null, $extra = array() ) {
+		$fingerprint = null;
+		if ( is_array( $extra ) && array_key_exists( 'fingerprint', $extra ) ) {
+			$fingerprint = $extra['fingerprint'];
+			unset( $extra['fingerprint'] );
+		}
+
 		$result = array(
-			'environment'                 => $this->environment,
+			'environment'                 => $this->environment->get(),
 			'release'                     => $this->release(),
 			'tags'                        => $this->tags(),
 			'extra'                       => array_merge(
@@ -337,8 +388,8 @@ class Debug {
 			),
 		);
 
-		if ( is_array( $extra ) && array_key_exists( 'fingerprint', $extra ) ) {
-			$result['fingerprint'] = $extra['fingerprint'];
+		if ( $fingerprint ) {
+			$result['fingerprint'] = $fingerprint;
 		}
 
 		return $result;
@@ -356,7 +407,7 @@ class Debug {
 			return false;
 		}
 
-		$url     = 'https://' . $this->key() . '@im360.sentry.cloudlinux.com/api/' . $this->project_id() . '/store/';
+		$url     = 'https://im360.sentry.cloudlinux.com/api/' . $this->project_id() . '/store/';
 		$headers = array(
 			'Content-Type: application/json',
 			'X-Sentry-Auth: Sentry sentry_version=7,sentry_timestamp=' . time() . ',sentry_client=php-curl/1.0,sentry_key=' . $this->key(),
@@ -370,7 +421,7 @@ class Debug {
 		curl_setopt( $ch, CURLOPT_POSTFIELDS, wp_json_encode( $body ) );
 		curl_setopt( $ch, CURLOPT_TIMEOUT, 1 );
 		curl_setopt( $ch, CURLOPT_CONNECTTIMEOUT, 1 );
-		curl_setopt( $ch, CURLOPT_HEADER, 0 );
+		curl_setopt( $ch, CURLOPT_HEADER, false );
 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 		$response = curl_exec( $ch );
 		curl_close( $ch );
@@ -447,9 +498,9 @@ class Debug {
 	}
 
 	/**
-	 * Get environment name.
+	 * Get environment instance.
 	 *
-	 * @return string Environment name.
+	 * @return Environment
 	 */
 	public function environment() {
 		return $this->environment;
@@ -488,10 +539,28 @@ class Debug {
 	 * @return array<string> Tags.
 	 */
 	public function tags() {
-		return array(
+		$tags = array(
 			'php_version'    => phpversion(),
 			'plugin_version' => $this->pluginVersion(),
 		);
+
+		// Merge Imunify package versions as Sentry tags. Wrapped in try/catch
+		// so that version tagging can never disrupt error reporting.
+		try {
+			$versions = function_exists( 'get_option' )
+				? get_option( DataStore::PACKAGE_VERSIONS_OPTION, array() )
+				: array();
+			if ( is_array( $versions ) ) {
+				foreach ( $versions as $package => $version ) {
+					if ( is_string( $version ) && ! isset( $tags[ $package ] ) ) {
+						$tags[ $package ] = $version;
+					}
+				}
+			}
+		} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- version tags are non-critical.
+		}
+
+		return $tags;
 	}
 
 	/**
@@ -508,7 +577,7 @@ class Debug {
 	/**
 	 * Get extra data.
 	 *
-	 * @return array<string> Extra data.
+	 * @return array<string, int|string> Extra data.
 	 */
 	public function extra() {
 		return array(
@@ -532,6 +601,111 @@ class Debug {
 				return true;
 			}
 		}
+		return false;
+	}
+
+	/**
+	 * Handles errors while ensuring that the same error is not reported more than once per hour.
+	 *
+	 * @param string $message The error message.
+	 * @param string $errorCode The unique error identifier.
+	 * @param array  $context Additional context data.
+	 *
+	 * @return void
+	 *
+	 * @since 2.1.0
+	 */
+	public function sendThrottledError( $message, $errorCode, $context = array() ) {
+		if ( self::throttleGate( $errorCode ) ) {
+			$this->error(
+				E_WARNING,
+				$message,
+				__FILE__,
+				__LINE__,
+				array(
+					'fingerprint' => array( $errorCode ),
+					'context'     => $context,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Claim the hourly reporting slot for an error code.
+	 *
+	 * Any error raised from a code path that can run on every HTTP request
+	 * must pass through this gate (directly, or via sendThrottledError())
+	 * before it reaches Sentry — an ungated report on such a path sends one
+	 * event per page view.
+	 *
+	 * Callers that need to keep a custom Sentry fingerprint or a flat extra
+	 * payload gate the raw do_action() with this; everything else should use
+	 * sendThrottledError(), which wraps it.
+	 *
+	 * Degrades to "report it" when the transient API is unavailable, which
+	 * happens only before WordPress is loaded. A transient layer that fails —
+	 * by throwing, or by refusing the write — is the opposite case: it degrades
+	 * to "stay quiet" for the rest of the request, because an open gate there
+	 * means one blocking report per request, on a site whose object cache is
+	 * already failing.
+	 *
+	 * @param string $errorCode The unique error identifier.
+	 *
+	 * @return bool True when the caller may report, false when throttled.
+	 *
+	 * @since 4.1.2
+	 */
+	public static function throttleGate( $errorCode ) {
+		if ( ! function_exists( 'get_transient' ) || ! function_exists( 'set_transient' ) ) {
+			return true;
+		}
+
+		if ( self::$throttleUnavailable ) {
+			return false;
+		}
+
+		$transientKey = self::ERROR_THROTTLE_PREFIX . $errorCode;
+		try {
+			if ( get_transient( $transientKey ) ) {
+				return false;
+			}
+
+			// A backend that refuses the write reports false instead of
+			// throwing, and leaves no slot behind — so the next request would
+			// be let through, and every one after it.
+			if ( ! set_transient( $transientKey, true, HOUR_IN_SECONDS ) ) {
+				// WordPress stores a new transient with add_option(), which
+				// also returns false when a concurrent request created the same
+				// key a moment ago. A slot that exists now means a lost race,
+				// not a broken backend: throttle this code, leave the rest of
+				// the request alone.
+				if ( get_transient( $transientKey ) ) {
+					return false;
+				}
+
+				return self::throttleUnavailable();
+			}
+		} catch ( \Exception $e ) {
+			unset( $e );
+			return self::throttleUnavailable();
+		} catch ( \Throwable $e ) {
+			unset( $e );
+			return self::throttleUnavailable();
+		}
+
+		return true;
+	}
+
+	/**
+	 * Remember that the transient layer is unusable and stay quiet.
+	 *
+	 * @return bool Always false.
+	 *
+	 * @since 4.1.2
+	 */
+	private static function throttleUnavailable() {
+		self::$throttleUnavailable = true;
+
 		return false;
 	}
 }

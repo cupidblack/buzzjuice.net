@@ -102,6 +102,11 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
 /**
  * Checks whether a specified gateway is activated.
  *
+ * Before `init` the answer comes from the saved gateway settings alone. Building the gateway list
+ * translates every gateway label, and WordPress logs a notice when translations load before
+ * `init`. Add-ons commonly ask this from a gateway constructor while Give boots on `plugins_loaded`.
+ *
+ * @since 4.21.1 Answer from the saved gateway settings before init, so no gateway label is translated too early.
  * @since 3.0.2 add $version param
  * @since 1.0
  *
@@ -111,6 +116,36 @@ function give_get_enabled_payment_gateways($form_id = 0, $version = null)
  */
 function give_is_gateway_active($gateway, $version = 2)
 {
+    if (!did_action('init')) {
+        /*
+         * Read the settings directly: give_get_option('gateways') also builds the gateway list,
+         * through give_validate_active_gateways(). The list is not consulted, so a gateway saved as
+         * enabled counts as active here even if its plugin is gone, and give_enabled_payment_gateways
+         * filters do not run until init.
+         */
+        $settings = give_get_settings();
+        $gateways = [];
+        if (!$version || $version === 2) {
+            /*
+             * An empty value falls back to the same default give_validate_active_gateways() uses.
+             */
+            $savedGateways = !empty($settings['gateways'])
+                ? $settings['gateways']
+                : apply_filters('give_default_active_gateways', ['manual' => 1]);
+            $gateways = array_merge($gateways, (array)$savedGateways);
+        }
+
+        if (!$version || $version === 3) {
+            $gateways = array_merge($gateways, (array)($settings['gateways_v3'] ?? []));
+        }
+
+        $gateways = array_filter($gateways, static function ($isEnabled) {
+            return $isEnabled == 1;
+        });
+
+        return apply_filters('give_is_gateway_active', array_key_exists($gateway, $gateways), $gateway, $gateways, $version);
+    }
+
     $gateways = give_get_enabled_payment_gateways(null, $version);
 
 	$ret = array_key_exists( $gateway, $gateways );
@@ -237,6 +272,8 @@ function give_send_to_gateway( $gateway, $payment_data ) {
  * Determines the currently selected donation payment gateway.
  *
  * @access public
+ * @since  4.21.0 Pass the form ID to the give_chosen_gateway filter.
+ * @since  4.19.1 Unslash and sanitize the requested form ID and payment mode.
  * @since  1.0
  *
  * @param  int $form_id The ID of the Form
@@ -245,14 +282,16 @@ function give_send_to_gateway( $gateway, $payment_data ) {
  */
 function give_get_chosen_gateway( $form_id ) {
 
-	$request_form_id = isset( $_REQUEST['give_form_id'] ) ? $_REQUEST['give_form_id'] : 0;
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- these params only pick which gateway is shown; give_process_donation_form() verifies the nonce before a donation is processed.
+	$request_form_id = isset( $_REQUEST['give_form_id'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['give_form_id'] ) ) : 0;
 
 	// Back to check if 'form-id' is present.
 	if ( empty( $request_form_id ) ) {
-		$request_form_id = isset( $_REQUEST['form-id'] ) ? $_REQUEST['form-id'] : 0;
+		$request_form_id = isset( $_REQUEST['form-id'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['form-id'] ) ) : 0;
 	}
 
-	$request_payment_mode = isset( $_REQUEST['payment-mode'] ) ? $_REQUEST['payment-mode'] : '';
+	$request_payment_mode = isset( $_REQUEST['payment-mode'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['payment-mode'] ) ) : '';
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	$chosen               = false;
 
 	// If both 'payment-mode' and 'form-id' then set for only this form.
@@ -270,7 +309,15 @@ function give_get_chosen_gateway( $form_id ) {
 		$enabled_gateway = give_get_default_gateway( $form_id );
 	}
 
-	return apply_filters( 'give_chosen_gateway', $enabled_gateway );
+	/**
+	 * Filters the currently selected donation payment gateway.
+	 *
+	 * @since 4.21.0 Add $form_id param.
+	 *
+	 * @param string $enabled_gateway The slug of the chosen gateway.
+	 * @param int    $form_id         The ID of the form.
+	 */
+	return apply_filters( 'give_chosen_gateway', $enabled_gateway, $form_id );
 
 }
 
@@ -335,8 +382,8 @@ function give_count_sales_by_gateway( $gateway_id = 'paypal', $status = 'publish
 
 	$ret  = 0;
 	$args = [
-		'meta_key'    => '_give_payment_gateway',
-		'meta_value'  => $gateway_id,
+		'meta_key'    => '_give_payment_gateway', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Counts donations by gateway, which is stored as meta.
+		'meta_value'  => $gateway_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Counts donations by gateway, which is stored as meta.
 		'nopaging'    => true,
 		'post_type'   => 'give_payment',
 		'post_status' => $status,

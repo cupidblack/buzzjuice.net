@@ -3,10 +3,12 @@
  * Plugin Name: Content Control
  * Plugin URI: https://contentcontrolplugin.com/?utm_campaign=plugin-info&utm_source=php-file-header&utm_medium=plugin-ui&utm_content=plugin-uri
  * Description: Restrict content to logged in/out users or specific user roles. Restrict access to certain parts of a page/post. Control the visibility of widgets.
- * Version: 2.6.5
+ * Version: 2.7.6
  * Author: Code Atlantic
  * Author URI: https://code-atlantic.com/?utm_campaign=plugin-info&utm_source=php-file-header&utm_medium=plugin-ui&utm_content=author-uri
  * Donate link: https://code-atlantic.com/donate/?utm_campaign=donations&utm_source=php-file-header&utm_medium=plugin-ui&utm_content=donate-link
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: content-control
  *
  * Minimum PHP: 7.4
@@ -30,7 +32,7 @@ function get_plugin_config() {
 	return [
 		'name'          => 'Content Control',
 		'slug'          => 'content-control',
-		'version'       => '2.6.5',
+		'version'       => '2.7.6',
 		'option_prefix' => 'content_control',
 		// Maybe remove this and simply prefix `name` with `'Popup Maker'`.
 		'text_domain'   => 'content-control',
@@ -127,7 +129,6 @@ function plugin_instance() {
 
 	if ( ! $plugin instanceof \ContentControl\Plugin\Core ) {
 		require_once __DIR__ . '/inc/functions.php';
-		require_once __DIR__ . '/inc/deprecated.php';
 		$plugin = new Plugin\Core( get_plugin_config() );
 	}
 

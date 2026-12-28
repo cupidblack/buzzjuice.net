@@ -16,10 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Load AJAX response helper class.
 if ( ! class_exists( 'CEV_Ajax_Response' ) ) {
-	$plugin_instance = cev_pro();
-	if ( $plugin_instance ) {
-		$plugin_path = $plugin_instance->get_plugin_path();
-		require_once $plugin_path . '/includes/class-cev-ajax-response.php';
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Plugin-owned global; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
+	$cev_plugin_instance = cev_pro();
+	if ( $cev_plugin_instance ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Plugin-owned global; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
+		$cev_plugin_path = $cev_plugin_instance->get_plugin_path();
+		require_once $cev_plugin_path . '/includes/class-cev-ajax-response.php';
 	}
 }
 
@@ -32,6 +34,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 	 * This includes custom columns in user lists, user profile fields, bulk actions,
 	 * filtering capabilities, and AJAX handlers for verification operations.
 	 */
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 	class CEV_Pro_Admin_User {
 
 		/**
@@ -175,7 +178,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 
 			// User filtering.
 			add_action( 'restrict_manage_users', array( $this, 'filter_user_by_verified' ) );
-			add_filter( 'pre_get_users', array( $this, 'filter_users_by_user_by_verified_section' ) );
+			add_action( 'pre_get_users', array( $this, 'filter_users_by_user_by_verified_section' ) );
 
 			// Bulk actions.
 			add_filter( 'bulk_actions-users', array( $this, 'add_custom_bulk_actions_for_user' ) );
@@ -195,6 +198,79 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		private function register_ajax_hooks() {
 			add_action( 'wp_ajax_delete_user', array( $this, 'cev_delete_user' ), 4 );
 			add_action( 'wp_ajax_delete_users', array( $this, 'cev_delete_users' ), 4 );
+			add_action( 'wp_ajax_cev_export_unverified_users', array( $this, 'cev_export_unverified_users' ) );
+		}
+
+		/**
+		 * Stream the verification log as a CSV download.
+		 *
+		 * Triggered by the "Export CSV" button on the Unverified Users tab.
+		 * Pulls rows via the Maintenance helper (single source of truth)
+		 * and emits a CSV with id, email, status, last_updated.
+		 *
+		 * Capability-gated to manage_woocommerce so non-shop-managers can't
+		 * exfiltrate the verification log.
+		 *
+		 * @since 2.10.0
+		 * @return void Streams CSV and exits; never returns.
+		 */
+		public function cev_export_unverified_users() {
+			// Capability check first — this returns customer email addresses
+			// and shouldn't be exposed to lower-privilege roles.
+			if ( ! current_user_can( 'manage_woocommerce' ) ) {
+				wp_die(
+					esc_html__( 'You do not have permission to export the verification log.', 'customer-email-verification' ),
+					'',
+					array( 'response' => 403 )
+				);
+			}
+
+			// Nonce check (passed via the button's data-nonce attribute).
+			$nonce = isset( $_GET['nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nonce'] ) ) : '';
+			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'cev_export_unverified_nonce' ) ) {
+				wp_die(
+					esc_html__( 'Security check failed. Please reload the page and try again.', 'customer-email-verification' ),
+					'',
+					array( 'response' => 403 )
+				);
+			}
+
+			// Pull rows via the Maintenance helper.
+			$rows = array();
+			if ( class_exists( 'CEV_Pro_Maintenance' ) ) {
+				$rows = CEV_Pro_Maintenance::get_instance()->get_export_rows();
+			}
+
+			// Build a deterministic filename: cev-verification-log-YYYY-MM-DD.csv
+			$filename = 'cev-verification-log-' . gmdate( 'Y-m-d' ) . '.csv';
+
+			// Emit headers BEFORE any output.
+			nocache_headers();
+			header( 'Content-Type: text/csv; charset=utf-8' );
+			header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+
+			// Open php://output as a CSV stream so fputcsv handles escaping for us.
+			$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Direct stream op on php://output (CSV download); WP_Filesystem cannot target the HTTP output stream.
+
+			// UTF-8 BOM so Excel opens it cleanly.
+			fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Direct stream op on php://output (CSV download); WP_Filesystem cannot target the HTTP output stream.
+
+			// Header row. Pass all args incl. $escape explicitly — PHP 8.4
+			// deprecates calling fputcsv() without $escape.
+			fputcsv( $out, array( 'ID', 'Email', 'Status', 'Last Updated' ), ',', '"', '\\' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CSV header written to php://output; WP_Filesystem cannot target the HTTP output stream.
+
+			// Data rows.
+			foreach ( $rows as $row ) {
+				fputcsv( $out, array( // phpcs:ignore WordPress.WP.AlternativeFunctions -- CSV rows written to php://output; WP_Filesystem cannot target the HTTP output stream.
+					isset( $row['id'] ) ? (int) $row['id'] : 0,
+					isset( $row['email'] ) ? (string) $row['email'] : '',
+					isset( $row['status'] ) ? (string) $row['status'] : 'pending',
+					isset( $row['last_updated'] ) ? (string) $row['last_updated'] : '',
+				), ',', '"', '\\' );
+			}
+
+			fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Direct stream op on php://output (CSV download); WP_Filesystem cannot target the HTTP output stream.
+			exit;
 		}
 
 		/**
@@ -241,11 +317,13 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 				}
 
 				// Attempt to delete the log entry.
+				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 				$result = $wpdb->delete(
 					$table_name,
 					array( 'id' => $log_id ),
 					array( '%d' )
 				);
+				// phpcs:enable
 
 				// Respond with success or failure.
 				if ( false !== $result ) {
@@ -262,7 +340,6 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 					);
 				}
 			} catch ( Exception $e ) {
-				error_log( 'CEV Admin User Delete Error: ' . $e->getMessage() );
 				CEV_Ajax_Response::send_server_error( $e->getMessage() );
 			}
 		}
@@ -321,11 +398,13 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 					}
 
 					// Attempt to delete the log entry.
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 					$result = $wpdb->delete(
 						$table_name,
 						array( 'id' => $id ),
 						array( '%d' )
 					);
+					// phpcs:enable
 
 					if ( false !== $result ) {
 						$success_count++;
@@ -378,7 +457,6 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 					CEV_Ajax_Response::send_error( $code, $message, $response_data );
 				}
 			} catch ( Exception $e ) {
-				error_log( 'CEV Admin Users Delete Error: ' . $e->getMessage() );
 				CEV_Ajax_Response::send_server_error( $e->getMessage() );
 			}
 		}
@@ -440,7 +518,10 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		 */
 		private function enqueue_user_admin_assets() {
 			$plugin_instance = cev_pro();
-			$plugin_version   = $plugin_instance->version;
+			// TEMP: time() forces a fresh fetch every page load so testing
+			// doesn't have to fight browser cache. Restore to
+			// $plugin_instance->version before shipping.
+			$plugin_version   = (string) time();
 			$plugin_url      = $plugin_instance->plugin_dir_url();
 
 			wp_enqueue_script( 'wc-jquery-blockui' );
@@ -456,6 +537,15 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 				array( 'jquery', 'wp-util' ),
 				$plugin_version,
 				true
+			);
+			wp_localize_script(
+				'customer_email_verification_user_admin_script',
+				'cev_user_admin_i18n',
+				array(
+					'generic_error'   => __( 'An error occurred. Please try again.', 'customer-email-verification' ),
+					'verify_failed'   => __( 'Failed to verify user.', 'customer-email-verification' ),
+					'unverify_failed' => __( 'Failed to unverify user.', 'customer-email-verification' ),
+				)
 			);
 		}
 
@@ -542,20 +632,24 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		public function cev_manual_verify_user() {
 			// Handle verification/unverification.
 			if ( $this->is_verification_request_valid() ) {
-				$user_id = isset( $_GET['user_id'] ) ? absint( wc_clean( $_GET['user_id'] ) ) : 0;
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in is_verification_request_valid() which guards this handler.
+				$user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
 
 				if ( 0 === $user_id ) {
 					return;
 				}
 
-				if ( isset( $_GET['wc_cev_confirm'] ) && 'true' === $_GET['wc_cev_confirm'] ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in is_verification_request_valid() which guards this handler.
+				$cev_confirm = isset( $_GET['wc_cev_confirm'] ) ? sanitize_text_field( wp_unslash( $_GET['wc_cev_confirm'] ) ) : '';
+				if ( 'true' === $cev_confirm ) {
 					// Mark user as verified.
 					update_user_meta( $user_id, self::VERIFICATION_META_KEY, 'true' );
 					$this->trigger_delay_new_account_email( $user_id );
 					add_action( 'admin_notices', array( $this, 'manual_cev_verify_email_success_admin' ) );
 				} else {
 					// Mark user as unverified.
-					$unverify_user_id = isset( $_GET['user_id'] ) ? absint( wc_clean( $_GET['user_id'] ) ) : 0;
+					// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in is_verification_request_valid() which guards this handler.
+					$unverify_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
 					if ( 0 !== $unverify_user_id ) {
 						delete_user_meta( $unverify_user_id, self::VERIFICATION_META_KEY );
 						add_action( 'admin_notices', array( $this, 'manual_cev_verify_email_unverify_admin' ) );
@@ -573,7 +667,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		 */
 		private function is_verification_request_valid() {
 			return isset( $_GET['user_id'], $_GET['wp_nonce'] ) &&
-				   wp_verify_nonce( wc_clean( $_GET['wp_nonce'] ), self::NONCE_ACTION_EMAIL );
+				   wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wp_nonce'] ) ), self::NONCE_ACTION_EMAIL );
 		}
 
 
@@ -613,8 +707,10 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 			}
 
 			// Get selected filter value.
-			$top_filter     = isset( $_GET['customer_email_verified_top'] ) ? wc_clean( $_GET['customer_email_verified_top'] ) : '';
-			$bottom_filter  = isset( $_GET['customer_email_verified_bottom'] ) ? wc_clean( $_GET['customer_email_verified_bottom'] ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only Users-list filter (mirrors WP core list-table filters); no state change.
+			$top_filter     = isset( $_GET['customer_email_verified_top'] ) ? sanitize_text_field( wp_unslash( $_GET['customer_email_verified_top'] ) ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only Users-list filter (mirrors WP core list-table filters); no state change.
+			$bottom_filter  = isset( $_GET['customer_email_verified_bottom'] ) ? sanitize_text_field( wp_unslash( $_GET['customer_email_verified_bottom'] ) ) : '';
 			$selected_value = ! empty( $top_filter ) ? $top_filter : $bottom_filter;
 
 			if ( empty( $selected_value ) ) {
@@ -628,21 +724,44 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 				$meta_query[] = array(
 					'key'     => self::VERIFICATION_META_KEY,
 					'value'   => 'true',
-					'compare' => 'LIKE',
+					'compare' => '=',
+				);
+			} elseif ( 'pending_paid_order' === $selected_value ) {
+				// Filter for users awaiting their first paid order
+				// (Paid-Order Gatekeeping).
+				$meta_query[] = array(
+					'key'     => self::VERIFICATION_META_KEY,
+					'value'   => 'pending_paid_order',
+					'compare' => '=',
 				);
 			} else {
 				// Filter for non-verified users.
+				// Show users who either don't have the verified meta key at all,
+				// or have it set to a value that is neither 'true' nor the
+				// gatekeeping 'pending_paid_order' state.
 				$meta_query = array(
-					'relation' => 'AND',
-					array(
-						'key'     => self::VERIFICATION_PIN_META_KEY,
-						'compare' => 'EXISTS',
-					),
+					'relation' => 'OR',
 					array(
 						'key'     => self::VERIFICATION_META_KEY,
 						'compare' => 'NOT EXISTS',
 					),
+					array(
+						'relation' => 'AND',
+						array(
+							'key'     => self::VERIFICATION_META_KEY,
+							'value'   => 'true',
+							'compare' => '!=',
+						),
+						array(
+							'key'     => self::VERIFICATION_META_KEY,
+							'value'   => 'pending_paid_order',
+							'compare' => '!=',
+						),
+					),
 				);
+
+				// Exclude administrator users from non-verified filter.
+				$query->set( 'role__not_in', array( 'administrator' ) );
 			}
 
 			// Apply the meta query to the user query.
@@ -660,7 +779,9 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		 * @return array The updated bulk actions including custom actions.
 		 */
 		public function add_custom_bulk_actions_for_user( $bulk_array ) {
-			$bulk_array['verify_users_email']      = __( 'Verify users email', 'customer-email-verification' );
+			$bulk_array['verify_users_email']             = __( 'Verify users email', 'customer-email-verification' );
+			$bulk_array['force_activate_skip_paid_order'] = __( 'Force activate (skip paid-order requirement)', 'customer-email-verification' );
+			$bulk_array['force_reverify_selected_users']  = __( 'Force re-verify selected users', 'customer-email-verification' );
 
 			return $bulk_array;
 		}
@@ -680,7 +801,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		public function users_bulk_action_handler( $redirect, $doaction, $object_ids ) {
 			// Clean redirect URL.
 			$redirect = remove_query_arg(
-				array( 'user_id', 'wc_cev_confirm', 'wp_nonce', 'verify_users_emails' ),
+				array( 'user_id', 'wc_cev_confirm', 'wp_nonce', 'verify_users_emails', 'cev_force_activated', 'cev_force_reverified' ),
 				$redirect
 			);
 
@@ -690,6 +811,37 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 					update_user_meta( absint( $user_id ), self::VERIFICATION_META_KEY, 'true' );
 				}
 				$redirect = add_query_arg( 'verify_users_emails', count( $object_ids ), $redirect );
+			}
+
+			// Handle 'force_activate_skip_paid_order' bulk action — admin
+			// override that flips any selected `pending_paid_order` user
+			// straight to fully verified, sending the held welcome email and
+			// resuming any held post-verification flows. Users not in the
+			// pending state are left untouched (use "Verify users email" for
+			// those). Counts only the users actually activated.
+			if ( 'force_activate_skip_paid_order' === $doaction ) {
+				$activated = 0;
+				foreach ( $object_ids as $user_id ) {
+					if ( cev_pro()->function->complete_paid_order_gatekeeping( absint( $user_id ), 'admin' ) ) {
+						++$activated;
+					}
+				}
+				$redirect = add_query_arg( 'cev_force_activated', $activated, $redirect );
+			}
+
+			// Handle 'force_reverify_selected_users' bulk action — flip the
+			// selected verified users back to unverified so they must
+			// re-confirm their email on next login. Elevated roles are
+			// skipped. Delegates to the shared maintenance helper (marker +
+			// analytics event). Counts only users actually flipped.
+			if ( 'force_reverify_selected_users' === $doaction && class_exists( 'CEV_Pro_Maintenance' ) ) {
+				$reverified = 0;
+				foreach ( $object_ids as $user_id ) {
+					if ( CEV_Pro_Maintenance::get_instance()->force_reverify_user( absint( $user_id ), 'admin_users_list' ) ) {
+						++$reverified;
+					}
+				}
+				$redirect = add_query_arg( 'cev_force_reverified', $reverified, $redirect );
 			}
 
 			return $redirect;
@@ -723,13 +875,13 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		public function cev_manualy_user_verify_in_user_menu() {
 			try {
 				// Verify nonce.
-				if ( ! isset( $_POST['wp_nonce'] ) || ! wp_verify_nonce( wc_clean( $_POST['wp_nonce'] ), self::NONCE_ACTION_EMAIL ) ) {
+				if ( ! isset( $_POST['wp_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wp_nonce'] ) ), self::NONCE_ACTION_EMAIL ) ) {
 					CEV_Ajax_Response::send_nonce_error();
 					return;
 				}
 
 				// Validate and sanitize input.
-				$user_id     = isset( $_POST['id'] ) ? absint( wc_clean( $_POST['id'] ) ) : 0;
+				$user_id     = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
 				$action_type = isset( $_POST['actin_type'] ) ? sanitize_text_field( wp_unslash( $_POST['actin_type'] ) ) : ''; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Keeping original for backward compatibility.
 
 				if ( $user_id <= 0 ) {
@@ -780,7 +932,6 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 						break;
 				}
 			} catch ( Exception $e ) {
-				error_log( 'CEV Admin Manual Verify Error: ' . $e->getMessage() );
 				CEV_Ajax_Response::send_server_error( $e->getMessage() );
 			}
 		}
@@ -795,7 +946,12 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		 * @return void
 		 */
 		private function handle_unverify_user_action( $user_id ) {
-			delete_user_meta( $user_id, self::VERIFICATION_META_KEY );
+			// Set the meta to 'false' (NOT delete it) so the user remains
+			// queryable in analytics. Deleting the meta key would make the
+			// user invisible to the Verification Status widget's COUNT
+			// query — they'd silently drop out of both "Verified" and
+			// "Unverified" buckets. (See CLAUDE.md → Data Model.)
+			update_user_meta( $user_id, self::VERIFICATION_META_KEY, 'false' );
 			CEV_Ajax_Response::send_success(
 				array(
 					'userId'     => $user_id,
@@ -809,14 +965,74 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 		/**
 		 * Handle verify user action.
 		 *
-		 * Marks user as verified, triggers delayed email if enabled, and sends success response.
+		 * Marks user as verified, triggers delayed email if enabled, logs
+		 * an analytics event, and sends success response.
+		 *
+		 * NOTE: this path deliberately does NOT send a verification email
+		 * to the customer (no `wp_mail()` call). Admin-side verification is
+		 * a silent override — the WooCommerce "New Account" email is only
+		 * sent if the merchant has separately enabled the delay-account-
+		 * email option. (See CLAUDE.md → Data Model.)
+		 *
+		 * Analytics: logs an `otp_verified` event with context `admin` so
+		 * the user shows up in the Verified KPI / Verification Status
+		 * widget. The Funnel will reflect this too — though admin verifies
+		 * don't typically have a matching `otp_sent` event, so they only
+		 * inflate the Verified step.
 		 *
 		 * @since 1.0.0
 		 * @param int $user_id User ID to verify.
 		 * @return void
 		 */
 		private function handle_verify_user_action( $user_id ) {
+			// Paid-Order Gatekeeping: if this user is held pending their first
+			// paid order, clicking the verify icon is a per-row admin override.
+			// Route it through the shared completion path so it flips to
+			// verified, sends the held welcome email, logs the completion
+			// event, and resumes any held post-verification flows.
+			$cev_functions = function_exists( 'cev_pro' ) && cev_pro() && isset( cev_pro()->function )
+				? cev_pro()->function
+				: null;
+
+			if ( is_object( $cev_functions )
+				&& method_exists( $cev_functions, 'cev_pro_is_pending_paid_order' )
+				&& method_exists( $cev_functions, 'complete_paid_order_gatekeeping' )
+				&& $cev_functions->cev_pro_is_pending_paid_order( $user_id )
+			) {
+				$cev_functions->complete_paid_order_gatekeeping( $user_id, 'admin' );
+				CEV_Ajax_Response::send_success(
+					array(
+						'userId'     => $user_id,
+						'isVerified' => true,
+					),
+					__( 'User verified successfully.', 'customer-email-verification' ),
+					'user_verified'
+				);
+				return;
+			}
+
 			update_user_meta( $user_id, self::VERIFICATION_META_KEY, 'true' );
+
+			// Analytics: record the admin-driven verification so the user
+			// appears in the Verified count on the dashboard. Guarded so
+			// the user flow never breaks if the helper goes missing.
+			if ( function_exists( 'cev_pro' )
+				&& cev_pro()
+				&& isset( cev_pro()->function )
+				&& method_exists( cev_pro()->function, 'log_event' )
+			) {
+				$user_obj = get_user_by( 'id', $user_id );
+				if ( $user_obj ) {
+					cev_pro()->function->log_event(
+						$user_obj->user_email,
+						'otp_verified',
+						'admin',
+						array( 'verified_by' => 'admin' ),
+						$user_id
+					);
+				}
+			}
+
 			$this->trigger_delay_new_account_email( $user_id );
 			CEV_Ajax_Response::send_success(
 				array(
@@ -866,7 +1082,9 @@ if ( ! class_exists( 'CEV_Pro_Admin_User' ) ) {
 
 			// Trigger the "New Account" email.
 			$email = $emails['WC_Email_Customer_New_Account'];
-			$email->trigger( $user_id, $user_pass, false );
+			if ( $email instanceof WC_Email_Customer_New_Account ) {
+				$email->trigger( $user_id, $user_pass, false );
+			}
 		}
 
 		/**

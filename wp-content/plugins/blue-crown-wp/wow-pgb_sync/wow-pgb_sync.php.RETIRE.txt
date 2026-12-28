@@ -1,0 +1,24 @@
+# Retirement instruction
+
+Archive the existing `wow-pgb_sync.php`.
+
+Do not run it concurrently with the v13 PGB manager because both systems could:
+
+- create duplicate AffiliateWP referrals;
+- mutate WoWonder membership twice;
+- redirect independently;
+- create conflicting subscription records.
+
+AffiliateWP processing is now in:
+
+`shared/payment-gateway/addons/pgb-addon-affiliate-wp.php`
+
+Subscriptions are now handled natively by:
+
+`shared/payment-gateway/addons/pgb-addon-subscriptions.php`
+
+WoWonder payment fulfillment is in:
+
+`shared/payment-gateway/addons/pgb-addon-wowonder.php`
+
+Keep the old file outside the executable plugin path until the v13 migration is signed off.

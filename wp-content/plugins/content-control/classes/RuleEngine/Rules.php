@@ -97,11 +97,11 @@ class Rules {
 	/**
 	 * Check if rule is valid.
 	 *
-	 * @param array<string,mixed> $rule Rule to test.
+	 * @param mixed $rule Rule to test.
 	 * @return boolean
 	 */
 	public function is_rule_valid( $rule ) {
-		return ! empty( $rule );
+		return is_array( $rule ) && ! empty( $rule );
 	}
 
 	/**
@@ -135,6 +135,12 @@ class Rules {
 	 */
 	public function get_block_editor_rules() {
 		$rules = $this->get_rules();
+
+		// Looking up block templates runs post queries. Wait until the rule
+		// registry is complete so those queries cannot restart registration.
+		if ( isset( $rules['content_is_page_with_template']['fields']['selected']['options'] ) && is_admin() ) {
+			$rules['content_is_page_with_template']['fields']['selected']['options'] += wp_get_theme()->get_page_templates();
+		}
 
 		/**
 		 * Filter the rules.
@@ -441,23 +447,19 @@ class Rules {
 			}
 
 			if ( 'page' === $name ) {
-				$templates = is_admin() ? wp_get_theme()->get_page_templates() : [];
-
-				if ( ! empty( $templates ) ) {
-					$type_rules[ "content_is_{$name}_with_template" ] = [
-						'name'     => "content_is_{$name}_with_template",
-						/* translators: %s: Post type singular name */
-						'label'    => sprintf( __( 'A %s With Template', 'content-control' ), $post_type->labels->singular_name ),
-						'fields'   => [
-							'selected' => [
-								'type'     => 'tokenselect',
-								'multiple' => true,
-								'options'  => array_merge( [ 'default' => __( 'Default', 'content-control' ) ], $templates ),
-							],
+				$type_rules[ "content_is_{$name}_with_template" ] = [
+					'name'     => "content_is_{$name}_with_template",
+					/* translators: %s: Post type singular name */
+					'label'    => sprintf( __( 'A %s With Template', 'content-control' ), $post_type->labels->singular_name ),
+					'fields'   => [
+						'selected' => [
+							'type'     => 'tokenselect',
+							'multiple' => true,
+							'options'  => [ 'default' => __( 'Default', 'content-control' ) ],
 						],
-						'callback' => '\ContentControl\Rules\content_is_post_with_template',
-					];
-				}
+					],
+					'callback' => '\ContentControl\Rules\content_is_post_with_template',
+				];
 			}
 
 			foreach ( $type_rules as $rule ) {
@@ -628,6 +630,40 @@ class Rules {
 				],
 				'callback' => '\ContentControl\Rules\content_is_selected_term',
 			], $tax_defaults );
+
+			if ( $taxonomy->hierarchical ) {
+				$rules[ "content_is_child_of_tax_{$tax_name}" ] = wp_parse_args( [
+					'name'     => "content_is_child_of_tax_{$tax_name}",
+					/* translators: %s: Taxonomy plural name */
+					'label'    => sprintf( __( 'A Child of Selected %s', 'content-control' ), $taxonomy->labels->name ),
+					'fields'   => [
+						'selected' => [
+							/* translators: %s: Taxonomy plural name */
+							'placeholder' => sprintf( $strings['Select %s'], strtolower( $taxonomy->labels->name ) ),
+							'type'        => 'taxonomyselect',
+							'taxonomy'    => $tax_name,
+							'multiple'    => true,
+						],
+					],
+					'callback' => '\ContentControl\Rules\content_is_child_of_term',
+				], $tax_defaults );
+
+				$rules[ "content_is_ancestor_of_tax_{$tax_name}" ] = wp_parse_args( [
+					'name'     => "content_is_ancestor_of_tax_{$tax_name}",
+					/* translators: %s: Taxonomy plural name */
+					'label'    => sprintf( __( 'An Ancestor of Selected %s', 'content-control' ), $taxonomy->labels->name ),
+					'fields'   => [
+						'selected' => [
+							/* translators: %s: Taxonomy plural name */
+							'placeholder' => sprintf( $strings['Select %s'], strtolower( $taxonomy->labels->name ) ),
+							'type'        => 'taxonomyselect',
+							'taxonomy'    => $tax_name,
+							'multiple'    => true,
+						],
+					],
+					'callback' => '\ContentControl\Rules\content_is_ancestor_of_term',
+				], $tax_defaults );
+			}
 		}
 
 		return $rules;

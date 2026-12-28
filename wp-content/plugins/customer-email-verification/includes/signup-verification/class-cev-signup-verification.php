@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Manages signup verification process including email validation,
  * OTP generation and verification, CAPTCHA support, and AJAX handlers.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Signup_Verification {
 
 	/**
@@ -118,6 +119,57 @@ class CEV_Signup_Verification {
 		add_action( 'wp_ajax_nopriv_verify_otp', array( $this->ajax_handler, 'verify_otp' ) );
 		add_action( 'wp_ajax_resend_otp', array( $this->ajax_handler, 'resend_otp' ) );
 		add_action( 'wp_ajax_nopriv_resend_otp', array( $this->ajax_handler, 'resend_otp' ) );
+
+		// Bypass external CAPTCHA plugin validation when user has already verified email via OTP.
+		// Runs after i13 "reCaptcha for WooCommerce" plugin's validation (priority 10) to remove
+		// its captcha error, since the Google reCAPTCHA token is single-use and was already
+		// consumed during CEV's pre-OTP validation step.
+		add_action( 'woocommerce_register_post', array( $this, 'bypass_captcha_after_verification' ), 99, 3 );
+	}
+
+	/**
+	 * Remove external reCAPTCHA validation errors after successful OTP verification.
+	 *
+	 * When a user completes OTP verification, CEV sets a short-lived transient to mark
+	 * the email as verified. This method checks that transient and, if present, strips
+	 * the reCAPTCHA error from the registration validation errors. This prevents a
+	 * double-validation failure where CEV's initial captcha check consumes the Google
+	 * reCAPTCHA token, causing a second external plugin to fail when it tries to
+	 * re-verify the now-spent token during the final form submission.
+	 *
+	 * @since 2.9.4
+	 * @param string   $username          The submitted username.
+	 * @param string   $email             The submitted email address.
+	 * @param mixed    $validation_errors The WP_Error object collecting registration errors.
+	 *                                    Typed loosely because the guard below tolerates a
+	 *                                    third-party filter passing something else.
+	 * @return void
+	 */
+	public function bypass_captcha_after_verification( $username, $email, $validation_errors ) {
+		if ( empty( $email ) || ! is_email( $email ) ) {
+			return;
+		}
+
+		if ( ! is_wp_error( $validation_errors ) ) {
+			return;
+		}
+
+		$verified_transient_key = 'cev_signup_email_verified_' . md5( strtolower( $email ) );
+		if ( ! get_transient( $verified_transient_key ) ) {
+			return;
+		}
+
+		// Remove reCAPTCHA-related error codes added by external CAPTCHA plugins.
+		$captcha_error_codes = array( 'g-recaptcha_error', 'h-captcha_error', 'turnstile_error' );
+		foreach ( $captcha_error_codes as $code ) {
+			if ( in_array( $code, $validation_errors->get_error_codes(), true ) ) {
+				$validation_errors->remove( $code );
+			}
+		}
+
+		// Note: do NOT delete the transient here. The later `user_register` hook in
+		// auto_verify_user_on_registration() still needs it to mark the new account
+		// as verified. That handler consumes the transient after use.
 	}
 
 	/**

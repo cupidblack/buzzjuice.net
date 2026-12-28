@@ -32,6 +32,50 @@ if ( ! function_exists( 'mycred_get_woocommerce_settings' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'mycred_woo_plus_gateway_active' ) ) :
+	function mycred_woo_plus_gateway_active() {
+		return class_exists( 'MyCRED_Woocommerce_Plus_Multi_Point_Type', false );
+	}
+endif;
+
+if ( ! function_exists( 'mycred_woo_empty_block_extension_data' ) ) :
+	function mycred_woo_empty_block_extension_data() {
+		return array(
+			'mycred_woo_total'         => '',
+			'mycred_woo_total_label'   => '',
+			'mycred_woo_balance'       => '',
+			'mycred_woo_balance_label' => '',
+			'payment_gateway'          => '',
+		);
+	}
+endif;
+
+if ( ! function_exists( 'mycred_woo_parse_gateway_text' ) ) :
+	/**
+	 * Replace myCred template tags in gateway labels shown on cart/checkout.
+	 *
+	 * @param string $text       Label or description.
+	 * @param string $point_type Point type key.
+	 * @return string
+	 */
+	function mycred_woo_parse_gateway_text( $text, $point_type = MYCRED_DEFAULT_TYPE_KEY ) {
+		if ( ! is_string( $text ) || $text === '' ) {
+			return $text;
+		}
+
+		if ( ! function_exists( 'mycred' ) ) {
+			return $text;
+		}
+
+		$mycred = mycred( $point_type );
+		if ( ! is_object( $mycred ) || ! method_exists( $mycred, 'template_tags_general' ) ) {
+			return $text;
+		}
+
+		return $mycred->template_tags_general( $text );
+	}
+endif;
+
 if ( ! function_exists( 'numberBetween' ) ) :
 	function numberBetween( $min, $value, $max ) {
 		

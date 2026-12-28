@@ -13,13 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	/**
 	* Cev Customer Email Verification Social Login Class.
 	*/
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class WC_Customer_Email_Verification_Social_Login {
 
 	/**
 	* Get the class instance
 	*
 	* @since  1.0.0
-	* @return customer-email-verification-pro
+	* @return WC_Customer_Email_Verification_Social_Login
 	*/
 	public static function get_instance() {
 
@@ -62,8 +63,8 @@ class WC_Customer_Email_Verification_Social_Login {
 		}
 
 		add_action('woocommerce_created_customer', array( $this ,'woocommerce_created_customer_for_social_login'), 10, 3 );
-		add_action('wc_social_login_before_user_login', array( $this ,'wc_social_login_before_user_login_for_social_login'), 10, 3 );
-		add_action('nsl_login', array( $this ,'nsl_login_for_nextend_social_login'), 10, 2 );
+		add_action('wc_social_login_before_user_login', array( $this ,'wc_social_login_before_user_login_for_social_login'), 10, 1 );
+		add_action('nsl_login', array( $this ,'nsl_login_for_nextend_social_login'), 10, 1 );
 	}
 	
 	/*
@@ -80,25 +81,64 @@ class WC_Customer_Email_Verification_Social_Login {
 	public function woocommerce_created_customer_for_social_login( $user_id, $userdata, $password_generated ) {
 		if ( isset( $userdata[ 'cev_auto_verify' ] ) && 1 == $userdata[ 'cev_auto_verify' ] ) {
 			update_user_meta( $user_id, 'customer_email_verified', 'true');
-			
-			/*if ( get_option('delay_new_account_email_customer') =='1' ) {				
+			$this->log_social_login_verified( $user_id, 'social_google' );
+
+			/*if ( get_option('delay_new_account_email_customer') =='1' ) {
 				$this->enable_new_account_creation_email_pro( $user_id );
 			}*/
 		}
 	}
 	/*
-	* before user login to auto verify user 
+	* before user login to auto verify user
 	*/
-	
+
 	public function wc_social_login_before_user_login_for_social_login( $user_id ) {
-		update_user_meta( $user_id, 'customer_email_verified', 'true');	
+		update_user_meta( $user_id, 'customer_email_verified', 'true');
+		$this->log_social_login_verified( $user_id, 'social_wc' );
 	}
 	/*
-	* nextend social login to use this auto verify user 
+	* nextend social login to use this auto verify user
 	*/
-	
+
 	public function nsl_login_for_nextend_social_login( $user_id ) {
-		update_user_meta( $user_id, 'customer_email_verified', 'true');	
+		update_user_meta( $user_id, 'customer_email_verified', 'true');
+		$this->log_social_login_verified( $user_id, 'social_nextend' );
+	}
+
+	/**
+	 * Analytics helper — log an otp_verified event for a social-login
+	 * user who was auto-verified (no OTP was ever sent; trust the
+	 * social provider's email-ownership proof).
+	 *
+	 * Guarded so a missing helper never breaks the social-login flow.
+	 *
+	 * @since 2.10.0
+	 * @param int    $user_id  WP user ID just auto-verified.
+	 * @param string $provider Short provider tag for the `extra` JSON
+	 *                         (`social_google`, `social_wc`, `social_nextend`).
+	 * @return void
+	 */
+	private function log_social_login_verified( $user_id, $provider ) {
+		if ( ! function_exists( 'cev_pro' )
+			|| ! cev_pro()
+			|| ! isset( cev_pro()->function )
+			|| ! method_exists( cev_pro()->function, 'log_event' )
+		) {
+			return;
+		}
+
+		$user_obj = get_user_by( 'id', (int) $user_id );
+		if ( ! $user_obj ) {
+			return;
+		}
+
+		cev_pro()->function->log_event(
+			$user_obj->user_email,
+			'otp_verified',
+			'social_login',
+			array( 'provider' => $provider ),
+			(int) $user_id
+		);
 	}
 	
 	/*
@@ -116,6 +156,8 @@ class WC_Customer_Email_Verification_Social_Login {
 		$new_customer_data = get_userdata( $user_id );	
 		$user_pass = $new_customer_data->user_pass;	
 		$email = $emails['WC_Email_Customer_New_Account'];
-		$email->trigger( $user_id, $user_pass, false );			
+		if ( $email instanceof WC_Email_Customer_New_Account ) {
+			$email->trigger( $user_id, $user_pass, false );
+		}
 	}
 }

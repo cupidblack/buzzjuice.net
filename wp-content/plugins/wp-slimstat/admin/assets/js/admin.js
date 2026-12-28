@@ -1,3 +1,19 @@
+function SlimStatReportBody(id) {
+    return jQuery("#" + id + " .inside");
+}
+
+/** Encode selected filters before navigation so reload and history can restore them. */
+function SlimStatFilterUrl(url, form) {
+    const target = new URL(url, window.location.href);
+    Array.from(target.searchParams.keys()).forEach(name => {
+        if (name.startsWith('fs[')) target.searchParams.delete(name);
+    });
+    form.querySelectorAll('input[name]').forEach(input => {
+        if (input.name.startsWith('fs[')) target.searchParams.set(input.name, input.value);
+    });
+    return target;
+}
+
 if (typeof SlimStatAdminParams == "undefined") {
     SlimStatAdminParams = {
         async_load: "no",
@@ -23,16 +39,248 @@ jQuery(document).on("click", "#slimstat-clear-cache", function (e) {
             dataType: "json",
         })
         .done(function (result) {
-            alert(result.data || "Cache cleared!");
+            alert(result.data || window.wpSlimstatI18n.__("Cache cleared!", "wp-slimstat"));
         })
         .fail(function (xhr) {
-            alert("Cache clear failed!");
+            alert(window.wpSlimstatI18n.__("Cache clear failed!", "wp-slimstat"));
         })
         .always(function () {
             $btn.prop("disabled", false);
             $btn.next(".loading").remove();
         });
 });
+
+/**
+ * Check the viewer's saved segment against the server-provided personal-field list.
+ * @param {Element} body Heatmaps report container.
+ * @returns {boolean} Whether this selection must stay out of copied AI prompts.
+ */
+function SlimStatHeatmapPersonalFilter(body) {
+    const who = body.querySelector('.ss-hmv [name="who"]');
+    const button = body.querySelector('.slimstat-ai-prompt');
+    if (!who || !button || !who.value.startsWith("fs:")) return false;
+    const personal = (button.dataset.personalFilters || "").split(",");
+    return who.value.slice(3).split("&&&").some((filter) => personal.includes(filter.trim().split(/\s+/)[0]));
+}
+
+jQuery(function () {
+    const body = document.querySelector(".ss-hm");
+    const who = body && body.querySelector('.ss-hmv [name="who"]');
+    const button = body && body.querySelector('.slimstat-ai-prompt');
+    if (!who || !button) return;
+    body.querySelector('.ss-hmv-bar').append(button);
+    const analysis = body.querySelector('.slimstat-ai-analyze');
+    if (analysis) body.querySelector('.ss-hmv-bar').append(analysis);
+    const update = () => { button.hidden = SlimStatHeatmapPersonalFilter(body); if (analysis) analysis.hidden = button.hidden; };
+    who.addEventListener("change", update);
+    window.addEventListener("popstate", update);
+    update();
+});
+
+/**
+ * Extract displayed aggregate data, including active chart series and report filters.
+ * Locked previews, loading states and personal heatmap segments produce no rows.
+ * @param {Element|null} body Report body, Ecommerce dashboard or Heatmaps container.
+ * @returns {string[]} Clipboard rows formatted as "cell | cell" lines.
+ */
+function SlimStatReportRows(body) {
+    const { __, sprintf } = window.wpSlimstatI18n;
+    if (!body || body.querySelector(".slimstat-empty")) return [];
+    const text = (node) => node.textContent.trim().replace(/\s+/g, " ");
+    const visible = (node) => !node.closest("[hidden]") && getComputedStyle(node).visibility !== "hidden";
+    const cells = (row) => Array.from(row.cells).filter((cell) => !cell.hidden).map(text).join(" | ");
+    if (body.matches(".ss-hm")) {
+        const viewer = body.querySelector(".ss-hmv");
+        if (viewer) {
+            const status = viewer.querySelector(".ss-hmv-state");
+            // A blocked preview still has aggregate data; a failed data request does not.
+            const failed = !status.hidden && status.querySelector("button") && !status.querySelector("a");
+            if (SlimStatHeatmapPersonalFilter(body) || failed || viewer.querySelector('.ss-hmv-frame.is-loading, .ss-hmv-frame[aria-busy="true"]')) return [];
+            const scope = viewer.querySelector(".ss-hmv-scope");
+            if (!scope || !text(scope)) return [];
+            const rows = [text(viewer.querySelector(".ss-hmv-title")), text(scope)];
+            const device = viewer.querySelector('[data-device][aria-selected="true"]');
+            /* translators: %s: selected device, such as Mobile or All devices. */
+            if (device) rows.push(sprintf(__("Device: %s", "wp-slimstat"), device.firstChild.textContent.trim()));
+            if (viewer.querySelector('[name="range"]').value === "custom") {
+                /* translators: 1: first day (YYYY-MM-DD), 2: last day (YYYY-MM-DD). */
+                rows.push(sprintf(__("Period: %1$s – %2$s", "wp-slimstat"), viewer.querySelector('[name="from"]').value, viewer.querySelector('[name="to"]').value));
+            }
+            /* translators: %s: selected visitor segment or saved filter. */
+            rows.push(sprintf(__("Visitors: %s", "wp-slimstat"), text(viewer.querySelector('[name="who"] option:checked'))));
+            const show = viewer.querySelector('[name="show"]:checked');
+            /* translators: %s: selected heatmap overlay (clicks or scroll depth). */
+            rows.push(sprintf(__("View: %s", "wp-slimstat"), text(show.closest("label"))));
+            if (show.value === "clicks") rows.push(text(viewer.querySelector('[name="type"] option:checked')));
+            viewer.querySelectorAll(".ss-hmv-side section").forEach((section) => {
+                rows.push(text(section.querySelector("h2")));
+                rows.push(...Array.from(section.querySelectorAll("li"), (item) => item.innerText.trim().split(/\s*\n\s*/).join(" | ")));
+            });
+            return rows;
+        }
+        const table = body.querySelector(".ss-hm-table");
+        if (table.hidden || table.getAttribute("aria-busy") === "true") return [];
+        const rows = Array.from(table.tBodies[0].rows).filter((row) => row.querySelector(".ss-hm-page"));
+        if (!rows.length) return [];
+        return [table.tHead.rows[0], ...rows].map((row) => Array.from(row.cells).slice(0, -1).filter((cell) => !cell.hidden).map((cell) => cell.querySelector(".ss-hm-device-locked") ? __("Available with Pro", "wp-slimstat") : cell.innerText.trim().replace(/\s*\n\s*/g, " | ")).join(" | "));
+    }
+    if (body.matches("[data-ecommerce]")) {
+        const performance = body.querySelector("[data-series]");
+        if (!performance || body.getAttribute("aria-busy") === "true") return [];
+        const rows = Array.from(body.querySelectorAll(".ss-ec-kpi:not([data-pro-locked])"), (kpi) => Array.from(kpi.children).filter(visible).map(text).join(" | "));
+        rows.push(text(body.querySelector(".ss-ec-currency summary")), text(body.querySelector("[data-chart-description]")));
+        // The exact-values table represents the active chart even while its disclosure is closed.
+        rows.push(...Array.from(body.querySelectorAll(".ss-ec-exact tr"), cells));
+        const comparison = body.querySelector(".ss-ec-comparison");
+        if (comparison && !comparison.hidden) rows.push(text(comparison));
+        body.querySelectorAll(".ss-ec-report").forEach((panel) => {
+            if (!visible(panel)) return;
+            rows.push(text(panel.querySelector(".ss-ec-report-question")));
+            rows.push(...Array.from(panel.querySelectorAll(".ss-ec-rankings > li")).filter(visible).map((row) => row.innerText.trim().split(/\s*\n\s*/).join(" | ")));
+            rows.push(...Array.from(panel.querySelectorAll(".ss-ec-footnote, .ss-ec-report-info p"), text));
+        });
+        rows.push(...Array.from(body.querySelectorAll(".ss-ec-quality summary, .ss-ec-quality-body p, .ss-ec-scope, .ss-ec-definitions dt, .ss-ec-definitions dd"), text));
+        return rows;
+    }
+    const chart = body.querySelector("[data-data]");
+    if (chart) {
+        // Series hidden from the legend stay out; the previous period comes in while it is shown.
+        const live = window.Chart && window.Chart.getChart(body.querySelector("canvas"));
+        const shown = live ? live.data.datasets.filter((ds, i) => !ds.skipLegend && live.isDatasetVisible(i)) : [];
+        if (!shown.length) return [];
+        const data = JSON.parse(chart.dataset.data || "{}");
+        const total = (ds) => ((data.totals || []).find((row) => row.period === (ds.isPrevious ? "previous" : "current")) || {})[ds.key];
+        // Previous-period values line up by position, so each row also names the day they are from.
+        const prev = shown.some((ds) => ds.isPrevious) ? data.prev_labels || [] : null;
+        const dates = (current, previous) => (prev ? [current, previous] : [current]);
+        return [
+            [...dates(__("Date", "wp-slimstat"), __("Previous date", "wp-slimstat")), ...shown.map((ds) => ds.label)],
+            ...live.data.labels.map((label, i) => [...dates(String(label).replace(/'/g, ""), prev && prev[i]), ...shown.map((ds) => ds.data[i])]),
+            [...dates(__("Total", "wp-slimstat"), ""), ...shown.map(total)],
+        ].map((cells) => cells.join(" | "));
+    }
+    const rows = Array.from(body.querySelectorAll("p"), (p) => p.innerText.trim().split(/\s*\n\s*/).join(" | ")).filter(Boolean);
+    return rows.length ? rows : body.innerText.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+// ✨ Copy Prompt: the report's rows plus the site's name, tagline and address. It goes to the
+// clipboard only; the user decides which AI tool, if any, receives it. Period and filters are
+// read from the picker and filter list on screen, so the prompt describes the rows it carries.
+jQuery(document).on("click", "button.slimstat-ai-prompt", async function (e) {
+    e.preventDefault();
+    const { __, sprintf } = window.wpSlimstatI18n;
+    const button = this;
+    const box = button.closest("[data-ecommerce], .ss-hm, .postbox");
+    const body = box.matches(".postbox") ? SlimStatReportBody(box.id)[0] : box;
+    const rows = SlimStatReportRows(body);
+    const label = button.innerHTML;
+    // Busy, not disabled: a disabled button drops keyboard focus, and the toast's Close returns it here.
+    if (button.getAttribute("aria-disabled") === "true") return;
+    const show = (text) => {
+        button.setAttribute("aria-disabled", "true");
+        button.textContent = text;
+        setTimeout(() => { button.innerHTML = label; button.removeAttribute("aria-disabled"); }, 2500);
+    };
+    if (button.dataset.report === 'slim_p10_01') {
+        const feedback = box.querySelector('.ss-ec-copy-feedback');
+        if (feedback) { feedback.textContent = ''; feedback.hidden = true; }
+        try {
+            const selection = window.SlimStatAiContext(button);
+            button.setAttribute("aria-disabled", "true");
+            const data = await wp.apiFetch({ path: '/slimstat/v1/ai/prompt', method: 'POST', data: selection });
+            if (JSON.stringify(window.SlimStatAiContext(button)) !== JSON.stringify(selection)) throw new Error(__('The report selection changed. Try copying again.', 'wp-slimstat'));
+            const copied = await window.SlimStatCopyText(data.prompt);
+            show(copied ? '✓ ' + __('Copied', 'wp-slimstat') : __('Copy failed', 'wp-slimstat'));
+            document.dispatchEvent(new CustomEvent('slimstat:ai-copy', { detail: { copied, trigger: button } }));
+        } catch (error) {
+            show(__('Copy failed', 'wp-slimstat'));
+            if (feedback) { feedback.textContent = error?.message || __('The report could not be prepared. Try again.', 'wp-slimstat'); feedback.hidden = false; }
+        }
+        return;
+    }
+    if (!rows.length) return show(__("No data to copy", "wp-slimstat"));
+
+    // Visitor text cannot open or close a section of the prompt.
+    const inert = (text) => text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const range = box.querySelector(".ss-hmv") ? null : document.querySelector(".slimstat-date-range-input");
+    const filters = Array.from(document.querySelectorAll(".slimstat-filter-list li"), (li) => inert(li.innerText.trim())).filter(Boolean);
+    if (box.matches(".ss-hm") && !box.querySelector(".ss-hmv")) {
+        const device = box.querySelector('[name="device"]');
+        const search = box.querySelector('[name="q"]');
+        /* translators: %s: selected device, such as Mobile or All devices. */
+        filters.push(sprintf(__("Device: %s", "wp-slimstat"), inert(device.selectedOptions[0].textContent)));
+        /* translators: %s: text used to search page addresses. */
+        if (search.value.trim()) filters.push(sprintf(__("Search: %s", "wp-slimstat"), inert(search.value.trim())));
+    }
+    const pagination = box.querySelector(".pagination, .ss-hm-pager:not([hidden]) span");
+    const prompt = [
+        SlimStatAdminParams.ai_instructions.intro,
+        "",
+        "<website_context>",
+        /* translators: 1: site title, 2: site address. */
+        sprintf(__("Site: %1$s (%2$s)", "wp-slimstat"), SlimStatAdminParams.site_name, SlimStatAdminParams.site_url),
+        /* translators: %s: site tagline. */
+        SlimStatAdminParams.site_description ? sprintf(__("Description: %s", "wp-slimstat"), SlimStatAdminParams.site_description) : null,
+        "</website_context>",
+        "",
+        "<report>",
+        /* translators: %s: report title. */
+        sprintf(__("Report: %s", "wp-slimstat"), button.dataset.title),
+        /* translators: %s: what the report shows. */
+        button.dataset.about ? sprintf(__("About: %s", "wp-slimstat"), button.dataset.about) : null,
+        /* translators: 1: first day (YYYY-MM-DD), 2: last day (YYYY-MM-DD). */
+        range ? sprintf(__("Period: %1$s – %2$s", "wp-slimstat"), range.dataset.start, range.dataset.end) : null,
+        /* translators: %s: the active filters, separated by semicolons, or "none". */
+        sprintf(__("Filters: %s", "wp-slimstat"), filters.length ? filters.join("; ") : __("none", "wp-slimstat")),
+        /* translators: %s: the pagination text, such as "1–20 of 45". */
+        pagination ? sprintf(__("Rows shown: %s", "wp-slimstat"), pagination.innerText.trim()) : null,
+        body.querySelector(".slimstat-pct") ? __("Percentages in brackets are SlimStat’s: each row’s share of the period total, not of this list.", "wp-slimstat") : null,
+        "</report>",
+        "",
+        "<data>",
+        ...rows.map(inert),
+        "</data>",
+        "",
+        "<task>",
+        ...SlimStatAdminParams.ai_instructions.tasks,
+        "</task>",
+        "",
+        "<rules>",
+        ...SlimStatAdminParams.ai_instructions.rules,
+        "</rules>",
+    ].filter((line) => line !== null).join("\n");
+
+    const copied = await window.SlimStatCopyText(prompt);
+    show(copied ? "✓ " + __("Copied", "wp-slimstat") : __("Copy failed", "wp-slimstat"));
+    document.dispatchEvent(new CustomEvent('slimstat:ai-copy', { detail: { copied, trigger: button } }));
+});
+
+/**
+ * Copy text with a selection fallback for plain HTTP or denied clipboard permissions.
+ *
+ * @param {string} text Plain text to copy.
+ * @returns {Promise<boolean>} True only when a clipboard method succeeds.
+ */
+window.SlimStatCopyText = async function (text) {
+    let copied = false;
+    try {
+        if (navigator.clipboard) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+        }
+    } catch (_) { /* Plain HTTP and denied clipboard permissions use a selection below. */ }
+    if (!copied) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;opacity:0";
+        (document.querySelector('dialog[open]') || document.body).appendChild(area);
+        area.select();
+        try { copied = document.execCommand("copy"); } catch (_) { /* Reported below. */ }
+        area.remove();
+    }
+    return copied;
+};
 
 // ----- TABLE OF CONTENTS -----------------------------------------------------------
 //
@@ -285,14 +533,6 @@ jQuery(document).on("click", "#slimstat-clear-cache", function (e) {
                         $triggerField.on("change.conditionalFields", function () {
                             self.updateAllConditionals(fieldId);
                         });
-
-                        // For checkbox toggles, also listen to switchChange event
-                        if ($triggerField.hasClass("slimstat-checkbox-toggle")) {
-                            $triggerField.off("switchChange.bootstrapSwitch.conditionalFields");
-                            $triggerField.on("switchChange.bootstrapSwitch.conditionalFields", function () {
-                                self.updateAllConditionals(fieldId);
-                            });
-                        }
                     }
                 });
             });
@@ -309,10 +549,12 @@ jQuery(document).on("click", "#slimstat-clear-cache", function (e) {
 })(jQuery);
 
 jQuery(function () {
+    // Report bodies scroll independently, including summaries without any links.
+    jQuery('.postbox[id^="slim_"] > .inside').attr('tabindex', '0');
+
     // Show Tracking Request Method only when Tracking Mode = Client
     function toggleTrackingRequestMethod() {
-        var selector = "input.slimstat-checkbox-toggle#javascript_mode[type=checkbox]";
-        var clientMode = jQuery(selector).prop("checked");
+        var clientMode = jQuery("#javascript_mode").prop("checked");
         var $row = jQuery("#tracking_request_method").closest("tr");
         if (clientMode) {
             $row.fadeIn(250);
@@ -321,9 +563,8 @@ jQuery(function () {
         }
     }
     toggleTrackingRequestMethod();
-    var toggleSelector = "input.slimstat-checkbox-toggle#javascript_mode[type=checkbox]";
-    jQuery(document).on("change", toggleSelector, toggleTrackingRequestMethod);
-    jQuery(document).on("switchChange.bootstrapSwitch", toggleSelector, toggleTrackingRequestMethod);
+    // A radio fires change only on the option being checked, so listen on both.
+    jQuery(document).on("change", 'input[name="options[javascript_mode]"]', toggleTrackingRequestMethod);
 
     // Geolocation provider-based UI toggles
     function toggleGeoUi() {
@@ -448,7 +689,7 @@ jQuery(function () {
             clean_filters = SlimStatAdmin.get_query_string_filters(jQuery(this).attr("href").split("?")[1].substring(1));
             if (typeof clean_filters["fs[start_from]"] == "string") {
                 isPagination = true;
-                jQuery('<input type="hidden" name="fs[start_from]" class="slimstat-post-filter slimstat-temp-filter" value="' + clean_filters["fs[start_from]"] + '">').appendTo("#slimstat-filters-form");
+                jQuery('<input>', { type: 'hidden', name: 'fs[start_from]', class: 'slimstat-post-filter slimstat-temp-filter', value: clean_filters['fs[start_from]'] }).appendTo('#slimstat-filters-form');
             }
         }
 
@@ -468,14 +709,57 @@ jQuery(function () {
 
     // Asynchronous reports are loaded dynamically after the page loads
     if (SlimStatAdminParams.async_load == "on") {
-        var base = jQuery.when({});
+        var pendingReports = [];
+        var activeReports = 0;
+        function loadReports() {
+            while (activeReports < 3 && pendingReports.length) {
+                var reportId = pendingReports.shift();
+                // Pagination or a manual refresh may have loaded this queued report already.
+                if (jQuery("#" + reportId).data("slimstat-refresh")) continue;
+                var batchIds = [];
+                var freeIds = SlimStatAdminParams.batch_report_ids || [];
+                if (freeIds.indexOf(reportId) !== -1) {
+                    batchIds.push(reportId);
+                    pendingReports = pendingReports.filter(function (id) {
+                        if (jQuery('#' + id).data('slimstat-refresh')) return false;
+                        if (batchIds.length < 25 && freeIds.indexOf(id) !== -1) {
+                            batchIds.push(id);
+                            return false;
+                        }
+                        return true;
+                    });
+                }
+                activeReports++;
+                var loading = batchIds.length ? SlimStatAdmin.refresh_reports(batchIds) : SlimStatAdmin.refresh_report(reportId)();
+                jQuery.when(loading).always(function () {
+                    activeReports--;
+                    loadReports();
+                });
+            }
+        }
+        var reportObserver = window.IntersectionObserver ? new window.IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    reportObserver.unobserve(entry.target);
+                    pendingReports.push(entry.target.id);
+                }
+            });
+            loadReports();
+        }, { rootMargin: '200px' }) : null;
         jQuery("div[id^=slim_p]").each(function () {
+            // Customize uses report IDs for layout placeholders, without a report body.
+            if (!SlimStatReportBody(this.id).length) return;
             // Skip Charts
             if (jQuery(this).find(".chart-placeholder, .refresh-timer").length == 0) {
-                jQuery("#" + jQuery(this).attr("id") + " .inside").html('<p class="loading"><i class="slimstat-font-spin4 animate-spin"></i></p>');
-                base = base.then(SlimStatAdmin.refresh_report(jQuery(this).attr("id")));
+                SlimStatReportBody(jQuery(this).attr("id")).html('<p class="loading"><i class="slimstat-font-spin4 animate-spin"></i></p>');
+                if (reportObserver) {
+                    reportObserver.observe(this);
+                } else {
+                    pendingReports.push(this.id);
+                }
             }
         });
+        loadReports();
     }
 
     //
@@ -500,7 +784,7 @@ jQuery(function () {
                 placeholder: __("Select value...", "wp-slimstat"),
                 searchPlaceholder: __("Search...", "wp-slimstat"),
                 noResultsText: __("No results found", "wp-slimstat"),
-                noMatchesText: __("No matches — click Apply to filter by this value.", "wp-slimstat"),
+                noMatchesText: __("No matches. Select Apply to filter by this value.", "wp-slimstat"),
                 loadingText: __("Loading...", "wp-slimstat"),
                 allowClear: true,
                 ...options,
@@ -520,7 +804,10 @@ jQuery(function () {
         }
 
         init() {
+            const hadFocus = document.activeElement === this.element;
+            const selection = hadFocus ? [this.element.selectionStart, this.element.selectionEnd] : null;
             this.createWrapper();
+            this.setDisabled(this.isDisabled());
             this.bindEvents();
             // Seed the display + selected state from any value the host input
             // already carries (edit mode / template prefill). Without this a
@@ -529,6 +816,13 @@ jQuery(function () {
             // values that aren't in the (possibly not-yet-loaded) option list are
             // kept as typed text; setOptions() highlights them if a match arrives. (#4)
             this.seedFromInputValue();
+            // Async options can arrive while the user is typing in the original input.
+            if (hadFocus) {
+                this.open();
+                const searchInput = this.searchContainer.querySelector("input");
+                searchInput.value = this.element.value;
+                searchInput.setSelectionRange(...selection);
+            }
         }
 
         seedFromInputValue() {
@@ -553,8 +847,17 @@ jQuery(function () {
             this.selectWrapper = document.createElement("div");
             this.selectWrapper.className = "slimstat-select-wrapper";
 
-            this.display = document.createElement("div");
+            this.display = document.createElement("button");
+            this.display.type = "button";
+            this.display.setAttribute("aria-expanded", "false");
             this.display.className = "slimstat-select-display slimstat-placeholder";
+            const fieldLabel = this.element.getAttribute("aria-label") || this.element.labels?.[0]?.textContent;
+            if (fieldLabel) {
+                const labelSpan = document.createElement("span");
+                labelSpan.className = "screen-reader-text";
+                labelSpan.textContent = fieldLabel.trim() + ": ";
+                this.display.appendChild(labelSpan);
+            }
             // Create elements safely to prevent XSS
             const textSpan = document.createElement("span");
             textSpan.className = "slimstat-select-text";
@@ -577,6 +880,7 @@ jQuery(function () {
             const searchInput = document.createElement("input");
             searchInput.type = "text";
             searchInput.placeholder = this.options.searchPlaceholder;
+            searchInput.setAttribute("aria-label", this.options.searchPlaceholder);
             this.searchContainer.appendChild(searchInput);
 
             this.optionsContainer = document.createElement("div");
@@ -638,14 +942,10 @@ jQuery(function () {
                 if (e.key === "Escape") {
                     this.close();
                 } else if (e.key === "Enter") {
-                    // Commit the typed value immediately instead of forcing a
-                    // click-outside. The value is already in the hidden input via
-                    // syncTypedValue(); close() reflects it in the display, and we
-                    // dispatch change ourselves because Enter doesn't blur. (#14)
-                    // preventDefault stops Enter from submitting the enclosing form.
+                    // Commit without submitting the form; restoring focus also
+                    // dispatches change through the search input's blur handler.
                     e.preventDefault();
                     this.close();
-                    this.dispatchChange();
                 }
             });
 
@@ -799,6 +1099,7 @@ jQuery(function () {
         }
 
         selectOption(option) {
+            if (this.isDisabled()) return;
             this.selectedValue = option.value;
             this.selectedText = option.label;
             this.selectedOption = option;
@@ -862,7 +1163,14 @@ jQuery(function () {
 
         isDisabled() {
             // is_empty / is_not_empty operators mark the value field inert.
-            return this.element.readOnly || this.selectWrapper.style.pointerEvents === "none";
+            return this.element.disabled || this.element.readOnly || this.selectWrapper.style.pointerEvents === "none";
+        }
+
+        setDisabled(disabled) {
+            if (disabled) this.close();
+            this.display.disabled = disabled;
+            this.selectWrapper.style.pointerEvents = disabled ? "none" : "auto";
+            this.selectWrapper.style.opacity = disabled ? "0.5" : "1";
         }
 
         syncTypedValue(value) {
@@ -995,9 +1303,10 @@ jQuery(function () {
         }
 
         open() {
-            if (this.isOpen) return;
+            if (this.isOpen || this.isDisabled()) return;
 
             this.isOpen = true;
+            this.display.setAttribute("aria-expanded", "true");
             this.selectWrapper.classList.add("slimstat-select-open");
             this.dropdown.style.display = "block";
 
@@ -1014,6 +1323,12 @@ jQuery(function () {
             if (!this.isOpen) return;
 
             this.isOpen = false;
+            this.display.setAttribute("aria-expanded", "false");
+            // Return keyboard focus before hiding its current control. Outside
+            // clicks keep focus on the control the user moved to.
+            if (this.dropdown.contains(document.activeElement)) {
+                this.display.focus();
+            }
             this.selectWrapper.classList.remove("slimstat-select-open");
             this.dropdown.style.display = "none";
 
@@ -1095,9 +1410,16 @@ jQuery(function () {
             from: '',
             to: ''
         };
+        // The picker shows the window the reports queried; tab links carry it as fs[...], never as type.
+        var picker = document.querySelector('.slimstat-date-range-input[data-start][data-end]');
 
-        // First, check URL parameters
-        if (urlParams.has('type')) {
+        if (picker) {
+            timeRange.type = 'custom';
+            timeRange.from = picker.getAttribute('data-start');
+            timeRange.to = picker.getAttribute('data-end');
+        }
+        // Then, check URL parameters
+        else if (urlParams.has('type')) {
             var typeParam = urlParams.get('type');
             if (typeParam === 'custom' && urlParams.has('from') && urlParams.has('to')) {
                 timeRange.type = 'custom';
@@ -1227,7 +1549,7 @@ jQuery(function () {
                             placeholder: __('Select value...', 'wp-slimstat'),
                             searchPlaceholder: __('Search options...', 'wp-slimstat'),
                             noResultsText: noResultsText,
-                            noMatchesText: __('No matches — click Apply to filter by this value.', 'wp-slimstat'),
+                            noMatchesText: __('No matches. Select Apply to filter by this value.', 'wp-slimstat'),
                             loadingText: __('Loading options...', 'wp-slimstat'),
                             serverSearchAction: 'slimstat_get_filter_options',
                             serverSearchDimension: dimension,
@@ -1268,16 +1590,14 @@ jQuery(function () {
 
             // Disable searchable select if it exists
             if (searchableSelectInstance) {
-                searchableSelectInstance.selectWrapper.style.pointerEvents = "none";
-                searchableSelectInstance.selectWrapper.style.opacity = "0.5";
+                searchableSelectInstance.setDisabled(true);
             }
         } else {
             $textInput.removeAttr("readonly");
 
             // Enable searchable select if it exists
             if (searchableSelectInstance) {
-                searchableSelectInstance.selectWrapper.style.pointerEvents = "auto";
-                searchableSelectInstance.selectWrapper.style.opacity = "1";
+                searchableSelectInstance.setDisabled(false);
             }
         }
     });
@@ -1334,7 +1654,7 @@ jQuery(function () {
 
         var element = jQuery(this);
         jQuery.post(ajaxurl, data, function (response) {
-            element.text(response).fadeOut(1500);
+            element.text(response).delay(1500).hide(0);
         });
     });
 
@@ -1379,13 +1699,30 @@ jQuery(function () {
         });
     });
 
-    // Since we handle all "filter links" as POST requests (see code here above), we need to add dummy form tag to the dashboard,
-    // for when our reports are displayed on that page
-    if (!jQuery("#slimstat-filters-form").length) {
-        jQuery('<form id="slimstat-filters-form" method="post"/>').appendTo("body");
+    // Keep POST-selected filters when the browser restores a report with a GET request.
+    if (jQuery("#slimstat-filters-form").length) {
+        var currentUrl = SlimStatFilterUrl(window.location.href, document.getElementById('slimstat-filters-form'));
+        window.history.replaceState(window.history.state, '', currentUrl);
     }
 
-    jQuery(document).on("click", ".slimstat-filter-link, #toplevel_page_slimview1 a, #wp-admin-bar-slimstat-header li a", function (e) {
+    // Since we handle all "filter links" as POST requests (see code here above), we need to add dummy form tag to the dashboard,
+    // for when our reports are displayed on that page
+    // Pages without the filter bar (AI Analysis, Email Report, Settings) pass the shared dates and filters they arrived with on to the next report.
+    if (!jQuery("#slimstat-filters-form").length) {
+        jQuery('<form id="slimstat-filters-form" method="post"/>').appendTo("body");
+        SlimStatAdmin.add_url_filters_to_form(window.location.href);
+    }
+
+    jQuery('#slimstat-filters-form').on('submit', function () {
+        this.action = SlimStatFilterUrl(this.action, this).href;
+    });
+
+    jQuery(document).on("click", ".slimstat-filter-link, #toplevel_page_slimview1 a, #wp-admin-bar-slimstat-header li a:not([target='_blank'])", function (e) {
+        // Another handler claimed this click (the country-to-city drilldown opens a dialog).
+        if (e.isDefaultPrevented()) {
+            return true;
+        }
+
         url = jQuery(this).attr("href");
 
         // If this link doesn't have a valid HREF attribute, bail
@@ -1455,7 +1792,23 @@ jQuery(function () {
     // ----- BEGIN: CUSTOMIZER -------------------------------------------------------
     //
 
-    // Initialize sortable for customizer layout
+    function slimstatSaveLayout() {
+        var data = {
+            action: "meta-box-order",
+            _ajax_nonce: jQuery("#meta-box-order-nonce").val(),
+            page: SlimStatAdminParams.page_location + "_page_slimlayout" + (SlimStatAdminParams.layout_scope === "network" ? "-network" : ""),
+            slimstat_layout_scope: SlimStatAdminParams.layout_scope,
+            _slimstat_nonce: SlimStatAdminParams.network_layout_nonce,
+            page_columns: 0,
+        };
+        jQuery(".slimstat-layout .meta-box-sortables").each(function () {
+            var area = this.id.split("-")[0];
+            data["order[" + area + "]"] = jQuery(this).sortable("toArray").join(",");
+            jQuery(this).find(".slimstat-report-location").val(area);
+        });
+        jQuery.post(ajaxurl, data);
+    }
+
     if (jQuery(".slimstat-layout").length && jQuery(".meta-box-sortables").length) {
         jQuery(".slimstat-layout .meta-box-sortables").sortable({
             connectWith: ".meta-box-sortables",
@@ -1469,52 +1822,34 @@ jQuery(function () {
             forcePlaceholderSize: true,
             helper: "clone",
             opacity: 0.65,
-            stop: function (event, ui) {
-                // Save the new order
-                var data = {
-                    action: "meta-box-order",
-                    _ajax_nonce: jQuery("#meta-box-order-nonce").val(),
-                    page: SlimStatAdminParams.page_location + "_page_slimlayout",
-                    page_columns: 0,
-                };
-
-                jQuery(".meta-box-sortables").each(function () {
-                    data["order[" + this.id.split("-")[0] + "]"] = jQuery(this).sortable("toArray").join(",");
-                });
-
-                jQuery.post(ajaxurl, data);
-            },
+            stop: slimstatSaveLayout,
         });
     }
 
-    // Clone and delete report placeholders
-    jQuery(".slimstat-layout .slimstat-header-buttons a").on("click", function (e) {
-        e.preventDefault();
-        if (jQuery(this).hasClass("slimstat-font-docs")) {
-            jQuery(this).removeClass("slimstat-font-docs").addClass("slimstat-font-trash").parents(".postbox").clone(true).appendTo(jQuery(this).parents(".meta-box-sortables"));
-            jQuery(this).removeClass("slimstat-font-trash").addClass("slimstat-font-docs");
-        } else if (jQuery(this).hasClass("slimstat-font-minus-circled")) {
-            jQuery(this).removeClass("slimstat-font-minus-circled").parents(".postbox").appendTo(jQuery("#postbox-container-inactive .meta-box-sortables"));
-        } else {
-            jQuery(this).parents(".postbox").remove();
-        }
-
-        // Save the new groups
-        var data = {
-            action: "meta-box-order",
-            _ajax_nonce: jQuery("#meta-box-order-nonce").val(),
-            page: SlimStatAdminParams.page_location + "_page_slimlayout",
-            page_columns: 0,
-        };
-
-        jQuery(".meta-box-sortables").each(function () {
-            data["order[" + this.id.split("-")[0] + "]"] = jQuery(this).sortable("toArray").join(",");
-        });
-
-        jQuery.post(ajaxurl, data);
+    // Native selects also restore inactive reports without requiring a drag gesture.
+    jQuery(".slimstat-layout").on("change", ".slimstat-report-location", function () {
+        var destination = jQuery("#postbox-container-" + this.value + " .meta-box-sortables");
+        if (destination.length !== 1) return;
+        jQuery(this).closest(".postbox").appendTo(destination);
+        slimstatSaveLayout();
     });
 
-    //
+    jQuery(".slimstat-layout .slimstat-header-buttons button").on("click", function (e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        if ($btn.hasClass("slimstat-font-docs")) {
+            var del = $btn.data("delete-label");
+            $btn.parents(".postbox").clone(true).appendTo($btn.parents(".meta-box-sortables"))
+                .find(".slimstat-font-docs").removeClass("slimstat-font-docs").addClass("slimstat-font-trash").attr({ title: del, "aria-label": del });
+        } else if ($btn.hasClass("slimstat-font-minus-circled")) {
+            $btn.parents(".postbox").appendTo(jQuery("#postbox-container-inactive .meta-box-sortables"));
+            $btn.remove();
+        } else {
+            $btn.parents(".postbox").remove();
+        }
+        slimstatSaveLayout();
+    });
+
     // ----- END: CUSTOMIZER ---------------------------------------------------------
 
     // ----- BEGIN: MISCELLANEOUS ----------------------------------------------------
@@ -1597,7 +1932,9 @@ jQuery(function () {
         tooltip_content = jQuery(this).find(".slimstat-tooltip-content:not(.expanded)");
 
         if (typeof tooltip_content == "undefined" || tooltip_content == null || tooltip_content.length == 0) {
-            tooltip_content = jQuery(this).attr("title");
+            // A title attribute is plain text, and attr() returns it entity-decoded.
+            // qTip inserts content.text as HTML, so escape it first.
+            tooltip_content = jQuery("<div>").text(jQuery(this).attr("title") || "").html();
         } else {
             tooltip_content = tooltip_content[0].innerHTML;
         }
@@ -1639,10 +1976,11 @@ jQuery(function () {
         jQuery("#slimstat-modal-dialog").dialog({
             autoOpen: false,
             closeOnEscape: true,
-            closeText: "",
+            closeText: __("Close", "wp-slimstat"),
             draggable: true,
             modal: true,
             open: function () {
+                jQuery(this).parent().find(".ui-dialog-titlebar-close").attr("aria-label", __("Close", "wp-slimstat"));
                 jQuery(".ui-widget-overlay, .close-dialog").on("click", function () {
                     jQuery("#slimstat-modal-dialog").dialog("close");
                 });
@@ -1653,7 +1991,6 @@ jQuery(function () {
     }
 
     // BootstrapSwitch (pretty checkboxes in settings)
-    jQuery("input.slimstat-checkbox-toggle").not("[data-switch-no-init]").bootstrapSwitch();
 
     // TagEditor
     jQuery("textarea.slimstat-taglist").tagEditor({
@@ -1693,11 +2030,69 @@ var SlimStatAdmin = {
     // could fire well within refresh_interval seconds of the manual refresh.
     _resetAutoRefreshSchedule: null,
 
+    refresh_reports: function (ids) {
+        var requests = [];
+        var pending = ids.map(function (id) {
+            var response = jQuery.Deferred();
+            var item = { id: id, response: response };
+            // Reuse the single-report renderer, including charts, pagination and stale-response guards.
+            var loaded = SlimStatAdmin.refresh_report(id, { request: function (data) {
+                item.data = data;
+                return response.promise();
+            } })();
+            item.token = jQuery('#' + id).data('slimstat-refresh');
+            requests.push(item);
+            return loaded;
+        });
+        if (!requests.length) return jQuery.Deferred().resolve().promise();
+        var data = jQuery.extend({}, requests[0].data, { action: 'slimstat_load_reports', report_ids: ids, granularities: {} });
+        delete data.report_id;
+        delete data.granularity;
+        requests.forEach(function (item) { data.granularities[item.id] = item.data.granularity || ''; });
+        var fallback = [];
+        function retryNext() {
+            var item = fallback.shift();
+            if (!item) return;
+            if (jQuery('#' + item.id).data('slimstat-refresh') !== item.token) {
+                item.response.reject();
+                retryNext();
+                return;
+            }
+            // One fallback per batch at a time keeps the outer three-request bound intact.
+            jQuery.ajax({ method: 'POST', url: ajaxurl, data: item.data })
+                .done(function (html) { item.response.resolve(html); })
+                .fail(function () { item.response.reject(); })
+                .always(retryNext);
+        }
+        jQuery.ajax({ method: 'POST', url: ajaxurl, data: data, dataType: 'json' })
+            .done(function (payload) {
+                requests.forEach(function (item) {
+                    var html = payload && payload.success && payload.data && payload.data[item.id];
+                    if (typeof html === 'string') item.response.resolve(html);
+                    else fallback.push(item);
+                });
+            })
+            .fail(function (xhr) {
+                // Navigation/network cancellation has no HTTP response; do not fan it out into new requests.
+                if (xhr.status === 0) {
+                    requests.forEach(function (item) { item.response.reject(); });
+                } else {
+                    fallback = requests.slice();
+                }
+            })
+            .always(retryNext);
+        return jQuery.when.apply(jQuery, pending);
+    },
+
     refresh_report: function (id, opts) {
         opts = opts || {};
+        if (id === 'slim_p10_01' && window.SlimStatEcommerce) {
+            return function () { return window.SlimStatEcommerce.refresh(opts); };
+        }
         return function () {
-            var inner_content = "#" + id + " .inside";
             var defer = jQuery.Deferred();
+            var report = jQuery("#" + id);
+            report.data("slimstat-refresh", defer);
             var granularity = jQuery("#" + id + " .slimstat-granularity-select").val();
             // Fallback to localStorage when the select is missing or about to be destroyed
             if (!granularity && jQuery("#" + id).hasClass("chart")) {
@@ -1706,20 +2101,29 @@ var SlimStatAdmin = {
             // #258 B3 — Skip the spinner injection for the Access Log so the user's
             // scroll position is not destroyed before the AJAX even returns.
             if (id != SlimStatAdmin.ACCESS_LOG_REPORT_ID) {
-                jQuery("#" + id + " .inside").html('<p class="loading"><i class="slimstat-font-spin4 animate-spin"></i></p>');
+                SlimStatReportBody(id).html('<p class="loading"><i class="slimstat-font-spin4 animate-spin"></i></p>');
             }
 
-            data = {
+            var data = {
                 action: "slimstat_load_report",
                 security: jQuery("#meta-box-order-nonce").val(),
-                page: SlimStatAdmin.get_current_tab(),
+                page: SlimStatAdmin.get_current_tab() || (jQuery("body").hasClass("index-php") ? "dashboard" : ""),
                 report_id: id,
                 granularity: granularity,
             };
 
+            // Ask for network scope explicitly when this is the network report
+            // screen. The nonce is minted server-side only for a super admin, and
+            // Pro re-checks the capability, so this says "which scope", not "may I".
+            // Absent nonce = single-site, which is the safe default.
+            if (SlimStatAdminParams.network_scope_nonce) {
+                data.slimstat_network_scope = 1;
+                data.slimstat_network_nonce = SlimStatAdminParams.network_scope_nonce;
+            }
+
             // Append the data from the hidden form
-            filters_input = jQuery("#slimstat-filters-form .slimstat-post-filter").toArray();
-            for (i in filters_input) {
+            var filters_input = jQuery("#slimstat-filters-form .slimstat-post-filter").toArray();
+            for (var i in filters_input) {
                 data[filters_input[i]["name"]] = filters_input[i]["value"];
             }
 
@@ -1748,19 +2152,22 @@ var SlimStatAdmin = {
                 SlimStatAdmin._isAccessLogInFlight = true;
             }
 
-            jQuery
-                .ajax({ method: "POST", url: ajaxurl, data: data })
+            var request = opts.request ? opts.request(data) : jQuery.ajax({ method: "POST", url: ajaxurl, data: data });
+            request
                 .done(function (response) {
+                    if (report.data("slimstat-refresh") !== defer) return;
                     var filteredResponse = jQuery("<div>").html(response);
 
                     if (id !== "slim_p8_02" && id !== "slim_p8_01") {
-                        filteredResponse.find(".pagination").remove();
-                        var paginationHtml = jQuery(response).last().html();
-                        jQuery("#" + id + " .pagination").html(paginationHtml);
+                        // Async shells have no footer yet. Keep it outside the replaceable body
+                        // so a spinner or a delayed content animation cannot erase navigation.
+                        var pagination = filteredResponse.find(".pagination").detach();
+                        report.find(".pagination").remove();
+                        report.append(pagination);
                     }
 
-                    if (jQuery("#" + id).hasClass("chart")) {
-                        jQuery(inner_content).html(filteredResponse.html());
+                    if (jQuery("#" + id).hasClass("chart") || filteredResponse.find('[id^="slimstat_chart_data_"]').length) {
+                        SlimStatReportBody(id).html(filteredResponse.html());
                         // Re-initialize chart after DOM insertion — inline scripts
                         // from the AJAX response may have run in a detached context
                         if (typeof window.reinitializeSlimStatCharts === "function") {
@@ -1777,9 +2184,9 @@ var SlimStatAdmin = {
                         // of the new page without a visible mid-AJAX jump.
                         var savedScrollTop = opts.scrollToTop
                             ? 0
-                            : (jQuery(inner_content).scrollTop() || 0);
-                        jQuery(inner_content).html(filteredResponse.html());
-                        jQuery(inner_content).scrollTop(savedScrollTop);
+                            : (jQuery("#" + id + " .inside").scrollTop() || 0);
+                        SlimStatReportBody(id).html(filteredResponse.html());
+                        jQuery("#" + id + " .inside").scrollTop(savedScrollTop);
                         SlimStatAdmin._lastManualRefreshTime = Date.now();
                         // #258 — Rearm the auto-refresh scheduler so the next tick
                         // is `refresh_interval` seconds AFTER this refresh, not
@@ -1789,22 +2196,14 @@ var SlimStatAdmin = {
                             SlimStatAdmin._resetAutoRefreshSchedule();
                         }
                     } else {
-                        jQuery(inner_content).fadeOut(500, function () {
-                            jQuery(this).html(filteredResponse.html()).fadeIn(500, function () {
-                                // #156 — for non-Access-Log reports, reset
-                                // scrollTop AFTER fadeIn completes so the
-                                // pagination "next page" lands at the top
-                                // without a visible mid-AJAX jump.
-                                if (opts.scrollToTop) {
-                                    jQuery(this).scrollTop(0);
-                                }
-                            });
-                        });
+                        // Direct swap like the chart branch: a fade held every widget ~1 s after its data arrived (#408).
+                        var body = SlimStatReportBody(id).html(filteredResponse.html());
+                        if (opts.scrollToTop) body.scrollTop(0); // #156: pagination lands at the top
                     }
                 })
                 .always(function () {
                     // Clear in-flight guard for Access Log requests
-                    if (id == SlimStatAdmin.ACCESS_LOG_REPORT_ID) {
+                    if (id == SlimStatAdmin.ACCESS_LOG_REPORT_ID && report.data("slimstat-refresh") === defer) {
                         SlimStatAdmin._isAccessLogInFlight = false;
                     }
                     defer.resolve();
@@ -2146,7 +2545,7 @@ var SlimStatAdmin = {
 
             a_pair = decoded_pair.split("=");
             if (a_pair[0].length) {
-                clean_filters[a_pair[0]] = a_pair[1];
+                clean_filters[a_pair[0]] = a_pair.slice(1).join("=");
             }
         }
 
@@ -2173,16 +2572,17 @@ var SlimStatAdmin = {
                 } else if (jQuery('input[name="' + i + '"]').length > 0) {
                     jQuery('input[name="' + i + '"]').attr("value", clean_filters[i]);
                 } else {
-                    jQuery('<input type="hidden" name="' + i + '" class="slimstat-post-filter' + is_temporary_class + '" value="' + clean_filters[i] + '">').appendTo("#slimstat-filters-form");
+                    jQuery('<input>', { type: 'hidden', name: i, class: 'slimstat-post-filter' + is_temporary_class, value: clean_filters[i] }).appendTo('#slimstat-filters-form');
                 }
             }
         }
         // Start from a clean slate
         else {
-            jQuery(".slimstat-post-filter").remove();
+            // Saved segments replace dimensions, while the selected date range stays active.
+            jQuery(".slimstat-post-filter:not(.slimstat-date-filter)").remove();
 
             for (i in clean_filters) {
-                jQuery('<input type="hidden" name="' + i + '" class="slimstat-post-filter' + is_temporary_class + '" value="' + clean_filters[i] + '">').appendTo("#slimstat-filters-form");
+                jQuery('<input>', { type: 'hidden', name: i, class: 'slimstat-post-filter' + is_temporary_class, value: clean_filters[i] }).appendTo('#slimstat-filters-form');
             }
         }
     },
@@ -3389,443 +3789,6 @@ var SlimStatAdmin = {
     });
 })(window, document);
 
-/* bootstrap-switch v3.3.4 | https://bootstrapswitch.com/ | Copyright (c) 2012-2017 Mattia Larentis & Emanuele Marchi. Released under the Apache 2.0 license. */
-(function (a, b) {
-    if ("function" == typeof define && define.amd) define(["jquery"], b);
-    else if ("undefined" != typeof exports) b(require("jquery"));
-    else {
-        b(a.jquery), (a.bootstrapSwitch = { exports: {} }.exports);
-    }
-})(this, function (a) {
-    "use strict";
-    function c(j, k) {
-        if (!(j instanceof k)) throw new TypeError("Cannot call a class as a function");
-    }
-    var d = (function (j) {
-            return j && j.__esModule ? j : { default: j };
-        })(a),
-        e =
-            Object.assign ||
-            function (j) {
-                for (var l, k = 1; k < arguments.length; k++) for (var m in ((l = arguments[k]), l)) Object.prototype.hasOwnProperty.call(l, m) && (j[m] = l[m]);
-                return j;
-            },
-        f = (function () {
-            function j(k, l) {
-                for (var n, m = 0; m < l.length; m++) (n = l[m]), (n.enumerable = n.enumerable || !1), (n.configurable = !0), "value" in n && (n.writable = !0), Object.defineProperty(k, n.key, n);
-            }
-            return function (k, l, m) {
-                return l && j(k.prototype, l), m && j(k, m), k;
-            };
-        })(),
-        g = d.default || window.jQuery || window.$,
-        h = (function () {
-            function j(k) {
-                var l = this,
-                    m = 1 < arguments.length && void 0 !== arguments[1] ? arguments[1] : {};
-                c(this, j),
-                    (this.$element = g(k)),
-                    (this.options = g.extend({}, g.fn.bootstrapSwitch.defaults, this._getElementOptions(), m)),
-                    (this.prevOptions = {}),
-                    (this.$wrapper = g("<div>", {
-                        class: function () {
-                            var o = [];
-                            return o.push(l.options.state ? "on" : "off"), l.options.size && o.push(l.options.size), l.options.disabled && o.push("disabled"), l.options.readonly && o.push("readonly"), l.options.indeterminate && o.push("indeterminate"), l.options.inverse && o.push("inverse"), l.$element.attr("id") && o.push("id-" + l.$element.attr("id")), o.map(l._getClass.bind(l)).concat([l.options.baseClass], l._getClasses(l.options.wrapperClass)).join(" ");
-                        },
-                    })),
-                    (this.$container = g("<div>", { class: this._getClass("container") })),
-                    (this.$on = g("<span>", { html: this.options.onText, class: this._getClass("handle-on") + " " + this._getClass(this.options.onColor) })),
-                    (this.$off = g("<span>", { html: this.options.offText, class: this._getClass("handle-off") + " " + this._getClass(this.options.offColor) })),
-                    (this.$label = g("<span>", { html: this.options.labelText, class: this._getClass("label") })),
-                    this.$element.on("init.bootstrapSwitch", this.options.onInit.bind(this, k)),
-                    this.$element.on("switchChange.bootstrapSwitch", function () {
-                        for (var n = arguments.length, o = Array(n), p = 0; p < n; p++) o[p] = arguments[p];
-                        !1 === l.options.onSwitchChange.apply(k, o) && (l.$element.is(":radio") ? g('[name="' + l.$element.attr("name") + '"]').trigger("previousState.bootstrapSwitch", !0) : l.$element.trigger("previousState.bootstrapSwitch", !0));
-                    }),
-                    (this.$container = this.$element.wrap(this.$container).parent()),
-                    (this.$wrapper = this.$container.wrap(this.$wrapper).parent()),
-                    this.$element
-                        .before(this.options.inverse ? this.$off : this.$on)
-                        .before(this.$label)
-                        .before(this.options.inverse ? this.$on : this.$off),
-                    this.options.indeterminate && this.$element.prop("indeterminate", !0),
-                    this._init(),
-                    this._elementHandlers(),
-                    this._handleHandlers(),
-                    this._labelHandlers(),
-                    this._formHandler(),
-                    this._externalLabelHandler(),
-                    this.$element.trigger("init.bootstrapSwitch", this.options.state);
-            }
-            return (
-                f(j, [
-                    {
-                        key: "setPrevOptions",
-                        value: function () {
-                            this.prevOptions = e({}, this.options);
-                        },
-                    },
-                    {
-                        key: "state",
-                        value: function (l, m) {
-                            return "undefined" == typeof l ? this.options.state : this.options.disabled || this.options.readonly || (this.options.state && !this.options.radioAllOff && this.$element.is(":radio")) ? this.$element : (this.$element.is(":radio") ? g('[name="' + this.$element.attr("name") + '"]').trigger("setPreviousOptions.bootstrapSwitch") : this.$element.trigger("setPreviousOptions.bootstrapSwitch"), this.options.indeterminate && this.indeterminate(!1), this.$element.prop("checked", !!l).trigger("change.bootstrapSwitch", m), this.$element);
-                        },
-                    },
-                    {
-                        key: "toggleState",
-                        value: function (l) {
-                            return this.options.disabled || this.options.readonly ? this.$element : this.options.indeterminate ? (this.indeterminate(!1), this.state(!0)) : this.$element.prop("checked", !this.options.state).trigger("change.bootstrapSwitch", l);
-                        },
-                    },
-                    {
-                        key: "size",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.size : (null != this.options.size && this.$wrapper.removeClass(this._getClass(this.options.size)), l && this.$wrapper.addClass(this._getClass(l)), this._width(), this._containerPosition(), (this.options.size = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "animate",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.animate : this.options.animate === !!l ? this.$element : this.toggleAnimate();
-                        },
-                    },
-                    {
-                        key: "toggleAnimate",
-                        value: function () {
-                            return (this.options.animate = !this.options.animate), this.$wrapper.toggleClass(this._getClass("animate")), this.$element;
-                        },
-                    },
-                    {
-                        key: "disabled",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.disabled : this.options.disabled === !!l ? this.$element : this.toggleDisabled();
-                        },
-                    },
-                    {
-                        key: "toggleDisabled",
-                        value: function () {
-                            return (this.options.disabled = !this.options.disabled), this.$element.prop("disabled", this.options.disabled), this.$wrapper.toggleClass(this._getClass("disabled")), this.$element;
-                        },
-                    },
-                    {
-                        key: "readonly",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.readonly : this.options.readonly === !!l ? this.$element : this.toggleReadonly();
-                        },
-                    },
-                    {
-                        key: "toggleReadonly",
-                        value: function () {
-                            return (this.options.readonly = !this.options.readonly), this.$element.prop("readonly", this.options.readonly), this.$wrapper.toggleClass(this._getClass("readonly")), this.$element;
-                        },
-                    },
-                    {
-                        key: "indeterminate",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.indeterminate : this.options.indeterminate === !!l ? this.$element : this.toggleIndeterminate();
-                        },
-                    },
-                    {
-                        key: "toggleIndeterminate",
-                        value: function () {
-                            return (this.options.indeterminate = !this.options.indeterminate), this.$element.prop("indeterminate", this.options.indeterminate), this.$wrapper.toggleClass(this._getClass("indeterminate")), this._containerPosition(), this.$element;
-                        },
-                    },
-                    {
-                        key: "inverse",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.inverse : this.options.inverse === !!l ? this.$element : this.toggleInverse();
-                        },
-                    },
-                    {
-                        key: "toggleInverse",
-                        value: function () {
-                            this.$wrapper.toggleClass(this._getClass("inverse"));
-                            var l = this.$on.clone(!0),
-                                m = this.$off.clone(!0);
-                            return this.$on.replaceWith(m), this.$off.replaceWith(l), (this.$on = m), (this.$off = l), (this.options.inverse = !this.options.inverse), this.$element;
-                        },
-                    },
-                    {
-                        key: "onColor",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.onColor : (this.options.onColor && this.$on.removeClass(this._getClass(this.options.onColor)), this.$on.addClass(this._getClass(l)), (this.options.onColor = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "offColor",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.offColor : (this.options.offColor && this.$off.removeClass(this._getClass(this.options.offColor)), this.$off.addClass(this._getClass(l)), (this.options.offColor = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "onText",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.onText : (this.$on.html(l), this._width(), this._containerPosition(), (this.options.onText = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "offText",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.offText : (this.$off.html(l), this._width(), this._containerPosition(), (this.options.offText = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "labelText",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.labelText : (this.$label.html(l), this._width(), (this.options.labelText = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "handleWidth",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.handleWidth : ((this.options.handleWidth = l), this._width(), this._containerPosition(), this.$element);
-                        },
-                    },
-                    {
-                        key: "labelWidth",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.labelWidth : ((this.options.labelWidth = l), this._width(), this._containerPosition(), this.$element);
-                        },
-                    },
-                    {
-                        key: "baseClass",
-                        value: function () {
-                            return this.options.baseClass;
-                        },
-                    },
-                    {
-                        key: "wrapperClass",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.wrapperClass : (l || (l = g.fn.bootstrapSwitch.defaults.wrapperClass), this.$wrapper.removeClass(this._getClasses(this.options.wrapperClass).join(" ")), this.$wrapper.addClass(this._getClasses(l).join(" ")), (this.options.wrapperClass = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "radioAllOff",
-                        value: function (l) {
-                            if ("undefined" == typeof l) return this.options.radioAllOff;
-                            var m = !!l;
-                            return this.options.radioAllOff === m ? this.$element : ((this.options.radioAllOff = m), this.$element);
-                        },
-                    },
-                    {
-                        key: "onInit",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.onInit : (l || (l = g.fn.bootstrapSwitch.defaults.onInit), (this.options.onInit = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "onSwitchChange",
-                        value: function (l) {
-                            return "undefined" == typeof l ? this.options.onSwitchChange : (l || (l = g.fn.bootstrapSwitch.defaults.onSwitchChange), (this.options.onSwitchChange = l), this.$element);
-                        },
-                    },
-                    {
-                        key: "destroy",
-                        value: function () {
-                            var l = this.$element.closest("form");
-                            return l.length && l.off("reset.bootstrapSwitch").removeData("bootstrap-switch"), this.$container.children().not(this.$element).remove(), this.$element.unwrap().unwrap().off(".bootstrapSwitch").removeData("bootstrap-switch"), this.$element;
-                        },
-                    },
-                    {
-                        key: "_getElementOptions",
-                        value: function () {
-                            return { state: this.$element.is(":checked"), size: this.$element.data("size"), animate: this.$element.data("animate"), disabled: this.$element.is(":disabled"), readonly: this.$element.is("[readonly]"), indeterminate: this.$element.data("indeterminate"), inverse: this.$element.data("inverse"), radioAllOff: this.$element.data("radio-all-off"), onColor: this.$element.data("on-color"), offColor: this.$element.data("off-color"), onText: this.$element.data("on-text"), offText: this.$element.data("off-text"), labelText: this.$element.data("label-text"), handleWidth: this.$element.data("handle-width"), labelWidth: this.$element.data("label-width"), baseClass: this.$element.data("base-class"), wrapperClass: this.$element.data("wrapper-class") };
-                        },
-                    },
-                    {
-                        key: "_width",
-                        value: function () {
-                            var l = this,
-                                m = this.$on.add(this.$off).add(this.$label).css("width", ""),
-                                n = "auto" === this.options.handleWidth ? Math.round(Math.max(this.$on.width(), this.$off.width())) : this.options.handleWidth;
-                            return (
-                                m.width(n),
-                                this.$label.width(function (o, p) {
-                                    return "auto" === l.options.labelWidth ? (p < n ? n : p) : l.options.labelWidth;
-                                }),
-                                (this._handleWidth = this.$on.outerWidth()),
-                                (this._labelWidth = this.$label.outerWidth()),
-                                this.$container.width(2 * this._handleWidth + this._labelWidth),
-                                this.$wrapper.width(this._handleWidth + this._labelWidth)
-                            );
-                        },
-                    },
-                    {
-                        key: "_containerPosition",
-                        value: function () {
-                            var l = this,
-                                m = 0 < arguments.length && void 0 !== arguments[0] ? arguments[0] : this.options.state,
-                                n = arguments[1];
-                            this.$container.css("margin-left", function () {
-                                var o = [0, "-" + l._handleWidth + "px"];
-                                return l.options.indeterminate ? "-" + l._handleWidth / 2 + "px" : m ? (l.options.inverse ? o[1] : o[0]) : l.options.inverse ? o[0] : o[1];
-                            });
-                        },
-                    },
-                    {
-                        key: "_init",
-                        value: function () {
-                            var l = this,
-                                m = function () {
-                                    l.setPrevOptions(),
-                                        l._width(),
-                                        l._containerPosition(),
-                                        setTimeout(function () {
-                                            if (l.options.animate) return l.$wrapper.addClass(l._getClass("animate"));
-                                        }, 50);
-                                };
-                            if (this.$wrapper.is(":visible")) return void m();
-                            var n = window.setInterval(function () {
-                                if (l.$wrapper.is(":visible")) return m(), window.clearInterval(n);
-                            }, 50);
-                        },
-                    },
-                    {
-                        key: "_elementHandlers",
-                        value: function () {
-                            var l = this;
-                            return this.$element.on({
-                                "setPreviousOptions.bootstrapSwitch": this.setPrevOptions.bind(this),
-                                "previousState.bootstrapSwitch": function () {
-                                    (l.options = l.prevOptions), l.options.indeterminate && l.$wrapper.addClass(l._getClass("indeterminate")), l.$element.prop("checked", l.options.state).trigger("change.bootstrapSwitch", !0);
-                                },
-                                "change.bootstrapSwitch": function (n, o) {
-                                    n.preventDefault(), n.stopImmediatePropagation();
-                                    var p = l.$element.is(":checked");
-                                    l._containerPosition(p),
-                                        p === l.options.state ||
-                                            ((l.options.state = p),
-                                            l.$wrapper.toggleClass(l._getClass("off")).toggleClass(l._getClass("on")),
-                                            !o &&
-                                                (l.$element.is(":radio") &&
-                                                    g('[name="' + l.$element.attr("name") + '"]')
-                                                        .not(l.$element)
-                                                        .prop("checked", !1)
-                                                        .trigger("change.bootstrapSwitch", !0),
-                                                l.$element.trigger("switchChange.bootstrapSwitch", [p])));
-                                },
-                                "focus.bootstrapSwitch": function (n) {
-                                    n.preventDefault(), l.$wrapper.addClass(l._getClass("focused"));
-                                },
-                                "blur.bootstrapSwitch": function (n) {
-                                    n.preventDefault(), l.$wrapper.removeClass(l._getClass("focused"));
-                                },
-                                "keydown.bootstrapSwitch": function (n) {
-                                    !n.which || l.options.disabled || l.options.readonly || ((37 === n.which || 39 === n.which) && (n.preventDefault(), n.stopImmediatePropagation(), l.state(39 === n.which)));
-                                },
-                            });
-                        },
-                    },
-                    {
-                        key: "_handleHandlers",
-                        value: function () {
-                            var l = this;
-                            return (
-                                this.$on.on("click.bootstrapSwitch", function (m) {
-                                    return m.preventDefault(), m.stopPropagation(), l.state(!1), l.$element.trigger("focus.bootstrapSwitch");
-                                }),
-                                this.$off.on("click.bootstrapSwitch", function (m) {
-                                    return m.preventDefault(), m.stopPropagation(), l.state(!0), l.$element.trigger("focus.bootstrapSwitch");
-                                })
-                            );
-                        },
-                    },
-                    {
-                        key: "_labelHandlers",
-                        value: function () {
-                            var l = this;
-                            this.$label.on({
-                                click: function (o) {
-                                    o.stopPropagation();
-                                },
-                                "mousedown.bootstrapSwitch touchstart.bootstrapSwitch": function (o) {
-                                    l._dragStart || l.options.disabled || l.options.readonly || (o.preventDefault(), o.stopPropagation(), (l._dragStart = (o.pageX || o.originalEvent.touches[0].pageX) - parseInt(l.$container.css("margin-left"), 10)), l.options.animate && l.$wrapper.removeClass(l._getClass("animate")), l.$element.trigger("focus.bootstrapSwitch"));
-                                },
-                                "mousemove.bootstrapSwitch touchmove.bootstrapSwitch": function (o) {
-                                    if (null != l._dragStart) {
-                                        var p = (o.pageX || o.originalEvent.touches[0].pageX) - l._dragStart;
-                                        o.preventDefault(), p < -l._handleWidth || 0 < p || ((l._dragEnd = p), l.$container.css("margin-left", l._dragEnd + "px"));
-                                    }
-                                },
-                                "mouseup.bootstrapSwitch touchend.bootstrapSwitch": function (o) {
-                                    if (l._dragStart) {
-                                        if ((o.preventDefault(), l.options.animate && l.$wrapper.addClass(l._getClass("animate")), l._dragEnd)) {
-                                            var p = l._dragEnd > -(l._handleWidth / 2);
-                                            (l._dragEnd = !1), l.state(l.options.inverse ? !p : p);
-                                        } else l.state(!l.options.state);
-                                        l._dragStart = !1;
-                                    }
-                                },
-                                "mouseleave.bootstrapSwitch": function () {
-                                    l.$label.trigger("mouseup.bootstrapSwitch");
-                                },
-                            });
-                        },
-                    },
-                    {
-                        key: "_externalLabelHandler",
-                        value: function () {
-                            var l = this,
-                                m = this.$element.closest("label");
-                            m.on("click", function (n) {
-                                n.preventDefault(), n.stopImmediatePropagation(), n.target === m[0] && l.toggleState();
-                            });
-                        },
-                    },
-                    {
-                        key: "_formHandler",
-                        value: function () {
-                            var l = this.$element.closest("form");
-                            l.data("bootstrap-switch") ||
-                                l
-                                    .on("reset.bootstrapSwitch", function () {
-                                        window.setTimeout(function () {
-                                            l.find("input")
-                                                .filter(function () {
-                                                    return g(this).data("bootstrap-switch");
-                                                })
-                                                .each(function () {
-                                                    return g(this).bootstrapSwitch("state", this.checked);
-                                                });
-                                        }, 1);
-                                    })
-                                    .data("bootstrap-switch", !0);
-                        },
-                    },
-                    {
-                        key: "_getClass",
-                        value: function (l) {
-                            return this.options.baseClass + "-" + l;
-                        },
-                    },
-                    {
-                        key: "_getClasses",
-                        value: function (l) {
-                            return g.isArray(l) ? l.map(this._getClass.bind(this)) : [this._getClass(l)];
-                        },
-                    },
-                ]),
-                j
-            );
-        })();
-    (g.fn.bootstrapSwitch = function (j) {
-        for (var l = arguments.length, m = Array(1 < l ? l - 1 : 0), n = 1; n < l; n++) m[n - 1] = arguments[n];
-        return Array.prototype.reduce.call(
-            this,
-            function (o, p) {
-                var q = g(p),
-                    r = q.data("bootstrap-switch"),
-                    s = r || new h(p, j);
-                return r || q.data("bootstrap-switch", s), "string" == typeof j ? s[j].apply(s, m) : o;
-            },
-            this
-        );
-    }),
-        (g.fn.bootstrapSwitch.Constructor = h),
-        (g.fn.bootstrapSwitch.defaults = { state: !0, size: null, animate: !0, disabled: !1, readonly: !1, indeterminate: !1, inverse: !1, radioAllOff: !1, onColor: "primary", offColor: "default", onText: "ON", offText: "OFF", labelText: "&nbsp", handleWidth: "auto", labelWidth: "auto", baseClass: "bootstrap-switch", wrapperClass: "wrapper", onInit: function () {}, onSwitchChange: function () {} });
-});
-
 /* caret v1.3.3 | https://github.com/accursoft/caret | Copyright (c) 2009 Gideon Sireling. Released under the BSD3 license. */
 !(function (e) {
     e.fn.caret = function (e) {
@@ -4188,3 +4151,11 @@ var SlimStatAdmin = {
         }),
         (t.fn.tagEditor.defaults = { initialTags: [], maxTags: 0, maxLength: 50, delimiter: ",;", placeholder: "", forceLowercase: !0, removeDuplicates: !0, clickDelete: !1, animateDelete: 175, sortable: !0, autocomplete: null, onChange: function () {}, beforeTagSave: function () {}, beforeTagDelete: function () {} });
 })(jQuery);
+
+// Settings deep links should put keyboard focus on the requested control.
+jQuery(function () {
+    if (location.hash === '#heatmap_capture') {
+        const field = document.getElementById('heatmap_capture');
+        if (field) { field.focus({ preventScroll: true }); field.scrollIntoView({ block: 'center' }); }
+    }
+});

@@ -261,7 +261,7 @@ class WC_Gateway_Custom_Paystack extends WC_Gateway_Paystack_Subscriptions {
 			printf(
 				wp_kses(
 					/* translators: %s: Paystack dashboard developer settings URL. */
-					__( 'Important: To avoid situations where bad network makes it impossible to verify transactions, set your webhook URL <a href="%s" target="_blank" rel="noopener noreferrer">here</a> to the URL below', 'woo-paystack' ),
+					__( 'Required: Orders are only confirmed when the customer returns to your store, or by webhook. Set your webhook URL <a href="%s" target="_blank" rel="noopener noreferrer">here</a> to the URL below (select all refund and transactions events when adding the webhook URL), and paste your webhook signing secret into the main Paystack payment method settings.', 'woo-paystack' ),
 					array(
 						'a' => array(
 							'href'   => array(),
@@ -270,7 +270,7 @@ class WC_Gateway_Custom_Paystack extends WC_Gateway_Paystack_Subscriptions {
 						),
 					)
 				),
-				esc_url( 'https://dashboard.paystack.com/#/settings/developers' )
+				esc_url( 'https://dashboard.paystack.com/v2/developers' )
 			);
 			?>
 		</h4>
@@ -485,6 +485,10 @@ class WC_Gateway_Custom_Paystack extends WC_Gateway_Paystack_Subscriptions {
 			return;
 		}
 
+		if ( '' === $order_key || $order->get_id() !== $order_id || ! $order->key_is_valid( $order_key ) ) {
+			return;
+		}
+
 		$suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 
 		wp_enqueue_script( 'jquery' );
@@ -501,22 +505,15 @@ class WC_Gateway_Custom_Paystack extends WC_Gateway_Paystack_Subscriptions {
 
 			$email = $order->get_billing_email();
 
-            $amount = round( (float) $order->get_total() * 100 );
+			$amount = round( (float) $order->get_total() * 100 );
 
-			$txnref = $order_id . '_' . time();
+			$txnref   = $order_id . '_' . time();
+			$currency = $order->get_currency();
 
-			$the_order_id  = $order->get_id();
-			$the_order_key = $order->get_order_key();
-			$currency      = $order->get_currency();
-
-			if ( $the_order_id === $order_id && $the_order_key === $order_key ) {
-
-				$paystack_params['email']    = $email;
-				$paystack_params['amount']   = absint( $amount );
-				$paystack_params['txnref']   = $txnref;
-				$paystack_params['currency'] = $currency;
-
-			}
+			$paystack_params['email']    = $email;
+			$paystack_params['amount']   = absint( $amount );
+			$paystack_params['txnref']   = $txnref;
+			$paystack_params['currency'] = $currency;
 
 			if ( $this->split_payment ) {
 
@@ -634,7 +631,7 @@ class WC_Gateway_Custom_Paystack extends WC_Gateway_Paystack_Subscriptions {
 				}
 			}
 
-			$order->update_meta_data( '_paystack_txn_ref', $txnref );
+			$this->save_txn_ref( $order, $txnref );
 			$order->save();
 		}
 

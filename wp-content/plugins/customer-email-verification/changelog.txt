@@ -1,11 +1,72 @@
 *** Customer Email Verification Changelog ***
+2026-09-03 - version 3.0.3
+* Fix - Store staff are no longer blocked at checkout. Administrators, editors and shop managers are now exempt from checkout email verification, so they can place test orders without being held behind the verification popup.
+* Fix - The [cev_smart_form] shortcode no longer renders the login/register form to visitors who are already signed in.
+* Fix - Corrected the template path used by the front-end popup preview, which stopped the preview from loading.
+* Fix - Removed a duplicate key in the checkout script data that could override the resend countdown text.
+* Dev - Replaced deprecated WooCommerce cart properties with their supported accessors, preserving tax-inclusive subtotals on tax-enabled stores.
+* Dev - Corrected the registration type of three hooks (pre_get_users, block_categories_all, woocommerce_form_field) to match WordPress and WooCommerce.
+* Dev - Resolved all findings from the WooCommerce marketplace static-analysis (Quality Insights) audit.
+* Dev - Tested with WooCommerce 11.0.1
+* Dev - Tested with WordPress 7.1
+
+2026-08-19 - version 3.0.2
+* Feature - Added AI detection of disposable/throwaway email addresses. Beyond the built-in domain list, it flags brand-new temp-mail domains and abusive patterns (random mailboxes, plus-address abuse) and lets you review and add them to your block list in one click, so spam protection stays current automatically.
+* Feature - Added bot-cluster detection. When many signups arrive in a short burst sharing the same device fingerprint and network, the Unverified Users screen flags the cluster and lets you block and delete the whole group in one click — stopping coordinated bot attacks that per-user rules miss.
+* Feature - Added AI risk scoring for registrations and guest checkout. Each signup/order is scored from multiple signals (disposable/gibberish email patterns, IP/ASN reputation, signup velocity, device reuse) and the merchant chooses what happens at each risk level — allow, require a one-time code, or block — with a Low/Balanced/Strict sensitivity. A new Risk column on the Unverified Users screen shows the score and reasons.
+* Feature - Added a "Require OTP on every login" option in Login Authentication.
+* Dev - Tested with WooCommerce 11.0.1
+* Dev - Tested with WordPress 7.0.4
+
+2026-08-04 - version 3.0.1
+* Feature - Login method now supports multiple sign-in options at once. Enable any combination of Password, Email OTP, and Phone OTP on the Smart Form login (single-select is no longer required).
+* Feature - Added a password strength setting for the Smart Form registration. Choose to require a strong password (upper and lower case, a number, and a symbol) or a simpler minimum-length rule, with a configurable minimum length.
+* Improvement - Redesigned all customer-facing verification popups with a unified, professional design. Registration, login, account verification, checkout, edit-account and 2FA screens now share one modern visual language, with popup customizer settings applying consistently across every surface plus new Border Radius, Elevation, Accent Color, Font Family and Overlay Opacity options.
+* Improvement - Added the missing "Lost your password?" link to the Smart Form login (password sign-in method).
+* Dev - Tested with WooCommerce 10.9.4
+* Dev - Tested with WordPress 7.0.2
+
+2026-06-23 - version 3.0
+* New - Added Paid-Order Gatekeeping option. When enabled, verified users remain in a restricted "pending paid order" state until their first WooCommerce order completes — preventing welcome-coupon abuse and stopping bot accounts from receiving promotional emails before they've bought anything. Includes new Verified column state, admin bulk override, and analytics tracking.
+* New - Added "Force re-verify all customers" admin tool to mark every existing unverified user as unverified in a single action. Combined with the Login Authentication popup, this lets stores clean up legacy accounts after a spam attack or post-install. Available as a Tools-page button and as a WP Users list bulk action. Background-batched via Action Scheduler for large sites.
+* New - Added Cart-Total Threshold Verification. Merchants can now configure OTP verification to trigger only when the cart subtotal or total exceeds a specified amount. Combines with Category-Specific Verification via OR logic. Multi-currency stores are normalised to the store base currency for comparison.
+* New - Added Polylang compatibility alongside existing WPML support. All verification emails, popup messages, and admin notices are now translatable via Polylang's String Translations panel and delivered in the customer's preferred language.
+* New - Added Smart Form — a unified, brand-customizable login/register form for the My Account page and any post or page via the [cev_smart_form] shortcode, with brand title, color, and panel customization.
+* New - Added 4 ready-made Smart Form template layouts. Switch between layouts from the admin without touching code; each layout is fully responsive and inherits the customizer brand settings.
+* New - Added flexible login + registration modes to Smart Form. Switch login between password and email OTP, and let customers register with either email or phone — all with built-in OTP verification.
+* New - Added optional My Account takeover. When enabled, Smart Form replaces WooCommerce's default form-login.php on /my-account/ so the same branded login/register experience runs across the storefront.
+* New - Added SMS verification gateways. Smart Form's phone-registration flow delivers OTP codes via your choice of MSG91, Twilio, Vonage, or WhatsApp Business — configurable per-site from the admin.
+* Improvement - Redesigned the entire admin experience with the new Zorem UI design system (ZUI). Every screen — Settings, Unverified Users, Maintenance, Analytics, the Email Customizer, and the 2FA setup card — now shares a unified visual language: consistent typography, cards, sidebar navigation, table cells with avatars, snackbar toasts, confirmation modals, and inline tooltips. The same design language is shared across the wider Zorem plugin family for a familiar, polished merchant experience.
+* Dev - Tested with WooCommerce 10.8.1
+* Dev - Tested with WordPress 7.0
+
+
+2026-05-19 - version 2.9.5.1
+* Fix - License tab incorrectly appearing; removed accidental license-gating code that caused the admin page to render blank.
+
+2026-05-18 - version 2.9.5
+* New - Added 2FA via Authenticator app as a primary verification method
+* New - Added role-based verification — enforce 2FA for specific user roles only
+* New - Verification Analytics dashboard. New "Analytics" tab shows signups, verification rate, blocked spam totals, average time-to-verify, top blocked disposable domains, and a signup-to-verify funnel chart with 7/30/90-day or custom date ranges.
+
+2026-05-06 - version 2.9.4
+* Feature - Disposable / temporary email blocking (~3,000 bundled domains, admin-defined add list, customizable rejection message)
+* Feature - DNS-based MX record validation with 24h per-domain transient cache
+* Feature - Custom email rules — B2B Allowlist (only specified domains can sign up) + Block specific email addresses
+* Feature - Auto-cleanup of stale unverified records in wp_cev_user_log via daily cron
+* Feature - Auto-delete unverified WP user accounts via daily cron, with built-in safeguards (skip users with orders, active subscriptions, elevated roles, recent login, or already verified). Hard 30-day minimum retention. Preview before run.
+* Feature - Re-engagement reminder emails — automatically email unverified users at admin-selected intervals (1h / 24h / 3d / 7d) with a fully customizable email (edited via the email customizer). Per-row + bulk manual send also available from the Unverified Users table.
+* Feature - Bulk delete + CSV export on the Unverified Users tab.
+* Improvement - Redesigned the Unverified Users table with a cleaner, more professional look — colored avatar + name + email stacked in a single Customer column, friendly relative time, and a unified actions menu.
+* Dev - Tested with WooCommerce 10.7.0
+
 2026-04-09 - version 2.9.3
 * Improvement - Improved Email Verification Email Design
 * Improvement - Replace Static OTP Box with Dynamic OTP Variable in Login Email
 * Fix - Email Verification Popup Reappearing on Order Received Page
 * Fix - Fix OTP Popup Layout Overflowing Right on Mobile
 * Remove – Resend Email feature removed from the user table UI and associated logic
-* * Dev - Tested with WooCommerce 10.6.2
+* Dev - Tested with WooCommerce 10.6.2
 
 2026-03-24 - version 2.9.2
 * Fix – Snapshot the cart total at the moment the OTP is sent and store it in the session. At validation time, compare against the snapshot instead of the live cart total. If the cart has changed, require re-verification.
@@ -32,6 +93,7 @@
 * Dev - Tested with WordPress 6.9
 
 2025-11-07 - version 2.8.6
+* Fix – Resolved fatal error occurring during fresh installation and activation of plugin
 * Fix – Prevented open_basedir warnings by correcting asset path resolution for checkout blocks and hardening file existence checks.
 * Fix – Email verification issue in checkout block for guest users using already verified emails (affects both inline and popup methods)
 
@@ -43,6 +105,8 @@
 * Fix – Resolved issue where conditional options under Checkout Verification Type were not showing or hiding correctly based on selected type.
 * Fix – Updated deprecated WooCommerce script handles (jquery-blockui, jquery-tiptip, serializejson) to new handles (wc-jquery-blockui, wc-jquery-tiptip, wc-serializejson) for compatibility with WooCommerce 10.3+.
 * Improvement – Optimized usermeta handling during email verification to remove redundant entries and improve performance.
+* Improvement – Enhanced license deactivation to handle remotely deactivated or refunded licenses, ensuring local cleanup and clear admin feedback.
+* Improvement – License manager now verifies active subscription and blocks plugin usage after refunds
 * UX – Added loader animation on “Save Changes” button in settings page to improve user feedback during save process.
 * Dev – Add Compatibility for Inline Email Verification with WooCommerce Checkout Blocks
 * Dev - Tested with WooCommerce 10.3.4
@@ -87,7 +151,8 @@
 * Dev - Tested with WooCommerce 9.8.5
 * Dev - Tested with WordPress 6.8.1
 
-2025-04-17 - version 2.7.8
+2025-04-16 - version 2.7.8
+* Fix - Uncaught Error: Call to undefined method Customer_Email_Verification_Pro::is_admin_user. 
 * Fix - Email verification not working for old User
 
 2025-04-16 - version 2.7.7
@@ -96,11 +161,8 @@
 * Fix - Class Name Conflict – CEV_Installation Already Declared
 * Dev - tested with WooCommerce 9.8.1
 
-
-2025-03-17 - version 2.7.6
-* Fix - Issue where customers were repeatedly prompted for email verification at checkout, even after successful verification.
-
-2025-03-12 - version 2.7.5
+2025-03-10 - version 2.7.5
+* Enhancements - Restructured the Settings Panel and Customizer for better usability.
 * Enhancements - Added a "Back" option in the Signup Verification popup.
 * Fix - Fixed an issue where the Email Verification email was sent even if Checkout Verification was disabled.
 * Fix  - Fixed PHP deprecated warnings related to json_decode().
@@ -116,6 +178,7 @@
 * Fix - inline verification on checkout, but never received the email
 * Improvement - Improve guest email checkout verification workflow
 * Fix - PHP Notice:  Function _load_textdomain_just_in_time was called incorrectly
+* Fix - Add link to view the release notes when updating the plugin
 * Dev - tested with WooCommerce 9.5.1
 * Dev - tested with WordPress 6.7.1
 
@@ -134,6 +197,10 @@
 * Dev - Test with WPML 4.7 and update the documentation
 * Dev - tested with WooCommerce 9.3.3
 * Dev - tested with WordPress 6.6.2
+
+2024-03-21 - version 2.6.2.1
+* Fix - Fatal error: Uncaught Error: Class "Customer_Email_Verification_Email_Settings" not found.
+* Dev - tested with WooCommerce 8.7.0
 
 2024-03-13 - version 2.6.2
 * Fix - When login authentication is enabled and a user is unverified, there are too many redirects occurring, resulting in a 302 error.

@@ -1109,6 +1109,57 @@ function bb_access_control_groups_potential_invites( $requests ) {
 						'include' => PHP_INT_MAX,
 					)
 				);
+			} elseif ( 'buddyboss-membership' === $join_group_settings['plugin-access-control-type'] && $access_controls[ $option_access_controls ]['is_enabled'] ) {
+
+				$current_time_gmt = current_time( 'mysql', 1 );
+
+				foreach ( $join_group_settings['access-control-options'] as $level ) {
+
+					// Mirrors BbmsTransaction::get_all_complete_by_user_id() active semantics:
+					// lifetime rows store expires_at = '0000-00-00 00:00:00'.
+					$sql_table_data = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+						$wpdb->prepare(
+							"SELECT DISTINCT user_id FROM {$wpdb->prefix}bbms_transactions
+							WHERE user_id > 0
+							AND product_id = %d
+							AND ( ( txn_type IN ( 'payment', 'sub_account', 'wc_transaction', 'fallback' ) AND `status` = 'complete' ) OR ( txn_type = 'subscription_confirmation' AND `status` = 'confirmed' ) )
+							AND ( expires_at = '0000-00-00 00:00:00' OR expires_at IS NULL OR expires_at > %s )",
+							(int) $level,
+							$current_time_gmt
+						)
+					);
+
+					if ( $sql_table_data ) {
+						$user_ids[] = wp_list_pluck( $sql_table_data, 'user_id' );
+					}
+				}
+
+				$admins   = get_users(
+					array(
+						'fields' => 'ids',
+						'role'   => 'administrator',
+					)
+				);
+				$user_ids = array_merge( $user_ids, $admins );
+
+				if ( $user_ids ) {
+					$user_ids = array_unique( bb_access_control_array_flatten( $user_ids ) );
+					$user_ids = implode( ',', $user_ids );
+
+					return wp_parse_args(
+						$requests,
+						array(
+							'include' => $user_ids,
+						)
+					);
+				}
+
+				return wp_parse_args(
+					$requests,
+					array(
+						'include' => PHP_INT_MAX,
+					)
+				);
 			} elseif ( 'memberium' === $join_group_settings['plugin-access-control-type'] && $access_controls[ $option_access_controls ]['is_enabled'] ) {
 				if ( class_exists( 'm4is_cf4q' ) ) {
 					$m4is_spk  = MEMBERIUM_DB_CONTACTS;

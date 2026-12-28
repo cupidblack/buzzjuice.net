@@ -12,6 +12,13 @@
 	<exclude-pattern>*/lib/*</exclude-pattern>
 	<exclude-pattern>*/build/*</exclude-pattern>
 
+	<!--
+	Test files follow PHPUnit's naming and layout (tests/phpunit/testcases/core/textdomain.php),
+	which conflicts with WPCS's class-file-name rule. Platform excludes its tests from PHPCS for
+	the same reason; mirror that so `composer lint-php` stays clean.
+	-->
+	<exclude-pattern>*/tests/*</exclude-pattern>
+
 	<!-- Third-party code -->
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
 	<exclude-pattern>*/vendor/*</exclude-pattern>

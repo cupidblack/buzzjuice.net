@@ -21,6 +21,7 @@ class GatewayRoute
     /**
      * This is our entry point into the Gateway Routing system.
      *
+     * @since 4.21.0.2 ask the gateway which route methods are secure, including those of its subscription module
      * @since 2.19.0 - validate secureRouteMethods
      * @since 2.18.0
      *
@@ -46,6 +47,7 @@ class GatewayRoute
             }
 
             // create DTO from GET request
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- gateway return and callback route; secure methods are verified by validateSignature() and the rest cannot send a WordPress nonce.
             $data = GatewayRouteData::fromRequest(give_clean($_GET));
 
             /**
@@ -59,8 +61,7 @@ class GatewayRoute
                 throw new PaymentGatewayException('The gateway method does not exist.');
             }
 
-            // If method is in secureRouteMethods then, validate signature
-            if (in_array($data->gatewayMethod, $gateway->secureRouteMethods, true)) {
+            if ($gateway->isSecureRouteMethod($data->gatewayMethod)) {
                 $this->validateSignature($data->routeSignature, $data);
             }
 
@@ -87,7 +88,9 @@ class GatewayRoute
      */
     private function isValidRequest($gatewayIds)
     {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- gateway return and callback route; secure methods are verified by validateSignature() and the rest cannot send a WordPress nonce.
         $isset = isset($_GET['give-gateway-id'], $_GET['give-gateway-method']);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- same gateway route request as the line above.
         $idValid = in_array($_GET['give-gateway-id'], $gatewayIds, true);
 
         return $isset && $idValid;
@@ -102,6 +105,7 @@ class GatewayRoute
      */
     private function isValidListener()
     {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- gateway return and callback route; secure methods are verified by validateSignature() and the rest cannot send a WordPress nonce.
         return isset($_GET['give-listener']) && $_GET['give-listener'] === 'give-gateway';
     }
 

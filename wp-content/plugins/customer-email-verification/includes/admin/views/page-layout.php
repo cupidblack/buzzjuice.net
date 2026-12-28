@@ -1,53 +1,61 @@
 <?php
 /**
- * Admin Page Layout Template
+ * Admin Page Layout (ZUI shell)
  *
- * @package Customer_Email_Verification
- * @since 1.0.0
+ * Owns the .zui-scope wrapper. Pulls in the header/tabs partial (inside the
+ * scope so the design tokens resolve), then renders one .zui-tab-panel per
+ * top tab. Only the current tab's panel is visible; the rest carry [hidden].
+ *
+ * Top-tab switching is a server-side reload (see menu-tabs.php), so each
+ * panel's content initialises fresh on load — no client-side tab JS needed.
+ *
+ * Expected in scope (from render_email_verification_page()):
+ *   $current_tab     string
+ *   $plugin_path     string
+ *   $admin_instance  object  (also $this === admin instance here)
+ *
+ * @package Customer_Email_Verification_Pro
+ * @since 2.10.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+	exit;
 }
 
-// Get plugin instance for path functions.
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Procedural view template include'd inside a method/hook, so its top-level variables are function-scoped locals, not globals.
+
 $plugin_instance = cev_pro();
-$plugin_path     = $plugin_instance->get_plugin_path();
+$plugin_path     = isset( $plugin_path ) ? $plugin_path : $plugin_instance->get_plugin_path();
+$current_tab     = isset( $current_tab ) ? $current_tab : 'email-verification';
+
+$views = $plugin_path . '/includes/admin/views/';
+
+// data-tab slug => content view file. (Customize is an external link, no panel.)
+$cev_panels = array(
+	'email-verification' => 'admin_options_settings.php',
+	'unverified-users'   => 'cev_users_tab.php',
+	'analytics'          => 'cev_analytics_tab.php',
+);
 ?>
-<div class="woocommerce cev_admin_layout">
-	<div class="cev_admin_content">
-		<!-- Include the activity panel -->
-		<?php
-		$activity_panel_path = $plugin_path . '/includes/admin/views/activity_panel.php';
-		if ( file_exists( $activity_panel_path ) ) {
-			include $activity_panel_path;
-		}
-		?>
+<div class="zui-scope cev-admin" id="cev-admin-app">
 
-		<!-- Navigation menu and tabs -->
-		<div class="cev_nav_div">
+	<?php
+	// Header + top tabs (kept inside .zui-scope on purpose).
+	$header_path = $views . 'page-header.php';
+	if ( file_exists( $header_path ) ) {
+		include $header_path;
+	}
+	?>
+
+	<?php foreach ( $cev_panels as $tab_slug => $view_file ) : ?>
+		<div class="zui-tab-panel" data-zui-tab="<?php echo esc_attr( $tab_slug ); ?>" <?php echo ( $current_tab === $tab_slug ) ? '' : 'hidden'; ?>>
 			<?php
-			// Render the menu tabs.
-			if ( isset( $admin_instance ) ) {
-				$admin_instance->render_menu_tabs( $admin_instance->get_cev_tab_settings_data() );
-			}
-			?>
-			<div class="menu_devider"></div>
-
-			<!-- Include admin settings views -->
-			<?php
-			$admin_settings_path = $plugin_path . '/includes/admin/views/admin_options_settings.php';
-			$users_tab_path      = $plugin_path . '/includes/admin/views/cev_users_tab.php';
-
-			if ( file_exists( $admin_settings_path ) ) {
-				require_once $admin_settings_path;
-			}
-
-			if ( file_exists( $users_tab_path ) ) {
-				require_once $users_tab_path;
+			$panel_path = $views . $view_file;
+			if ( file_exists( $panel_path ) ) {
+				require_once $panel_path;
 			}
 			?>
 		</div>
-	</div>
-</div>
+	<?php endforeach; ?>
 
+</div>

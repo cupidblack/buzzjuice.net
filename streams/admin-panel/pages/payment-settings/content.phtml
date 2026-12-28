@@ -1356,7 +1356,7 @@ $(function() {
     });
 
 //BlueCrownR&D: Handle WooCommerce Payment Switcher
-    $('#chck-wow_payment').click(function() {
+/*    $('#chck-wow_payment').click(function() {
         var wowPaymentEnabled = $(this).is(":checked") ? 'yes' : 'no';
         $.post(Wo_Ajax_Requests_File() + '?f=update_payment_settings', {
             wow_payment: wowPaymentEnabled,
@@ -1383,6 +1383,46 @@ $(function() {
             }
         });
     });
+*/    
+    /* Replace the old #chck-wow_payment AJAX block with this handler. */
+    jQuery(function($) {
+        function pgbSaveSettings() {
+            var data = {
+                f: 'update_payment_settings',
+                wow_payment: $('#chck-wow_payment').is(':checked') ? 1 : 0,
+                wow_store_url: $('#wow_store_url').val() || '',
+    //            wow_pgb_debug: $('input[name="wow_pgb_debug"]').is(':checked') ? 1 : 0,
+                wow_market_id: parseInt($('#wow_market_id').val() || 0, 10),
+                wow_pro_package_id: parseInt($('#wow_pro_package_id').val() || 0, 10),
+                wow_pro_package_id_2: parseInt($('#wow_pro_package_id_2').val() || 0, 10),
+                wow_pro_package_id_3: parseInt($('#wow_pro_package_id_3').val() || 0, 10),
+                wow_pro_package_id_4: parseInt($('#wow_pro_package_id_4').val() || 0, 10),
+                wow_wallet_topup_id: parseInt($('#wow_wallet_topup_id').val() || 0, 10),
+                wow_crowdfund_id: parseInt($('#wow_crowdfund_id').val() || 0, 10)
+            };
+    
+            return $.post('?f=update_payment_settings', data);
+        }
+    
+        $('#chck-wow_payment').on('change', function() {
+            pgbSaveSettings().fail(function() {
+                if (window.toastr) toastr.error('Unable to save WooCommerce Payment Gateway Bridge settings.');
+            });
+        });
+    
+        $('.bzj-pgb-save').on('click', function(e) {
+            e.preventDefault();
+            pgbSaveSettings().done(function() {
+                if (window.toastr) toastr.success('WooCommerce Payment Gateway Bridge settings saved.');
+            }).fail(function() {
+                if (window.toastr) toastr.error('Unable to save WooCommerce Payment Gateway Bridge settings.');
+            });
+        });
+    });
+    
+    
+    
+    
 
     var setTimeOutColor = setTimeout(function (){});
     $('select').on('change', function() {

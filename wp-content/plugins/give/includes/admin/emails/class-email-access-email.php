@@ -27,6 +27,7 @@ if ( ! class_exists( 'Give_Email_Access_Email' ) ) :
 		 * Create a class instance.
 		 *
 		 * @access public
+		 * @since 4.19.1 Add translators comments.
 		 * @since  2.0
 		 */
 		public function init() {
@@ -40,6 +41,7 @@ if ( ! class_exists( 'Give_Email_Access_Email' ) ) :
 					'notification_status_editable' => false,
 					'email_tag_context'            => 'donor',
 					'recipient_group_name'         => __( 'Donor', 'give' ),
+					/* translators: %s: Site URL */
 					'default_email_subject'        => sprintf( __( 'Please confirm your email for %s', 'give' ), get_bloginfo( 'url' ) ),
 					'default_email_message'        => $this->get_default_email_message(),
 					'default_email_header'         => __( 'Confirm Email', 'give' ),
@@ -101,6 +103,7 @@ if ( ! class_exists( 'Give_Email_Access_Email' ) ) :
 		/**
 		 * Get email attachment.
 		 *
+		 * @since  4.21.0 Fall back to the unfiltered default message so the default message filter runs once.
 		 * @since  2.0
 		 * @access public
 		 *
@@ -113,7 +116,7 @@ if ( ! class_exists( 'Give_Email_Access_Email' ) ) :
 				$this,
 				Give_Email_Setting_Field::get_prefix( $this, $form_id ) . 'email_message',
 				$form_id,
-				$this->config['default_email_message']
+				$this->unfiltered_default_email_message
 			);
 
 			/**

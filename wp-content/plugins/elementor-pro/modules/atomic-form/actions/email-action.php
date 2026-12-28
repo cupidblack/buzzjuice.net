@@ -2,6 +2,9 @@
 namespace ElementorPro\Modules\AtomicForm\Actions;
 
 use ElementorPro\Modules\AtomicForm\Actions\Email_Settings;
+use ElementorPro\Modules\AtomicForm\Classes\Composite_Shortcode_Resolver as Shortcode_Resolver;
+use ElementorPro\Modules\AtomicForm\Classes\Metadata_Resolver;
+use ElementorPro\Modules\AtomicForm\File_Upload\File_Upload_Handler;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
@@ -14,26 +17,33 @@ class Email_Action extends Action_Base {
 	}
 
 	public function execute( array $form_data, array $widget_settings, array $context ): array {
-		$validation = $this->validate_settings( $widget_settings );
+		$settings_key = $context['action_type'] ?? Action_Type::EMAIL;
+		$email_settings = new Email_Settings( $widget_settings, $settings_key );
+
+		$from = $email_settings->from();
+		$from_name = $email_settings->from_name();
+		$subject = $email_settings->subject();
+		$content_type = $email_settings->content_type();
+
+		$field_metadata = $context['field_metadata'] ?? [];
+		$cssid_map = $context['cssid_map'] ?? [];
+		$is_html = 'html' === $content_type;
+
+		$shortcode_resolver = new Shortcode_Resolver( $form_data, $is_html, $field_metadata, $cssid_map );
+
+		$to = $this->resolve_recipients( $shortcode_resolver, $email_settings->to() );
+		$cc = $this->resolve_recipients( $shortcode_resolver, $email_settings->cc() );
+		$bcc = $this->resolve_recipients( $shortcode_resolver, $email_settings->bcc() );
+		$reply_to = $shortcode_resolver->resolve( $email_settings->reply_to() );
+
+		$validation = $this->validate_recipient( $to );
 
 		if ( is_wp_error( $validation ) ) {
 			return $this->failure( $validation->get_error_message() );
 		}
 
-		$email_settings = new Email_Settings( $widget_settings );
-
-		$to = $email_settings->to();
-		$from = $email_settings->from();
-		$from_name = $email_settings->from_name();
-		$message  = $email_settings->message();
-		$subject = $email_settings->subject();
-		$reply_to = $email_settings->reply_to();
-		$cc = $email_settings->cc();
-		$bcc = $email_settings->bcc();
-		$content_type = $email_settings->content_type();
-
-		$field_metadata = $context['field_metadata'] ?? [];
-		$message = $this->replace_shortcodes( $message, $form_data, 'html' === $content_type, $field_metadata );
+		$message = $shortcode_resolver->resolve( $email_settings->message() );
+		$message = ( new Metadata_Resolver( $email_settings->meta_data(), $context, $is_html ) )->resolve( $message );
 
 		$headers = [];
 		$headers[] = sprintf( 'From: %s <%s>', $from_name, $from );
@@ -69,7 +79,9 @@ class Email_Action extends Action_Base {
 		 */
 		$message = apply_filters( 'elementor_pro/atomic_forms/email_message', $message, $form_data, $widget_settings );
 
-		$email_sent = wp_mail( $to, $subject, $message, $headers );
+		$attachments = $this->collect_attachments( $context );
+
+		$email_sent = wp_mail( $to, $subject, $message, $headers, $attachments );
 
 		if ( ! $email_sent ) {
 			return $this->failure( __( 'Failed to send email', 'elementor-pro' ) );
@@ -78,75 +90,68 @@ class Email_Action extends Action_Base {
 		return $this->success( __( 'Email sent successfully', 'elementor-pro' ) );
 	}
 
-	protected function validate_settings( array $widget_settings ) {
-		$email_settings = new Email_Settings( $widget_settings );
-		$email_to = $email_settings->to();
+	private function collect_attachments( array $context ): array {
+		$files = $context['files'] ?? [];
 
-		if ( ! empty( $email_to ) && ! is_email( $email_to ) ) {
-			$emails = array_map( 'trim', explode( ',', $email_to ) );
-			foreach ( $emails as $email ) {
-				if ( ! is_email( $email ) ) {
-					return new \WP_Error(
-						'invalid_email',
-						sprintf(
-							/* translators: %s: Invalid email address. */
-							__( 'Invalid email address: %s', 'elementor-pro' ),
-							$email
-						)
-					);
-				}
+		if ( empty( $files ) ) {
+			return [];
+		}
+
+		$settings_map = $context['file_field_settings'];
+		$attachments = [];
+
+		foreach ( $files as $element_id => $paths ) {
+			if ( File_Upload_Handler::MODE_LINK === $settings_map[ $element_id ]['attachment-type'] ) {
+				continue;
+			}
+
+			$attachments = array_merge( $attachments, $paths );
+		}
+
+		return $attachments;
+	}
+
+	private function resolve_recipients( Shortcode_Resolver $shortcode_resolver, string $recipients ): string {
+		$resolved = $shortcode_resolver->resolve( $recipients );
+
+		$addresses = array_filter(
+			array_map( 'trim', explode( ',', $resolved ) ),
+			function ( $address ) {
+				return '' !== $address;
+			}
+		);
+
+		return implode( ', ', $addresses );
+	}
+
+	private function validate_recipient( string $to ) {
+		if ( empty( $to ) ) {
+			return new \WP_Error(
+				'missing_recipient',
+				__( 'No valid recipient email address.', 'elementor-pro' )
+			);
+		}
+
+		if ( is_email( $to ) ) {
+			return true;
+		}
+
+		$emails = array_map( 'trim', explode( ',', $to ) );
+
+		foreach ( $emails as $email ) {
+			if ( ! is_email( $email ) ) {
+				return new \WP_Error(
+					'invalid_email',
+					sprintf(
+						/* translators: %s: Invalid email address. */
+						__( 'Invalid email address: %s', 'elementor-pro' ),
+						$email
+					)
+				);
 			}
 		}
 
 		return true;
 	}
 
-	private function replace_shortcodes( string $message, array $form_data, bool $is_html, array $field_metadata = [] ): string {
-		$line_break = $is_html ? '<br>' : "\n";
-
-		if ( strpos( $message, '[all-fields]' ) !== false ) {
-			$all_fields_text = '';
-
-			foreach ( $form_data as $key => $value ) {
-				$meta = $field_metadata[ $key ] ?? [];
-				$formatted_key = ! empty( $meta['label'] ) ? $meta['label'] : ucwords( str_replace( [ '_', '-' ], ' ', $key ) );
-				$formatted_value = is_array( $value ) ? implode( ', ', $value ) : $value;
-
-				if ( $is_html ) {
-					$formatted_key = esc_html( $formatted_key );
-
-					if ( is_string( $formatted_value ) ) {
-						$formatted_value = nl2br( esc_html( $formatted_value ) );
-					}
-				}
-
-				$all_fields_text .= sprintf(
-					'%s: %s%s',
-					$formatted_key,
-					$formatted_value,
-					$line_break
-				);
-			}
-
-			$message = str_replace( '[all-fields]', $all_fields_text, $message );
-		}
-
-		$message = preg_replace_callback(
-			'/\[field[^\]]*id=["\']([^"\']+)["\'][^\]]*\]/',
-			function ( $matches ) use ( $form_data ) {
-				$field_id = $matches[1];
-
-				if ( isset( $form_data[ $field_id ] ) ) {
-					$value = $form_data[ $field_id ];
-
-					return is_array( $value ) ? implode( ', ', $value ) : $value;
-				}
-
-				return '';
-			},
-			$message
-		);
-
-		return $message;
-	}
 }

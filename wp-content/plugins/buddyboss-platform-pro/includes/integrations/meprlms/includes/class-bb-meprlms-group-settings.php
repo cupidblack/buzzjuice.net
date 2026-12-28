@@ -58,12 +58,17 @@ class BB_MeprLMS_Group_Settings extends BP_Group_Extension {
 	 * @since 2.6.30
 	 */
 	private function setup_actions() {
-		// Adds a MemberpressLMS metabox to the new BuddyBoss Group Admin UI.
-		add_action( 'bp_groups_admin_meta_boxes', array( $this, 'bb_meprlms_group_admin_ui_edit_screen' ) );
+		// Settings 2.0: Register group meta fields for the edit modal.
+		if ( function_exists( 'bb_feature_registry' ) ) {
+			add_action( 'bb_register_groups_meta_fields', array( $this, 'register_group_meta_fields' ), 10, 2 );
+		} else {
+			// @todo: Remove after 3 release. Legacy metabox for old Group Admin UI.
+			add_action( 'bp_groups_admin_meta_boxes', array( $this, 'bb_meprlms_group_admin_ui_edit_screen' ) );
 
-		// Saves the MemberpressLMS options if they come from the BuddyBoss Group Admin UI.
-		add_action( 'bp_group_admin_edit_after', array( $this, 'bb_meprlms_admin_settings_screen_save' ) );
-
+			// Saves the MemberpressLMS options if they come from the BuddyBoss Group Admin UI.
+			// @todo: Remove after 3 release. Legacy save for old Group Admin UI.
+			add_action( 'bp_group_admin_edit_after', array( $this, 'bb_meprlms_admin_settings_screen_save' ) );
+		}
 		add_action( 'wp_ajax_bb_meprlms_group_course', array( $this, 'bb_meprlms_group_course' ) );
 	}
 
@@ -423,6 +428,213 @@ class BB_MeprLMS_Group_Settings extends BP_Group_Extension {
 			array(
 				'group_id'  => $group_id,
 				'course_id' => $courses,
+			)
+		);
+	}
+
+	/**
+	 * Register MemberPress group meta fields for the Settings 2.0 edit modal.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param BB_Admin_Meta_Field_Registry $registry  The registry instance.
+	 * @param string                       $component The component identifier.
+	 */
+	public function register_group_meta_fields( $registry, $component ) {
+
+		// Enable MemberPress courses checkbox.
+		$registry->register(
+			$component,
+			'meprlms_enable',
+			array(
+				'label'             => __( 'Yes, I want to add courses to this group', 'buddyboss-pro' ),
+				'type'              => 'checkbox',
+				'tab'               => 'integrations',
+				'order'             => 700,
+				'save_phase'        => 'after',
+				'get_value'         => function ( $group ) {
+					return bb_meprlms_group_courses_is_enable( $group->id ) ? '1' : '0';
+				},
+				'save_value'        => function ( $group, $value ) {
+					$enabled = ! empty( $value ) && '0' !== $value;
+					groups_update_groupmeta( $group->id, 'bb-meprlms-group-course-is-enable', $enabled );
+				},
+				'sanitize_callback' => 'intval',
+				'is_visible'        => function () {
+					return bb_meprlms_manage_tab();
+				},
+			)
+		);
+
+		// MemberPress course activities checkboxes.
+		$registry->register(
+			$component,
+			'meprlms_course_activities',
+			array(
+				'label'             => __( 'Course Activities', 'buddyboss-pro' ),
+				'type'              => 'toggle_list',
+				'tab'               => 'integrations',
+				'order'             => 710,
+				'save_phase'        => 'after',
+				'conditional'       => array(
+					'field' => 'meprlms_enable',
+					'value' => true,
+				),
+				'get_value'         => function ( $group ) {
+					// Only show globally enabled activities (same as legacy template).
+					$global_enabled   = bb_get_enabled_meprlms_course_activities();
+					$all_activities   = ! empty( $global_enabled ) ? bb_meprlms_course_activities( $global_enabled ) : array();
+					$saved_activities = bb_meprlms_get_group_course_activities( $group->id );
+					$result           = array();
+
+					foreach ( array_keys( $all_activities ) as $slug ) {
+						// Handle both legacy associative format (slug => '1') and flat indexed format.
+						$is_saved        = isset( $saved_activities[ $slug ] ) || in_array( $slug, $saved_activities, true );
+						$result[ $slug ] = $is_saved ? '1' : '0';
+					}
+
+					return $result;
+				},
+				'get_options'       => function () {
+					// Only show globally enabled activities (same as legacy template).
+					$global_enabled = bb_get_enabled_meprlms_course_activities();
+					$activities     = ! empty( $global_enabled ) ? bb_meprlms_course_activities( $global_enabled ) : array();
+					$options        = array();
+
+					foreach ( $activities as $slug => $label ) {
+						$options[] = array(
+							'value' => $slug,
+							'label' => $label,
+						);
+					}
+
+					return $options;
+				},
+				'save_value'        => function ( $group, $value ) {
+					// Store as associative array (slug => '1') to match legacy format
+					// used by the frontend template's isset() check.
+					$activities = array();
+					if ( is_array( $value ) ) {
+						foreach ( $value as $slug => $enabled ) {
+							if ( ! empty( $enabled ) ) {
+								$activities[ sanitize_key( $slug ) ] = '1';
+							}
+						}
+					}
+					groups_update_groupmeta( $group->id, 'bb-meprlms-groups-courses-activities', $activities );
+				},
+				'sanitize_callback' => function ( $value ) {
+					return map_deep( $value, 'sanitize_text_field' );
+				},
+				'is_visible'        => function () {
+					// Hide if no activities are globally enabled (same as legacy template check).
+					return bb_meprlms_manage_tab() && ! empty( bb_get_enabled_meprlms_course_activities() );
+				},
+			)
+		);
+
+		// MemberPress course selection multi-select.
+		$registry->register(
+			$component,
+			'meprlms_courses',
+			array(
+				'label'             => __( 'Select Courses', 'buddyboss-pro' ),
+				'type'              => 'ajax_multiselect',
+				'tab'               => 'integrations',
+				'order'             => 720,
+				'save_phase'        => 'after',
+				'conditional'       => array(
+					'field' => 'meprlms_enable',
+					'value' => true,
+				),
+				'get_value'         => function ( $group ) {
+					$loader = bb_load_meprlms_group();
+					if ( null === $loader ) {
+						return array();
+					}
+
+					// Use per_page => 0 to skip pagination (absint(-1) = 1 which limits to 1 row).
+					$data = $loader->get(
+						array(
+							'group_id' => $group->id,
+							'fields'   => 'course_id',
+							'per_page' => 0,
+						)
+					);
+
+					return ! empty( $data['courses'] ) ? array_map( 'intval', $data['courses'] ) : array();
+				},
+				'get_extra_data'    => function ( $group ) {
+					$loader = bb_load_meprlms_group();
+					if ( null === $loader ) {
+						return array();
+					}
+
+					// Use per_page => 0 to skip pagination (absint(-1) = 1 which limits to 1 row).
+					$data           = $loader->get(
+						array(
+							'group_id' => $group->id,
+							'fields'   => 'course_id',
+							'per_page' => 0,
+						)
+					);
+					$course_ids     = ! empty( $data['courses'] ) ? $data['courses'] : array();
+					$selected_items = array();
+
+					foreach ( $course_ids as $course_id ) {
+						$selected_items[] = array(
+							'value' => intval( $course_id ),
+							'label' => html_entity_decode( get_the_title( $course_id ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ),
+						);
+					}
+
+					return array(
+						'selected_items'     => $selected_items,
+						'ajax_action'        => 'bb_meprlms_group_course',
+						'ajax_nonce'         => wp_create_nonce( 'bb-meprlms-security-nonce' ),
+						'nonce_param'        => 'security',
+						'search_placeholder' => __( 'Search courses...', 'buddyboss-pro' ),
+					);
+				},
+				'save_value'        => function ( $group, $value ) {
+					$course_ids = ! empty( $value ) ? array_map( 'absint', (array) $value ) : array();
+
+					/**
+					 * Fire before saving Memberpress LMS group course settings in the admin group screen.
+					 *
+					 * @since 3.0.0
+					 *
+					 * @param int $group_id Group ID.
+					 */
+					do_action( 'bb_meprlms_group_admin_screen_before_save', $group->id );
+
+					$loader = bb_load_meprlms_group();
+					if ( null === $loader ) {
+						return;
+					}
+
+					$loader->add(
+						array(
+							'group_id'  => $group->id,
+							'course_id' => $course_ids,
+						)
+					);
+
+					/**
+					 * Fire after saving Memberpress LMS group course settings in the admin group screen.
+					 *
+					 * @since 3.0.0
+					 *
+					 * @param int $group_id Group ID.
+					 */
+					do_action( 'bb_meprlms_group_admin_screen_after_save', $group->id );
+				},
+				'sanitize_callback' => function ( $value ) {
+					return array_map( 'absint', (array) $value );
+				},
+				'is_visible'        => function () {
+					return bb_meprlms_manage_tab();
+				},
 			)
 		);
 	}

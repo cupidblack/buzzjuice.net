@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Manages CAPTCHA validation for signup verification process.
  * Only supports reCaptcha for WooCommerce plugin.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Signup_Captcha {
 
 	/**
@@ -149,31 +150,18 @@ class CEV_Signup_Captcha {
 	 * @return string Secret key or empty string if not found.
 	 */
 	private function get_recaptcha_woocommerce_secret_key() {
-		// Check common option names used by reCaptcha for WooCommerce plugin.
-		// Try different possible option names.
-		$possible_options = array(
-			'woo_recaptcha_secret_key',
-			'woo_recaptcha_settings',
-			'woocommerce_recaptcha_secret',
-			'woocommerce_recaptcha_settings',
-			'recaptcha_for_woocommerce_secret',
-			'recaptcha_for_woocommerce_settings',
-		);
+		// reCaptcha for WooCommerce plugin (by i13 Web Solution) stores keys
+		// via WooCommerce Settings API with 'recapcha' (typo in original plugin).
+		$recaptcha_version = get_option( 'i13_recapcha_version', 'v2' );
 
-		foreach ( $possible_options as $option_name ) {
-			$settings = get_option( $option_name );
-			if ( is_array( $settings ) && isset( $settings['secret_key'] ) && ! empty( $settings['secret_key'] ) ) {
-				return $settings['secret_key'];
-			} elseif ( is_string( $settings ) && ! empty( $settings ) ) {
-				// If the option is directly the secret key.
-				return $settings;
-			}
+		if ( 'v3' === $recaptcha_version ) {
+			$secret_key = get_option( 'wc_settings_tab_recapcha_secret_key_v3' );
+		} else {
+			$secret_key = get_option( 'wc_settings_tab_recapcha_secret_key' );
 		}
 
-		// Try to get from WooCommerce settings if plugin uses standard WooCommerce settings structure.
-		$wc_recaptcha_settings = get_option( 'woocommerce_recaptcha_settings' );
-		if ( is_array( $wc_recaptcha_settings ) && isset( $wc_recaptcha_settings['secret_key'] ) && ! empty( $wc_recaptcha_settings['secret_key'] ) ) {
-			return $wc_recaptcha_settings['secret_key'];
+		if ( ! empty( $secret_key ) ) {
+			return $secret_key;
 		}
 
 		return '';

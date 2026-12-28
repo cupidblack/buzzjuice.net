@@ -3,7 +3,6 @@
 namespace Give\Campaigns\Shortcodes;
 
 use Give\Campaigns\Actions\LoadCampaignPublicOptions;
-use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\Language;
 
 /**
@@ -34,6 +33,7 @@ class CampaignGridShortcode
     }
 
     /**
+     * @since 4.21.1 Enqueue the block's own script and style handles, so the files load once.
      * @since 4.3.0 Use info from asset.php file and set script translations
      * @since 4.2.0
      */
@@ -41,30 +41,19 @@ class CampaignGridShortcode
     {
         give(LoadCampaignPublicOptions::class)();
 
-        $handleName = 'givewp-campaign-grid-app';
-        $asset = ScriptAsset::get(GIVE_PLUGIN_DIR . 'build/campaignGridApp.asset.php');
+        $handleName = generate_block_asset_handle('givewp/campaign-grid', 'viewScript');
 
-        wp_enqueue_script(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGridApp.js',
-            $asset['dependencies'],
-            $asset['version'],
-            true
-        );
+        wp_enqueue_script($handleName);
 
         Language::setScriptTranslations($handleName);
 
-        wp_enqueue_style(
-            $handleName,
-            GIVE_PLUGIN_URL . 'build/campaignGridApp.css',
-            [],
-            $asset['version']
-        );
+        wp_enqueue_style(generate_block_asset_handle('givewp/campaign-grid', 'viewStyle'));
 
         wp_enqueue_style('givewp-design-system-foundation');
     }
 
     /**
+     * @since 4.18.0 Sanitize string attributes and restrict enumerated values.
      * @since 4.2.0
      */
     private function parseAttributes($atts): array
@@ -82,15 +71,23 @@ class CampaignGridShortcode
         ], $atts, 'givewp_campaign_grid');
 
         return [
-            'layout'          => $atts['layout'],
+            'layout'          => $this->pickAllowed($atts['layout'], ['full', 'double', 'triple'], 'full'),
             'showImage'       => filter_var($atts['show_image'], FILTER_VALIDATE_BOOLEAN),
             'showDescription' => filter_var($atts['show_description'], FILTER_VALIDATE_BOOLEAN),
             'showGoal'        => filter_var($atts['show_goal'], FILTER_VALIDATE_BOOLEAN),
-            'sortBy'          => $atts['sort_by'],
-            'orderBy'         => $atts['order_by'],
-            'filterBy'        => $atts['filter_by'],
+            'sortBy'          => $this->pickAllowed($atts['sort_by'], ['date', 'amount', 'donations', 'donors'], 'date'),
+            'orderBy'         => $this->pickAllowed($atts['order_by'], ['asc', 'desc'], 'desc'),
+            'filterBy'        => $atts['filter_by'] ? sanitize_text_field($atts['filter_by']) : $atts['filter_by'],
             'perPage'         => (int)$atts['per_page'],
             'showPagination'  => filter_var($atts['show_pagination'], FILTER_VALIDATE_BOOLEAN),
         ];
+    }
+
+    /**
+     * @since 4.18.0
+     */
+    private function pickAllowed($value, array $allowed, $default): string
+    {
+        return in_array($value, $allowed, true) ? $value : $default;
     }
 }

@@ -7,9 +7,107 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: GlotPress/3.0.0\n"
+"X-Generator: GlotPress/4.1.0\n"
 "Language: en_US\n"
 "Project-Id-Version: LearnDash LMS\n"
+
+#: includes/course-grid/includes/gutenberg/blocks/learndash-course-grid-filter/index.js:156
+msgid "[learndash_course_grid_filter] shortcode output shown here"
+msgstr ""
+
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:903
+msgid "You are not allowed to perform this action for another user."
+msgstr ""
+
+#. translators: %s: request parameter name.
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:891
+msgid "Missing parameter(s): %s"
+msgstr ""
+
+#: includes/settings/settings-sections/class-ld-settings-section-telemetry.php:110
+msgid "No, do not share plugin usage data with LearnDash, part of Liquid Web's software suite"
+msgstr ""
+
+#: includes/settings/settings-sections/class-ld-settings-section-telemetry.php:105
+msgid "Yes, share plugin usage data with LearnDash, part of Liquid Web's software suite"
+msgstr ""
+
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:62
+msgid "Learn more about extending access."
+msgstr ""
+
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:61
+msgid "It does not automatically extend access going forward."
+msgstr ""
+
+#. translators: placeholders: %1$s: courses, %2$s: group.
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:57
+msgctxt "placeholders: courses, group"
+msgid "Set the new expiration date, choose the %1$s and users it should apply to, then save the %2$s to apply the change."
+msgstr ""
+
+#. translators: placeholders: %1$s: courses, %2$s: group.
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:51
+msgctxt "placeholders: courses, group"
+msgid "This is a one-time tool used to manually update the access expiration date for the selected %1$s and users in this %2$s."
+msgstr ""
+
+#: includes/rest-api/v1/class-ld-rest-echo-controller.php:118
+#: includes/rest-api/v2/class-ld-rest-echo-controller.php:123
+msgid "Request body exceeds the maximum allowed size."
+msgstr ""
+
+#: includes/rest-api/v1/class-ld-rest-echo-controller.php:95
+#: includes/rest-api/v2/class-ld-rest-echo-controller.php:100
+msgid "Sorry, you are not allowed to access this endpoint."
+msgstr ""
+
+#: includes/reports/includes/class-ld-propanel.php:444
+msgid "The export status could not be retrieved. The export may still be running in the background — refresh the page in a few minutes to check."
+msgstr ""
+
+#: includes/licensing/src/view/signin.php:87
+msgid "Open Software Manager"
+msgstr ""
+
+#: includes/licensing/src/controller/class-signin-controller.php:61
+msgid "That looks like a Unified license key, which cannot be activated on this Legacy License page. Please visit the Software Manager, where your key can be entered or, if it has already been entered, viewed."
+msgstr ""
+
+#: includes/licensing/src/controller/class-licensing-settings-page.php:48
+#: includes/licensing/src/controller/class-licensing-settings-page.php:49
+msgid "Legacy License"
+msgstr ""
+
+#: includes/class-ld-lms.php:5518
+msgid "Want to help shape the future of LearnDash LMS? Opting in shares anonymous usage data with our team at Liquid Web, the company behind LearnDash LMS, so we can keep building tools that work better for you. You'll also receive product updates and important announcements via email—unsubscribe any time. Click 'Allow & Continue' below to join us."
+msgstr ""
+
+#: includes/admin/class-learndash-admin-settings-data-reports.php:284
+msgid "The export could not be started. Please try again."
+msgstr ""
+
+#: includes/admin/class-learndash-admin-settings-data-reports.php:282
+msgid "Your report is being processed in the background. You can safely leave or close this page; the download link will appear here as a notice once the export finishes."
+msgstr ""
+
+#: includes/admin/class-learndash-admin-background-export.php:276
+msgid "Your report export is running. Refresh this page to check progress."
+msgstr ""
+
+#: includes/admin/class-learndash-admin-background-export.php:265
+msgid "Your report export is queued. Refresh this page to check progress."
+msgstr ""
+
+#. translators: %s: HTML link to download the exported CSV file.
+#: includes/admin/class-learndash-admin-background-export.php:237
+msgid "Download the CSV file."
+msgstr ""
+
+#. translators: %s: HTML link to download the exported CSV file.
+#: includes/admin/class-learndash-admin-background-export.php:236
+msgid "Your report export is ready. %s"
+msgstr ""
 
 #: src/assets/dist/js/themes/ld30/shortcodes/main.js:4
 #: src/assets/js/themes/ld30/shortcodes/card-manager.js:361
@@ -812,11 +910,7 @@ msgstr ""
 msgid "Course Grid ID"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:214
-msgid "Use WooCommerce to manage payments, invoices and more. We'll install the plugins you need."
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-3.jsx:151
+#: assets/js/setup-wizard/src/screen/step-2.jsx:151
 msgid "Let customers pay using their PayPal account or credit card — no account required."
 msgstr ""
 
@@ -825,14 +919,6 @@ msgid "second"
 msgid_plural "seconds"
 msgstr[0] ""
 msgstr[1] ""
-
-#: assets/js/learndash-admin-settings-data-reports.js:156
-msgid "Your report export is now completed."
-msgstr ""
-
-#: assets/js/learndash-admin-settings-data-reports.js:34
-msgid "Your report is being processed for export. Do not close or navigate away from this page until the report is ready."
-msgstr ""
 
 #: assets/js/builder/metaboxes.js:89
 msgid "%s template updated."
@@ -1563,12 +1649,12 @@ msgid "Exit"
 msgstr ""
 
 #. translators: placeholder: Lesson label.
-#: themes/ld30/includes/helpers.php:2632
+#: themes/ld30/includes/helpers.php:2636
 msgid "Great Job! You've completed this %s - Keep it going!"
 msgstr ""
 
 #. translators: placeholder: Course title.
-#: themes/ld30/includes/helpers.php:2623
+#: themes/ld30/includes/helpers.php:2627
 msgid "Congratulations! You just completed %s."
 msgstr ""
 
@@ -2927,24 +3013,24 @@ msgid "Invalid %s ID (\"parent_id\" parameter)."
 msgstr ""
 
 #. translators: placeholder: step label.
-#: src/Core/Template/Views/Topic.php:283
+#: src/Core/Template/Views/Topic.php:281
 msgid "Please go back and watch the video for the previous %s."
 msgstr ""
 
 #. translators: placeholder: step label.
-#: src/Core/Template/Views/Topic.php:277
+#: src/Core/Template/Views/Topic.php:275
 msgid "Back to %s"
 msgstr ""
 
 #. translators: %1$s: Assignment label singular, %2$s: Assignment label plural
-#: src/Core/Template/Views/Lesson.php:319 src/Core/Template/Views/Topic.php:344
+#: src/Core/Template/Views/Lesson.php:319 src/Core/Template/Views/Topic.php:341
 msgid "You have an %1$s awaiting approval."
 msgid_plural "You have %2$s awaiting approval."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: placeholder: step label.
-#: src/Core/Template/Views/Lesson.php:272 src/Core/Template/Views/Topic.php:296
+#: src/Core/Template/Views/Lesson.php:272 src/Core/Template/Views/Topic.php:294
 msgid "Please go back and complete the previous %s."
 msgstr ""
 
@@ -3297,20 +3383,20 @@ msgid "Get OpenAPI specification"
 msgstr ""
 
 #. translators: 1: parameter name, 2: expected type
-#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:908
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:953
 msgid "Parameter %1$s must be of type %2$s."
 msgstr ""
 
 #. translators: %s: parameter name
-#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:894
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:939
 msgid "Missing required parameter: %s"
 msgstr ""
 
-#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:859
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:872
 msgid "You must be logged in to access this endpoint."
 msgstr ""
 
-#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:98
+#: src/Core/Modules/REST/V1/Contracts/Endpoint.php:110
 msgid "The Learndash-Experimental-Rest-Api header is required to access this endpoint."
 msgstr ""
 
@@ -5997,69 +6083,69 @@ msgstr ""
 msgid "Error fetching subscriptions."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:250
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:257
 msgid "Creates a new PayPal setup token for migrating subscriptions from PayPal Standard to PayPal Checkout."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:249
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:256
 msgid "Create PayPal Setup Token for Migration"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:178
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:185
 msgid "The created PayPal setup token for migration."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:174
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:181
 msgid "PayPal setup token creation endpoint response data for migration."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:115
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:221
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:122
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:228
 msgid "PayPal setup token created successfully for migration."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:102
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:109
 msgid "Failed to create setup token data."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:312
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:319
 msgid "Creates a new PayPal payment token and schedules migration from PayPal Standard to PayPal Checkout."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:311
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:318
 msgid "Create PayPal Payment Token for Migration"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:283
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:290
 msgid "PayPal payment token created successfully and migration scheduled."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:275
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:282
 msgid "Total number of products provided."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:270
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:277
 msgid "Number of migrations successfully scheduled."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:266
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:273
 msgid "PayPal payment token creation endpoint response data for migration."
 msgstr ""
 
 #. translators: %1$d: number of migrations scheduled, %2$d: total products.
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:204
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:211
 msgid "%1$d of %2$d migrations scheduled successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:181
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:188
 msgid "Not all migrations were scheduled, please try again later."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:110
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:117
 msgid "PayPal Standard subscriptions helper not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:104
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:111
 msgid "PayPal Standard scheduler not found."
 msgstr ""
 
@@ -6173,254 +6259,254 @@ msgctxt "Message displayed when purchasing a course."
 msgid "A PayPal pop-up will open where you can complete your payment using your PayPal account or a saved debit or credit card. Once your payment is complete, the window will close and your %s access will update automatically."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:526
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:527
 msgid "LD version not set."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:517
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:518
 msgid "Product IDs not set."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:505
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:506
 msgid "User ID not set."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:496
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:497
 msgid "Custom data not set."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:454
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:455
 msgid "Invalid webhook signature."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:427
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:428
 msgid "Event not processed by LearnDash."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:416
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:417
 msgid "Payment gateway not ready."
 msgstr ""
 
 #. translators: %s: List of missing headers.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:353
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:354
 msgid "Missing headers from the PayPal webhook request: %s"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:282
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:283
 msgid "Handles PayPal webhook notifications for payment events."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:281
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:282
 msgid "Handle PayPal webhook event"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:259
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:260
 msgid "Processing status message."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:252
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:253
 msgid "Indicates if the webhook was processed successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:248
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:249
 msgid "Webhook response data."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:191
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:260
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:192
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:261
 msgid "Webhook processed successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:169
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:170
 msgid "Payment token not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:88
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:89
 msgid "Webhook client not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:316
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:323
 msgid "The payment type."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:309
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:316
 msgid "The PayPal customer ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:302
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:309
 msgid "The PayPal token ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:295
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:302
 msgid "The product ID for the trial."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:288
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:295
 msgid "The user ID for the trial."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:272
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:279
 msgid "Starts a free trial for a user."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:271
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:278
 msgid "Start a free trial"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:231
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:238
 msgid "PayPal start trial endpoint response data."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:176
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:243
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:183
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:250
 msgid "Trial started successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:278
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:285
 msgid "Product ID for the setup token."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:253
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:260
 msgid "Creates a new PayPal setup token for recurring payments with free trials."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:252
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:259
 msgid "Create PayPal Setup Token"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:195
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:192
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:202
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:199
 msgid "The setup token links for approval."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:190
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:187
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:197
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:194
 msgid "The setup token status."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:185
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:182
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:192
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:189
 msgid "The setup token ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:181
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:188
 msgid "The created PayPal setup token."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:177
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:184
 msgid "PayPal setup token creation endpoint response data."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:119
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:224
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:126
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:231
 msgid "PayPal setup token created successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:100
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:107
 msgid "This product does not require a setup token."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:89
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:84
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:96
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:91
 msgid "Setup token data builder not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:321
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:328
 msgid "Product ID for the payment."
+msgstr ""
+
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:321
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:348
+msgid "User ID to associate the payment token with."
 msgstr ""
 
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:314
 #: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:341
-msgid "User ID to associate the payment token with."
-msgstr ""
-
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:307
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:334
 msgid "The PayPal setup token ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:285
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:292
 msgid "Creates a new PayPal payment token for vaulting payment methods."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:284
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:291
 msgid "Create PayPal Payment Token"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:256
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:263
 msgid "PayPal payment token created and saved successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:248
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:235
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:255
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:242
 msgid "The URL to redirect the user after successful payment."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:244
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:251
 msgid "PayPal payment token creation endpoint response data."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:205
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:212
 msgid "PayPal payment token created and free trial started successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:177
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:160
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:184
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:167
 msgid "Failed to save payment token for user."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:506
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:513
 msgid "The PayPal vault ID to use for the payment."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:501
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:508
 msgid "The PayPal customer ID to use for the payment."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:496
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:503
 msgid "Whether to save the payment method for future use."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:491
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:289
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:498
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:296
 msgid "Whether to use the card fields."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:486
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:284
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:275
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:493
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:291
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:282
 msgid "User ID of the customer."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:478
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:485
 msgid "Array of product IDs to purchase."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:448
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:455
 msgid "Creates a new PayPal %s for payment processing."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:443
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:450
 msgid "Create PayPal %s"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:396
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:211
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:208
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:403
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:218
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:215
 msgid "The HTTP method."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:391
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:206
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:203
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:398
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:213
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:210
 msgid "The link relationship."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:386
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:201
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:198
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:393
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:208
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:205
 #: src/Core/Modules/REST/Documentation_Migration/OpenAPI/Schemas/Assignment.php:129
 #: src/Core/Modules/REST/Documentation_Migration/OpenAPI/Schemas/Assignment.php:145
 #: src/Core/Modules/REST/Documentation_Migration/OpenAPI/Schemas/Assignment.php:161
@@ -6478,330 +6564,330 @@ msgid "The link URL."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:378
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:385
 msgid "The %s links for approval and capture."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:363
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:370
 msgid "The unit amount value."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:354
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:361
 msgid "The unit amount."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:349
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:356
 msgid "The item quantity."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:344
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:351
 msgid "The item name."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:338
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:345
 msgid "The purchase unit items."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:333
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:340
 msgid "The purchase unit description."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:326
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:333
 msgid "The merchant ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:322
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:329
 msgid "The payee information."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:311
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:318
 msgid "The item total value."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:302
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:309
 msgid "The item total."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:298
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:305
 msgid "The amount breakdown."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:293
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:300
 msgid "The amount value."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:288
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:306
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:358
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:295
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:313
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:365
 msgid "The currency code."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:284
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:291
 msgid "The amount details."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:279
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:286
 msgid "The reference ID for the purchase unit."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:273
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:280
 msgid "The purchase units."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:267
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:274
 msgid "PayPal payment source details."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:263
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:270
 msgid "The payment source information."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:256
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:263
 msgid "The %s status."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:247
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:254
 msgid "The %s intent."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:230
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:237
 msgid "The created PayPal %s."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:222
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:229
 msgid "PayPal %s creation endpoint response data."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:160
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:411
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:167
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:418
 msgid "PayPal %s created successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:114
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:121
 msgid "Data builder not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:99
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:127
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:81
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:115
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:106
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:134
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:88
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:122
 msgid "PayPal payment gateway not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:340
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:347
 msgid "The PayPal user ID for the payment confirmation."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:333
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:340
 msgid "The PayPal %s ID to confirm."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:304
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:311
 msgid "Confirms a PayPal %s and returns the redirect URL."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:299
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:306
 msgid "Confirm a PayPal %s"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:257
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:264
 msgid "The URL to redirect the user to after confirmation."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:250
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:238
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:257
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:245
 msgid "The PayPal %s ID."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:242
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:249
 msgid "PayPal %s confirmation response data."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:180
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:187
 msgid "PayPal %s is not in a valid state to confirm."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:169
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:267
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:176
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:274
 msgid "PayPal %s confirmed successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:137
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:144
 msgid "Status helper not found."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:126
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:133
 msgid "PayPal %s has already been processed."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:273
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:282
 msgid "PayPal customer ID to validate against the user."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:267
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:276
 msgid "User ID to retrieve cards for."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:242
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:251
 msgid "Retrieves the list of saved payment cards for a user."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:241
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:250
 msgid "List PayPal payment cards"
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:220
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:229
 msgid "1 card retrieved successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:209
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:218
 msgid "Card expiration date."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:204
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:213
 msgid "Last four digits of the card."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:199
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:208
 msgid "Card brand (e.g., VISA, MASTERCARD)."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:194
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:203
 msgid "Cardholder name."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:189
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:198
 msgid "PayPal payment token ID."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:183
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:192
 msgid "Array of saved payment cards."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:179
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:188
 msgid "PayPal cards endpoint response data."
 msgstr ""
 
 #. translators: %d: number of cards.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:122
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:131
 msgid "%d card retrieved successfully."
 msgid_plural "%d cards retrieved successfully."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:111
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:120
 msgid "Invalid customer ID for this user."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:96
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:121
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:105
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:128
 #: src/Core/Modules/Payments/Gateways/Paypal_Standard/Migration/Processor.php:49
 msgid "User not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:87
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:121
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:141
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:98
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:96
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:128
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:148
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:105
 msgid "PayPal payment token handler not found."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:283
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:284
 msgid "The PayPal payer ID."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:275
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:276
 msgid "The PayPal %s ID to capture."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:246
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:247
 msgid "Captures a PayPal %s to complete the payment."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:241
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:242
 msgid "Capture a PayPal %s"
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:197
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:198
 msgid "The PayPal %s ID that was captured."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:189
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:190
 msgid "PayPal %s capture endpoint response data."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:127
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:209
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:128
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:210
 msgid "PayPal %s captured successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:114
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:152
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:115
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:159
 msgid "Your payment was declined."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:80
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:78
 msgid "PayPal payment token not found."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:265
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:272
 msgid "The user ID to cancel the PayPal %s for."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:256
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:263
 msgid "The PayPal %s ID to cancel."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:227
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:234
 msgid "Cancels a PayPal %s."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:222
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:229
 msgid "Cancels a PayPal %s"
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:178
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:185
 msgid "Indicates if the PayPal %s was canceled."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:170
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:177
 msgid "Returns the %s cancellation data."
 msgstr ""
 
 #. translators: %s: order label.
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:108
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:190
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:115
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:197
 msgid "PayPal %s canceled successfully."
 msgstr ""
 
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:80
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:75
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:79
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:87
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:82
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:80
 msgid "Payment gateway not found."
 msgstr ""
 
@@ -6895,16 +6981,16 @@ msgstr ""
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Access_Token.php:226
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Reconnect.php:240
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Signup_Url.php:220
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:272
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:288
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:278
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:346
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:511
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:326
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:294
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:327
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:346
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:280
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:279
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:289
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:287
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:353
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:518
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:333
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:301
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:334
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:353
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:287
 msgid "Whether to use the sandbox environment."
 msgstr ""
 
@@ -6932,16 +7018,16 @@ msgstr ""
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Disconnect.php:174
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Reconnect.php:187
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Signup_Url.php:159
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:187
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:206
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:219
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:264
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:408
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:255
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:223
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:242
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:282
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:220
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:194
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:207
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:228
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:271
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:415
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:262
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:230
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:249
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:289
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:227
 #: src/Core/Modules/REST/V1/Endpoints/Documentation.php:218
 #: src/Core/Modules/REST/V1/Endpoints/Profile/Remove_Card.php:200
 msgid "Success message."
@@ -6959,17 +7045,17 @@ msgstr ""
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Disconnect.php:158
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Reconnect.php:166
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Signup_Url.php:143
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:163
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:182
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:174
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:235
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:215
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:239
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:172
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:226
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:243
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:261
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:169
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:170
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:183
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cards.php:183
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:242
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:222
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:246
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:179
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:233
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Webhook.php:244
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:268
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:176
 #: src/Core/Modules/REST/V1/Endpoints/Documentation.php:194
 #: src/Core/Modules/REST/V1/Endpoints/Profile/Remove_Card.php:184
 #: src/Core/Modules/REST/V1/OpenAPI.php:115
@@ -6985,14 +7071,14 @@ msgstr ""
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Disconnect.php:62
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Reconnect.php:62
 #: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Onboarding/Signup_Url.php:77
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:74
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:74
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:83
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:93
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:115
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:75
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:92
-#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:76
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Cancel.php:81
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Capture.php:72
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Confirm_Order.php:90
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Order.php:100
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:122
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Setup_Token.php:82
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Payment_Token.php:99
+#: src/Core/Modules/Payments/Gateways/Paypal_Standard/Endpoints/Migration/Setup_Token.php:83
 msgid "PayPal client not found."
 msgstr ""
 
@@ -9159,7 +9245,7 @@ msgstr ""
 msgid "Your LearnDash version is %1$s, however the uploaded plugin requires %2$s."
 msgstr ""
 
-#: includes/licensing/src/controller/class-signin-controller.php:51
+#: includes/licensing/src/controller/class-signin-controller.php:68
 msgid "Please provide a valid email and license key."
 msgstr ""
 
@@ -9186,12 +9272,12 @@ msgid "Invalid plugin file."
 msgstr ""
 
 #: includes/licensing/frontend/src/signin.php:116
-#: includes/licensing/src/view/signin.php:110
+#: includes/licensing/src/view/signin.php:123
 msgid "You can also find them listed <a class=\"text-blue-500\" target=\"_blank\" href=\"%s\">on your account.</a>"
 msgstr ""
 
 #: includes/licensing/frontend/src/signin.php:96
-#: includes/licensing/src/view/signin.php:90
+#: includes/licensing/src/view/signin.php:103
 #: includes/licensing/assets/scripts/licensing.js:2326
 #: includes/licensing/frontend/src/Licensing/License.jsx:152
 #: includes/licensing/frontend/src/Settings/License.jsx:152
@@ -9219,7 +9305,7 @@ msgid "BLANK %1$d of %2$d"
 msgstr ""
 
 #. translators: placeholder: span open, correct answer placeholder, span close.
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:93
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:94
 msgid "Incorrect, %1$sCorrect Answer: %2$s%3$s"
 msgstr ""
 
@@ -9236,17 +9322,17 @@ msgstr ""
 
 #. Translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag, %3$s:
 #. Opening anchor tag, %4$s: Closing anchor tag.
-#: includes/ld-license.php:284
+#: includes/ld-license.php:326
 msgid "If you're new to LearnDash, get %1$sa license here%2$s. Still need assistance? %3$sContact Support%4$s"
 msgstr ""
 
 #. Translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag, %3$s:
 #. Opening anchor tag, %4$s: Closing anchor tag.
-#: includes/ld-license.php:267
+#: includes/ld-license.php:309
 msgid "We couldn't validate your LearnDash license. If you already have a valid license, please make sure you're using the latest version of LearnDash. %1$sCheck for updates%2$s or download the latest version from %3$syour account%4$s."
 msgstr ""
 
-#: includes/ld-license.php:259
+#: includes/ld-license.php:301
 msgid "License Activation Failed"
 msgstr ""
 
@@ -9595,7 +9681,7 @@ msgstr ""
 msgid "Terms of Service"
 msgstr ""
 
-#: includes/class-ld-custom-label.php:199 themes/ld30/includes/helpers.php:2620
+#: includes/class-ld-custom-label.php:199 themes/ld30/includes/helpers.php:2624
 msgid "Continue"
 msgstr ""
 
@@ -9609,9 +9695,9 @@ msgid "Open to access this content"
 msgstr ""
 
 #. translators: %s: Course label.
-#: includes/class-ld-course-wizard.php:84
-#: includes/class-ld-course-wizard.php:89
-#: includes/class-ld-course-wizard.php:124
+#: includes/class-ld-course-wizard.php:149
+#: includes/class-ld-course-wizard.php:154
+#: includes/class-ld-course-wizard.php:189
 msgid "%s Creation Wizard"
 msgstr ""
 
@@ -9663,12 +9749,6 @@ msgstr ""
 #: includes/admin/classes-data-upgrades-actions/class-learndash-admin-data-upgrades-group-courses-access.php:62
 msgctxt "placeholder: Group, Course"
 msgid "Upgrade %1$s %2$s Access Data"
-msgstr ""
-
-#. translators: placeholders: result count, total count.
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:229
-msgctxt "placeholders: result count, total count"
-msgid "%1$d of %2$s results"
 msgstr ""
 
 #. translators: placeholder: Customer Orders.
@@ -11600,27 +11680,27 @@ msgstr ""
 msgid "ProPanel Email: AJAX submission could not complete, please try again."
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:302
+#: includes/reports/includes/class-ld-propanel-activity.php:401
 msgid "last_login_date"
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:294
+#: includes/reports/includes/class-ld-propanel-activity.php:393
 msgid "course_last_step_title"
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:286
+#: includes/reports/includes/class-ld-propanel-activity.php:385
 msgid "course_last_step_type"
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:278
+#: includes/reports/includes/class-ld-propanel-activity.php:377
 msgid "course_last_step_id"
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:270
+#: includes/reports/includes/class-ld-propanel-activity.php:369
 msgid "course_total_time_on"
 msgstr ""
 
-#: includes/reports/includes/class-ld-propanel-activity.php:31
+#: includes/reports/includes/class-ld-propanel-activity.php:32
 #: includes/reports/includes/class-ld-propanel-shortcodes.php:68
 msgid "LearnDash Activity"
 msgstr ""
@@ -11745,11 +11825,11 @@ msgstr ""
 msgid "Assignment file"
 msgstr ""
 
-#: includes/course/ld-course-steps-functions.php:1396
+#: includes/course/ld-course-steps-functions.php:1381
 msgid "In-Person"
 msgstr ""
 
-#: includes/course/ld-course-steps-functions.php:1394
+#: includes/course/ld-course-steps-functions.php:1379
 msgid "Virtual"
 msgstr ""
 
@@ -11804,7 +11884,7 @@ msgstr ""
 #. Translators: placeholders: Custom Course Label.
 #. Translators: placeholders: Custom Quiz Label.
 #: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:118
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:113
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:115
 msgid "Export User %s Data"
 msgstr ""
 
@@ -11824,10 +11904,6 @@ msgstr ""
 #: includes/views/AI/course-outline.php:108
 #: src/Core/Modules/AI/Quiz_Creation/View.php:132
 msgid "You can select an existing %s or create a new one."
-msgstr ""
-
-#: includes/settings/settings-sections/class-ld-settings-section-telemetry.php:105
-msgid "Yes, share plugin usage data with LearnDash, part of the StellarWP family of brands"
 msgstr ""
 
 #: includes/settings/settings-pages/class-ld-settings-page-help.php:340
@@ -11852,7 +11928,7 @@ msgstr ""
 msgid "We're here to help you succeed."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:114
+#: assets/js/setup-wizard/src/screen/step-3.jsx:107
 msgid "We will create the following courses for you:"
 msgstr ""
 
@@ -12181,7 +12257,7 @@ msgstr ""
 
 #: includes/settings/settings-sections/class-ld-settings-section-payments-defaults.php:147
 #: includes/settings/settings-sections/settings-sections-payments/class-ld-settings-section-paypal-checkout.php:326
-#: assets/js/setup-wizard/src/screen/step-3.jsx:226
+#: assets/js/setup-wizard/src/screen/step-2.jsx:198
 msgid "Select your country"
 msgstr ""
 
@@ -12260,7 +12336,7 @@ msgstr ""
 msgid "Registration/Login"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:86
+#: assets/js/setup-wizard/src/screen/step-3.jsx:79
 msgid "Registration, Registration Success, Reset Password & Profile"
 msgstr ""
 
@@ -12283,8 +12359,8 @@ msgstr ""
 #: includes/coupon/ld-coupon-functions.php:645
 #: includes/coupon/ld-coupon-functions.php:895
 #: includes/payments/gateways/class-learndash-stripe-gateway.php:301
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:186
-#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:127
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Payment_Token.php:193
+#: src/Core/Modules/Payments/Gateways/Paypal/Endpoints/Payments/Start_Trial.php:134
 #: src/Core/Modules/Payments/Gateways/Paypal_Standard/Migration/Processor.php:59
 msgid "Product not found."
 msgstr ""
@@ -12597,13 +12673,13 @@ msgid "Extend %1$s Access"
 msgstr ""
 
 #. translators: course.
-#: includes/class-ld-course-wizard.php:447
+#: includes/class-ld-course-wizard.php:536
 msgctxt "placeholder: course"
 msgid "Create a %s from a video playlist."
 msgstr ""
 
 #. translators: course.
-#: includes/class-ld-course-wizard.php:493
+#: includes/class-ld-course-wizard.php:582
 msgctxt "placeholder: course"
 msgid "Back to %s list"
 msgstr ""
@@ -12766,10 +12842,6 @@ msgctxt "Not completed lesson"
 msgid "Not completed"
 msgstr ""
 
-#: includes/settings/settings-sections/class-ld-settings-section-telemetry.php:110
-msgid "No, do not share plugin usage data with LearnDash, part of the StellarWP family of brands"
-msgstr ""
-
 #: includes/class-ld-design-wizard.php:919
 msgid "No theme specified."
 msgstr ""
@@ -12792,12 +12864,12 @@ msgid "No Gateway"
 msgstr ""
 
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-access-extending.php:78
-#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:107
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:130
 msgid "No enrolled users found."
 msgstr ""
 
 #. translators: placeholder: courses.
-#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:82
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:105
 msgctxt "No enrolled courses found"
 msgid "No enrolled %s found."
 msgstr ""
@@ -12824,7 +12896,7 @@ msgid "Newly Joined"
 msgstr ""
 
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-access-extending.php:61
-#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:62
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:85
 msgid "New Expiration Date"
 msgstr ""
 
@@ -12838,7 +12910,7 @@ msgid_plural "mos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/setup-wizard/src/App.js:49
+#: assets/js/setup-wizard/src/App.js:46
 msgid "Me"
 msgstr ""
 
@@ -12876,8 +12948,8 @@ msgstr ""
 msgid "log"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:180
-#: includes/class-ld-course-wizard.php:530
+#: includes/class-ld-course-wizard.php:248
+#: includes/class-ld-course-wizard.php:619
 msgid "Load"
 msgstr ""
 
@@ -12939,7 +13011,7 @@ msgid "LearnDash Core"
 msgstr ""
 
 #: includes/settings/settings-pages/class-ld-settings-page-help.php:333
-#: assets/js/setup-wizard/src/screen/step-4.jsx:124
+#: assets/js/setup-wizard/src/screen/step-3.jsx:117
 msgid "LearnDash 101"
 msgstr ""
 
@@ -13028,11 +13100,6 @@ msgstr ""
 msgid "I understand, continue."
 msgstr ""
 
-#. translators: placeholder: username.
-#: includes/class-ld-lms.php:5520
-msgid "Hi, %1$s! This is an invitation to help us improve LearnDash products by sharing product usage data with StellarWP. LearnDash is part of the StellarWP family of brands. If you opt-in we'll share some helpful WordPress and StellarWP product info with you from time to time. And if you skip this, that's okay! Our products will continue to work."
-msgstr ""
-
 #: includes/settings/settings-pages/class-ld-settings-page-help.php:30
 msgid "Help"
 msgstr ""
@@ -13097,13 +13164,13 @@ msgid "Failed to create %1$s: %2$s"
 msgstr ""
 
 #. translators: placeholder: Course.
-#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:71
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:94
 msgctxt "Extend Access To Courses"
 msgid "Extend Access To %s"
 msgstr ""
 
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-access-extending.php:68
-#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:100
+#: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-extending.php:123
 msgid "Extend Access For Users"
 msgstr ""
 
@@ -13143,7 +13210,7 @@ msgstr ""
 msgid "Error:"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:528
+#: includes/class-ld-course-wizard.php:617
 msgid "Enter playlist URL"
 msgstr ""
 
@@ -13171,7 +13238,7 @@ msgstr ""
 msgid "Don't leave money on the table."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:66
+#: assets/js/setup-wizard/src/screen/step-1.jsx:66
 msgid "Do you want to import a demo course?"
 msgstr ""
 
@@ -13394,7 +13461,7 @@ msgstr ""
 msgid "As of June 13, 2023 the Stripe plugin will no longer receive feature updates. We encourage you to switch over to Stripe Connect, however you can continue to utilize the plugin without upgrading. "
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:89
+#: assets/js/setup-wizard/src/screen/step-3.jsx:82
 msgid "Allow students to register for your courses, confirm successful registrations, reset their account passwords and view their progress in their own profile page."
 msgstr ""
 
@@ -13440,11 +13507,11 @@ msgid ""
 "            Give us just a moment as the Wizard summons your template."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:69
+#: assets/js/setup-wizard/src/screen/step-1.jsx:69
 msgid "A fully built course that helps you to understand LearnDash."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:127
+#: assets/js/setup-wizard/src/screen/step-3.jsx:120
 msgid "A demo course to help you understand how to use LearnDash."
 msgstr ""
 
@@ -14230,27 +14297,27 @@ msgstr ""
 msgid "Purchase Invoice - "
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:176
+#: includes/class-ld-course-wizard.php:244
 msgid "Wistia icon"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:172
+#: includes/class-ld-course-wizard.php:240
 msgid "Load data from Wistia"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:168
+#: includes/class-ld-course-wizard.php:236
 msgid "Vimeo icon"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:164
+#: includes/class-ld-course-wizard.php:232
 msgid "Load data from Vimeo"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:160
+#: includes/class-ld-course-wizard.php:228
 msgid "YouTube icon"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:156
+#: includes/class-ld-course-wizard.php:224
 msgid "Load data from YouTube"
 msgstr ""
 
@@ -14394,7 +14461,7 @@ msgctxt "placeholder: Course"
 msgid "Enter single %s ID."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:221
+#: assets/js/setup-wizard/src/screen/step-2.jsx:193
 msgid "Which currency would you like to accept?"
 msgstr ""
 
@@ -14802,92 +14869,92 @@ msgid "Coupons"
 msgstr ""
 
 #. translators: placeholders: number of lessons.
-#: includes/class-ld-course-wizard.php:680
+#: includes/class-ld-course-wizard.php:769
 msgid "%s lesson"
 msgid_plural "%s lessons"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: placeholders: course name, lessons qty description.
-#: includes/class-ld-course-wizard.php:677
+#: includes/class-ld-course-wizard.php:766
 msgctxt "placeholders: course name, lessons qty description"
 msgid "The course \"%1$s\" will be created with %2$s."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:651
+#: includes/class-ld-course-wizard.php:740
 msgid "Allows the user to move freely through the course without following the designated step sequence."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:644
+#: includes/class-ld-course-wizard.php:733
 msgid "Requires the user to progress through the course in the designated step sequence."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:642
+#: includes/class-ld-course-wizard.php:731
 msgid "Linear form"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:635
+#: includes/class-ld-course-wizard.php:724
 msgid "How users will interact with the content?"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:627
+#: includes/class-ld-course-wizard.php:716
 msgid "The course can only be accessed through admin enrollment (manual), group enrollment, or integration (shopping cart or membership) enrollment."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:598
+#: includes/class-ld-course-wizard.php:687
 msgid "The course is protected via the LearnDash built-in PayPal and/or Stripe. Users need to purchase the course (recurring fee) in order to gain access."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:586
-#: includes/class-ld-course-wizard.php:602
+#: includes/class-ld-course-wizard.php:675
+#: includes/class-ld-course-wizard.php:691
 msgid "Course Price"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:582
+#: includes/class-ld-course-wizard.php:671
 msgid "The course is protected via the LearnDash built-in PayPal and/or Stripe. Users need to purchase the course (one-time fee) in order to gain access."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:574
+#: includes/class-ld-course-wizard.php:663
 msgid "The course is protected. Registration and enrollment are required in order to access the content."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:566
+#: includes/class-ld-course-wizard.php:655
 msgid "The course is not protected. Any user can access its content without the need to be logged-in or enrolled."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:557
+#: includes/class-ld-course-wizard.php:646
 msgid "How users will gain access to the course?"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:549
+#: includes/class-ld-course-wizard.php:638
 msgid "Try it again"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:508
+#: includes/class-ld-course-wizard.php:597
 msgid "Create the course"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:478
+#: includes/class-ld-course-wizard.php:567
 msgid "Please activate your license to use this feature."
 msgstr ""
 
 #. translators: course.
-#: includes/class-ld-course-wizard.php:462
+#: includes/class-ld-course-wizard.php:551
 msgctxt "placeholder: course"
 msgid "You can use a YouTube Playlist, a Vimeo Showcase or a Wistia Project URL to create a LearnDash %s in a few minutes."
 msgstr ""
 
 #: includes/admin/classes-cloning/class-learndash-admin-cloning.php:171
-#: includes/class-ld-course-wizard.php:371
+#: includes/class-ld-course-wizard.php:454
 msgid "Request expired. Please try it again."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:279
-#: includes/class-ld-course-wizard.php:428
+#: includes/class-ld-course-wizard.php:356
+#: includes/class-ld-course-wizard.php:517
 msgid "Error on access LearnDash service. Please try it again in a few minutes."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:63
+#: includes/class-ld-course-wizard.php:128
 #: src/Core/Modules/Admin/Header/Course_Wizard.php:35
 msgid "Create from Video Playlist"
 msgstr ""
@@ -15330,278 +15397,194 @@ msgctxt "placeholders: Course, Group, Quiz"
 msgid "Require if not used within a %1$s, %2$s, or %3$s. Or to override default display."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:414
-msgid "Handle payments, coupons, invoices and more."
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-4.jsx:384
-#: assets/js/setup-wizard/src/screen/step-4.jsx:426
 #: includes/licensing/assets/scripts/projects.js:2634
 #: includes/licensing/frontend/src/Plugins/Projects.jsx:88
 msgid "Installed"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:371
-msgid "The easiest way to build certificates for your courses."
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-4.jsx:368
-msgid "Certificate Builder"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-4.jsx:357
-msgid "We'll install the following add-ons for you:"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-4.jsx:332
+#: assets/js/setup-wizard/src/screen/step-3.jsx:325
 msgid "Group Leader can access course content in any order."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:329
+#: assets/js/setup-wizard/src/screen/step-3.jsx:322
 msgid "Bypass Course Limits"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:306
+#: assets/js/setup-wizard/src/screen/step-3.jsx:299
 msgid "Group Leader has access to all courses automatically."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:303
+#: assets/js/setup-wizard/src/screen/step-3.jsx:296
 msgid "Course Auto-enrollment"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:280
+#: assets/js/setup-wizard/src/screen/step-3.jsx:273
 msgid "Group Leader will be enrolled in managed groups."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:277
+#: assets/js/setup-wizard/src/screen/step-3.jsx:270
 msgid "Managed groups auto-enrollment"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:251
+#: assets/js/setup-wizard/src/screen/step-3.jsx:244
 msgid "Manage Users: Basic"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:226
+#: assets/js/setup-wizard/src/screen/step-3.jsx:219
 msgid "Enables the front end archive page where all groups are listed."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:223
+#: assets/js/setup-wizard/src/screen/step-3.jsx:216
 msgid "Group Archive Page"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:198
+#: assets/js/setup-wizard/src/screen/step-3.jsx:191
 msgid "Groups will be made public on your site."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:195
+#: assets/js/setup-wizard/src/screen/step-3.jsx:188
 msgid "Public Group"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:184
+#: assets/js/setup-wizard/src/screen/step-3.jsx:177
 msgid "+ Show all settings being updated"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:172
+#: assets/js/setup-wizard/src/screen/step-3.jsx:165
 msgid "They'll be able to create and manage users, enroll in managed groups, and have access to all content in any order."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:169
+#: assets/js/setup-wizard/src/screen/step-3.jsx:162
 msgid "Group leaders will be enabled on your site"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:155
+#: assets/js/setup-wizard/src/screen/step-3.jsx:148
 msgid "You can always change this later if you decide."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:152
+#: assets/js/setup-wizard/src/screen/step-3.jsx:145
 msgid "Groups will be made public on your site"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:141
+#: assets/js/setup-wizard/src/screen/step-3.jsx:134
 msgid "These settings can be changed at any time in learnDash LMS > Groups > Settings"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:137
+#: assets/js/setup-wizard/src/screen/step-3.jsx:130
 msgid "We will enable the following group settings:"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:105
+#: assets/js/setup-wizard/src/screen/step-3.jsx:98
 msgid "Display all available courses."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:102
+#: assets/js/setup-wizard/src/screen/step-3.jsx:95
 msgid "Courses Listing"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:76
+#: assets/js/setup-wizard/src/screen/step-3.jsx:69
 msgid "We will create the following pages for you:"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:72
+#: assets/js/setup-wizard/src/screen/step-3.jsx:65
 msgid "Here's what we'll setup for you"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:210
-#: assets/js/setup-wizard/src/screen/step-4.jsx:411
-msgid "WooCommerce"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-3.jsx:119
-#: assets/js/setup-wizard/src/screen/step-3.jsx:183
+#: assets/js/setup-wizard/src/screen/step-2.jsx:119
+#: assets/js/setup-wizard/src/screen/step-2.jsx:183
 msgid "Connected"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:113
-#: assets/js/setup-wizard/src/screen/step-3.jsx:177
+#: assets/js/setup-wizard/src/screen/step-2.jsx:113
+#: assets/js/setup-wizard/src/screen/step-2.jsx:177
 msgid "Connect"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:106
+#: assets/js/setup-wizard/src/screen/step-2.jsx:106
 msgid "With Stripe charge credit cards and pay low merchant fees."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:83
+#: assets/js/setup-wizard/src/screen/step-2.jsx:83
 msgid "Choose one."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:81
+#: assets/js/setup-wizard/src/screen/step-2.jsx:81
 msgid "How would you like to accept payments?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-3.jsx:58
+#: assets/js/setup-wizard/src/screen/step-2.jsx:58
 msgid "Do you want to charge for your courses?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:272
+#: assets/js/setup-wizard/src/screen/step-1.jsx:242
 msgid "Who will be leading your group courses?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:264
+#: assets/js/setup-wizard/src/screen/step-1.jsx:234
 msgid "Are your groups public or private?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:260
+#: assets/js/setup-wizard/src/screen/step-1.jsx:230
 msgid "A course led by group leaders, perfect for cohorts, corporate training and classrooms."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:257
+#: assets/js/setup-wizard/src/screen/step-1.jsx:227
 msgid "Group Courses"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:227
+#: assets/js/setup-wizard/src/screen/step-1.jsx:197
 msgid "Timed"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:200
-#: assets/js/setup-wizard/src/screen/step-2.jsx:230
+#: assets/js/setup-wizard/src/screen/step-1.jsx:200
 msgid "A video or text based course including quizzes and certificates."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:170
+#: assets/js/setup-wizard/src/screen/step-1.jsx:170
 msgid "A video or text based course without certificates or quizzes."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:167
+#: assets/js/setup-wizard/src/screen/step-1.jsx:167
 msgid "Simple"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:135
+#: assets/js/setup-wizard/src/screen/step-1.jsx:135
 msgid "Check all the apply."
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:133
+#: assets/js/setup-wizard/src/screen/step-1.jsx:133
 msgid "What types of courses will you have?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:127
+#: assets/js/setup-wizard/src/screen/step-1.jsx:127
 #: includes/gutenberg/blocks/ld-exam/ld-exam-question/edit.js:23
 msgid "Multiple"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:120
+#: assets/js/setup-wizard/src/screen/step-1.jsx:120
 msgid "Just One"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:112
+#: assets/js/setup-wizard/src/screen/step-1.jsx:112
 msgid "How many courses are you planning to create?"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-2.jsx:61
+#: assets/js/setup-wizard/src/screen/step-1.jsx:61
 msgid "Tell us about your courses"
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:591
+#: includes/class-ld-setup-wizard.php:632
 msgid "Summary"
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:590
+#: includes/class-ld-setup-wizard.php:631
 #: includes/settings/settings-sections/settings-sections-payments/class-ld-settings-section-paypal-checkout.php:177
 #: src/admin_views/modules/payments/orders/edit/details/payment/table-head.php:22
 msgid "Payment"
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:589
+#: includes/class-ld-setup-wizard.php:630
 msgid "Your Courses"
-msgstr ""
-
-#: includes/class-ld-setup-wizard.php:588
-msgid "Your Info"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:211
-msgid "What \"From:\" email address would you like to use?"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:172
-msgid "Would you like to use the email above for all LearnDash emails and course notifications?"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:169
-msgid "Communication Preferences"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:159
-msgid "Validate"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:136
-msgid "Your license key"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:126
-msgid "License:"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:114
-msgid "Your purchase email"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:97
-msgid "your account"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:95
-msgid "Your license details were emailed to you after purchase. You can also find them listed on"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:91
-msgid "Enter your License"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:86
-msgid "Let's start by getting your info"
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:56
-msgid "The email and the license key do not match."
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:40
-msgid "Please enter the license key."
-msgstr ""
-
-#: assets/js/setup-wizard/src/screen/step-1.jsx:35
-msgid "Please enter the email address."
 msgstr ""
 
 #: assets/js/setup-wizard/src/screen/step-0.jsx:31
@@ -15612,11 +15595,11 @@ msgstr ""
 msgid "LearnDash is The #1 WordPress LMS Plugin. Trusted by Fortune 500s & Universities."
 msgstr ""
 
-#: assets/js/setup-wizard/src/App.js:45
+#: assets/js/setup-wizard/src/App.js:42
 msgid "Someone Else"
 msgstr ""
 
-#: assets/js/setup-wizard/src/App.js:38
+#: assets/js/setup-wizard/src/App.js:35
 msgid "Private"
 msgstr ""
 
@@ -16184,8 +16167,8 @@ msgctxt "placeholder: Course, Group, Quiz"
 msgid "%1$s ID, %2$s ID, or %3$s ID is required."
 msgstr ""
 
-#: includes/exam/ld-exam-functions.php:574
-#: includes/exam/ld-exam-functions.php:609
+#: includes/exam/ld-exam-functions.php:582
+#: includes/exam/ld-exam-functions.php:617
 msgid "(pending)"
 msgstr ""
 
@@ -16200,7 +16183,7 @@ msgid "General Settings"
 msgstr ""
 
 #. translators: placeholder: post title, post status.
-#: includes/course/ld-course-steps-functions.php:1008
+#: includes/course/ld-course-steps-functions.php:1009
 msgctxt "placeholder: post title, post status"
 msgid "%1$s %2$s"
 msgstr ""
@@ -16218,14 +16201,14 @@ msgstr ""
 msgid "Single Choice"
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:746
-#: includes/class-ld-setup-wizard.php:747
+#: includes/class-ld-setup-wizard.php:780
+#: includes/class-ld-setup-wizard.php:781
 msgid "Setup Wizard"
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:474
-#: includes/class-ld-setup-wizard.php:587
-#: includes/class-ld-setup-wizard.php:605
+#: includes/class-ld-setup-wizard.php:500
+#: includes/class-ld-setup-wizard.php:629
+#: includes/class-ld-setup-wizard.php:646
 msgid "Welcome"
 msgstr ""
 
@@ -17005,7 +16988,7 @@ msgid "Access"
 msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-transactions-listing.php:825
-#: includes/course/ld-course-steps-functions.php:1002
+#: includes/course/ld-course-steps-functions.php:1003
 #: includes/payments/gateways/class-learndash-unknown-gateway.php:82
 #: src/Core/Models/Commerce/One_Time_Payment.php:71
 msgid "Unknown"
@@ -17060,7 +17043,7 @@ msgctxt "placeholder: Quiz"
 msgid "Enable %s Saving"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:612
+#: includes/class-ld-course-wizard.php:701
 #: includes/settings/settings-billing-functions.php:59
 #: includes/settings/settings-billing-functions.php:124
 msgid "select interval"
@@ -17225,7 +17208,7 @@ msgid "%s is not set to public, set to Public to allow access on the front end."
 msgstr ""
 
 #. translators: placeholders: Groups, link to Group settings page.
-#: includes/ld-groups.php:2942
+#: includes/ld-groups.php:2951
 msgctxt "placeholders: Groups, link to Group settings page"
 msgid "%1$s are not public, please visit the %2$s page and set them to Public to enable access on the front end."
 msgstr ""
@@ -17497,13 +17480,13 @@ msgid "Enroll in this %s to get access"
 msgstr ""
 
 #. translators: No topics for this lesson.
-#: themes/ld30/includes/helpers.php:1807
+#: themes/ld30/includes/helpers.php:1811
 msgctxt "placeholder: topics, lesson"
 msgid "No %1$s for this $2$s"
 msgstr ""
 
 #. translators: placeholder: course.
-#: themes/ld30/includes/helpers.php:1737
+#: themes/ld30/includes/helpers.php:1741
 msgctxt "placeholder: course"
 msgid "No %s ID supplied"
 msgstr ""
@@ -18191,16 +18174,16 @@ msgid "Edit %s"
 msgstr ""
 
 #. translators: placeholder: questions, quiz.
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:87
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:131
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:88
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:132
 #: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Preview.php:49
 msgctxt "placeholder: questions, quiz"
 msgid "You must answer all %1$s before you can complete the %2$s."
 msgstr ""
 
 #. translators: placeholder: question
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:85
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:129
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:86
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:130
 #: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Preview.php:47
 msgctxt "placeholder: question"
 msgid "You must answer this %s."
@@ -19501,7 +19484,7 @@ msgid "This is the email address of the sender. If not provided the admin email 
 msgstr ""
 
 #. translators: placeholder: temporary file, file destination.
-#: includes/ld-assignment-uploads.php:504
+#: includes/ld-assignment-uploads.php:514
 msgid "Error, the file %1$s could not be moved to: %2$s"
 msgstr ""
 
@@ -21073,7 +21056,7 @@ msgctxt "placeholder: Group"
 msgid "Global %s Management & Display Settings"
 msgstr ""
 
-#: assets/js/setup-wizard/src/screen/step-4.jsx:254
+#: assets/js/setup-wizard/src/screen/step-3.jsx:247
 msgid "Allow group leader to create and manage users."
 msgstr ""
 
@@ -21762,8 +21745,8 @@ msgid "%s complete. Results are being recorded."
 msgstr ""
 
 #. translators: placeholder: Quiz.
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:995
-#: includes/reports/includes/class-ld-propanel-activity.php:833
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:984
+#: includes/reports/includes/class-ld-propanel-activity.php:932
 msgctxt "placeholder: Quiz"
 msgid "View %s Statistics"
 msgstr ""
@@ -21793,8 +21776,8 @@ msgid "Would you like to submit your %s result to the leaderboard?"
 msgstr ""
 
 #. translators: placeholder: Quiz.
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:426
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:711
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:415
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:700
 #: themes/ld30/templates/quiz/partials/show_quiz_questions_box.php:976
 #: themes/legacy/templates/quiz/partials/show_quiz_check_page_box.php:76
 #: themes/legacy/templates/quiz/partials/show_quiz_info_page_box.php:38
@@ -21936,7 +21919,7 @@ msgctxt "placeholder: Post Date"
 msgid "Certificate scheduled for: <strong>%s</strong>."
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:1008
+#: includes/ld-assignment-uploads.php:1018
 #: includes/reports/templates/ld-propanel-activity-rows.php:124
 #: themes/ld30/includes/helpers.php:715
 msgid "Pending"
@@ -22804,10 +22787,6 @@ msgctxt "placeholder: Groups"
 msgid "All %s"
 msgstr ""
 
-#: includes/admin/classes-posts-listings/class-learndash-admin-transactions-listing.php:45
-msgid "Show All Transactions Types"
-msgstr ""
-
 #. translators: placeholder: Group Leaders Count.
 #: includes/admin/classes-posts-listings/class-learndash-admin-groups-listing.php:110
 msgctxt "placeholder: Group Leaders Count"
@@ -23012,7 +22991,7 @@ msgstr ""
 msgid "View Submitted Essays"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:803
+#: includes/ld-assignment-uploads.php:813
 msgid "View Assignments"
 msgstr ""
 
@@ -23986,13 +23965,13 @@ msgctxt "placeholder: Quiz"
 msgid "Export %s"
 msgstr ""
 
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:407
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:692
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:396
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:681
 msgid "Success"
 msgstr ""
 
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:397
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:682
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:386
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:671
 msgid "Uploading"
 msgstr ""
 
@@ -25263,11 +25242,11 @@ msgstr ""
 msgid "Theme LearnDash 3.0 Options"
 msgstr ""
 
-#: themes/ld30/includes/helpers.php:1684 themes/ld30/includes/helpers.php:2231
+#: themes/ld30/includes/helpers.php:1686 themes/ld30/includes/helpers.php:2235
 msgid "No Pagination Match"
 msgstr ""
 
-#: themes/ld30/includes/helpers.php:1635 themes/ld30/includes/helpers.php:2044
+#: themes/ld30/includes/helpers.php:1635 themes/ld30/includes/helpers.php:2048
 msgid "No attributes passed in"
 msgstr ""
 
@@ -25423,7 +25402,7 @@ msgstr ""
 msgid "Certificate restored to revision from %s"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:1186
+#: includes/ld-assignment-uploads.php:1196
 msgid "Number of allowed assignment uploads reached."
 msgstr ""
 
@@ -26986,8 +26965,8 @@ msgid "Display a summary table before submission"
 msgstr ""
 
 #. translators: placeholder: Quiz.
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:418
-#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:703
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:407
+#: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_FrontQuiz.php:692
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-quiz-display-content.php:609
 #: themes/legacy/templates/quiz/partials/show_quiz_check_page_box.php:31
 #: themes/legacy/templates/quiz/partials/show_quiz_review_buttons.php:41
@@ -27272,7 +27251,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-courses-listing.php:89
 #: includes/admin/classes-posts-listings/class-learndash-admin-groups-listing.php:58
-#: includes/class-ld-course-wizard.php:580
+#: includes/class-ld-course-wizard.php:669
 #: includes/rest-api/v2/class-ld-rest-price-types-controller.php:123
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-enrollment.php:459
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-settings.php:525
@@ -27571,7 +27550,7 @@ msgctxt "placeholder: Course"
 msgid "Allows the student to move freely through the %s without following the designated step sequence"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:649
+#: includes/class-ld-course-wizard.php:738
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-navigation-settings.php:97
 msgid "Free form"
 msgstr ""
@@ -28312,7 +28291,7 @@ msgid "You can also find them listed %1$s"
 msgstr ""
 
 #: includes/licensing/frontend/src/signin.php:111
-#: includes/licensing/src/view/signin.php:105
+#: includes/licensing/src/view/signin.php:118
 #: includes/settings/settings-pages/class-ld-settings-page-overview.php:285
 #: includes/licensing/assets/scripts/licensing.js:2283
 #: includes/licensing/frontend/src/Licensing/License.jsx:80
@@ -28321,7 +28300,7 @@ msgid "Your license details were emailed to you after purchase."
 msgstr ""
 
 #: includes/licensing/frontend/src/signin.php:103
-#: includes/licensing/src/view/signin.php:97
+#: includes/licensing/src/view/signin.php:110
 #: includes/settings/settings-pages/class-ld-settings-page-overview.php:284
 #: includes/licensing/assets/scripts/licensing.js:2281
 #: includes/licensing/frontend/src/Licensing/License.jsx:72
@@ -28416,7 +28395,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-transactions-listing.php:1034
 #: includes/ld-misc-functions.php:1180
-#: includes/reports/includes/class-ld-propanel-activity.php:835
+#: includes/reports/includes/class-ld-propanel-activity.php:934
 #: themes/ld30/templates/shortcodes/profile/quiz-row.php:80
 #: themes/legacy/templates/learndash_lesson_assignment_uploads_list.php:72
 msgid "View"
@@ -28740,7 +28719,7 @@ msgstr ""
 
 #: includes/settings/settings-sections/class-ld-settings-section-assignments-cpt.php:97
 #: includes/settings/settings-sections/class-ld-settings-section-groups-cpt.php:123
-#: assets/js/setup-wizard/src/App.js:34
+#: assets/js/setup-wizard/src/App.js:31
 msgid "Public"
 msgstr ""
 
@@ -29714,86 +29693,86 @@ msgstr ""
 msgid "Upgrade"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:449
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:508
 msgid "passed"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:443
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:502
 msgid "time_spent"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:437
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:496
 msgid "percentage"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:431
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:490
 msgid "points_total"
 msgstr ""
 
 #: includes/admin/class-learndash-admin-menus-tabs.php:1213
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:425
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:484
 #: includes/admin/ld-quiz-builder-helpers.php:136
 msgid "points"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:419
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:478
 msgid "date"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:414
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:473
 msgid "total"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:409
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:468
 msgid "score"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:403
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:462
 msgid "quiz_title"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:398
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:457
 msgid "quiz_id"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:452
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:579
 msgid "course_completed_on"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:447
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:574
 msgid "course_completed"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:442
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:569
 msgid "steps_total"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:437
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:564
 msgid "steps_completed"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:431
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:461
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:558
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:520
 msgid "course_title"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:426
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:455
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:553
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:514
 msgid "course_id"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:420
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:392
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:547
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:451
 msgid "email"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:414
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:386
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:541
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:445
 msgid "name"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:409
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:381
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:536
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:440
 msgid "user_id"
 msgstr ""
 
@@ -30448,7 +30427,7 @@ msgstr ""
 #: includes/admin/class-learndash-admin-menus-tabs.php:1870
 #: includes/admin/class-learndash-admin-menus-tabs.php:1914
 #: includes/admin/class-learndash-admin-menus-tabs.php:2203
-#: includes/ld-groups.php:2939
+#: includes/ld-groups.php:2948
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_QuizOverall.php:103
 #: includes/licensing/src/controller/class-settings-controller.php:27
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-coupon-settings.php:39
@@ -30755,7 +30734,7 @@ msgstr ""
 #: includes/settings/settings-sections/settings-sections-payments/class-ld-settings-section-paypal-checkout.php:315
 #: src/Core/Modules/Payments/Gateways/Paypal/Assets.php:535
 #: src/Core/Modules/Payments/Gateways/Paypal/Profile_Handler.php:145
-#: assets/js/setup-wizard/src/screen/step-3.jsx:147
+#: assets/js/setup-wizard/src/screen/step-2.jsx:147
 msgid "PayPal"
 msgstr ""
 
@@ -30775,7 +30754,7 @@ msgid "Order Item"
 msgstr ""
 
 #: includes/class-ld-gdpr.php:240
-#: assets/js/setup-wizard/src/screen/step-3.jsx:102
+#: assets/js/setup-wizard/src/screen/step-2.jsx:102
 msgid "Stripe"
 msgstr ""
 
@@ -31184,12 +31163,12 @@ msgid "Description"
 msgstr ""
 
 #. translators: placeholder: points awarded values (30/100) 30%.
-#: includes/ld-assignment-uploads.php:981
+#: includes/ld-assignment-uploads.php:991
 msgctxt "placeholder: points awarded values (30/100) 30%"
 msgid "Points Awarded: %s"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:447 includes/quiz/ld-quiz-essays.php:976
+#: includes/ld-assignment-uploads.php:457 includes/quiz/ld-quiz-essays.php:976
 msgid "Unable to write to UPLOADS directory. Is this directory writable by the server?"
 msgstr ""
 
@@ -31549,7 +31528,6 @@ msgstr ""
 #: themes/legacy/templates/profile.php:87
 #: themes/legacy/templates/profile.php:175
 #: themes/legacy/templates/quiz_progress_rows.php:85
-#: assets/js/setup-wizard/src/screen/step-2.jsx:197
 msgid "Certificate"
 msgstr ""
 
@@ -33117,9 +33095,8 @@ msgstr ""
 #: themes/ld30/templates/quiz/partials/show_quiz_questions_box.php:916
 #: themes/legacy/templates/quiz/partials/show_quiz_questions_box.php:691
 #: themes/legacy/templates/quiz/partials/show_quiz_questions_box.php:725
-#: assets/js/setup-wizard/src/screen/step-1.jsx:277
-#: assets/js/setup-wizard/src/screen/step-2.jsx:319
-#: assets/js/setup-wizard/src/screen/step-3.jsx:272
+#: assets/js/setup-wizard/src/screen/step-1.jsx:289
+#: assets/js/setup-wizard/src/screen/step-2.jsx:244
 #: src/assets/dist/js/admin/modules/ai/virtual-instructor/setup-wizard.js:49
 #: src/assets/js/admin/modules/ai/virtual-instructor/components/react/Step.js:209
 msgid "Next"
@@ -33164,7 +33141,7 @@ msgid "Grading can be reviewed and adjusted."
 msgstr ""
 
 #: includes/admin/class-learndash-admin-menus-tabs.php:1219
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:89
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:90
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_QuestionEdit.php:372
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_Statistics.php:119
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_Statistics.php:258
@@ -33471,7 +33448,7 @@ msgid ""
 "Points: $points\n"
 "Result: $result\n"
 "\n"
-msgstr "\n"
+msgstr ""
 
 #. translators: placeholder: Quiz, quiz.
 #: includes/lib/wp-pro-quiz/lib/model/WpProQuiz_Model_GlobalSettingsMapper.php:80
@@ -33484,7 +33461,7 @@ msgid ""
 "Points: $points\n"
 "Result: $result\n"
 "\n"
-msgstr "\n"
+msgstr ""
 
 #: includes/lib/wp-pro-quiz/lib/helper/WpProQuiz_Helper_ImportXml.php:47
 #: includes/lib/wp-pro-quiz/lib/helper/WpProQuiz_Helper_ImportXml.php:64
@@ -33569,8 +33546,8 @@ msgid "File cannot be processed"
 msgstr ""
 
 #. translators: placeholder: questions, quiz.
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:88
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:132
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:89
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:133
 #: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Preview.php:50
 msgid "All fields have to be filled."
 msgstr ""
@@ -34010,7 +33987,7 @@ msgctxt "placeholder: courses, course, quiz"
 msgid "Displays user's enrolled %1$s, %2$s progress, %3$s scores, and achieved certificates."
 msgstr ""
 
-#: includes/class-ld-setup-wizard.php:452
+#: includes/class-ld-setup-wizard.php:478
 #: includes/settings/shortcodes-sections/ld_profile.php:32
 #: themes/legacy/templates/profile.php:47
 msgid "Profile"
@@ -35288,8 +35265,6 @@ msgid "%s Materials"
 msgstr ""
 
 #: includes/class-ld-lms.php:5458
-#: includes/licensing/src/controller/class-licensing-settings-page.php:46
-#: includes/licensing/src/controller/class-licensing-settings-page.php:47
 msgid "LMS License"
 msgstr ""
 
@@ -35342,9 +35317,9 @@ msgctxt "placeholder: Course"
 msgid "Use %s Builder"
 msgstr ""
 
+#: includes/admin/class-learndash-admin-settings-data-reports.php:283
 #: includes/settings/settings-pages/class-ld-settings-page-translations.php:111
 #: includes/settings/settings-pages/class-ld-settings-page-translations.php:120
-#: assets/js/learndash-admin-settings-data-reports.js:164
 msgid "Dismiss this notice."
 msgstr ""
 
@@ -35358,7 +35333,8 @@ msgstr ""
 msgid "Certificate Shortcodes"
 msgstr ""
 
-#: includes/licensing/src/controller/class-main-controller.php:29
+#: includes/licensing/src/controller/class-main-controller.php:40
+#: includes/licensing/src/controller/class-main-controller.php:41
 #: includes/settings/settings-pages/class-ld-settings-page-addons.php:32
 #: includes/settings/settings-pages/class-ld-settings-page-overview.php:975
 #: includes/licensing/assets/scripts/projects.js:2378
@@ -35470,8 +35446,8 @@ msgstr ""
 msgid "Sorry, you are not allowed to edit this user."
 msgstr ""
 
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:83
-#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:127
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:84
+#: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Front.php:128
 #: includes/lib/wp-pro-quiz/lib/controller/WpProQuiz_Controller_Preview.php:45
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_AdminToplist.php:78
 #: includes/lib/wp-pro-quiz/lib/view/WpProQuiz_View_QuestionOverall.php:203
@@ -35804,7 +35780,6 @@ msgstr ""
 
 #: includes/settings/settings-pages/class-ld-settings-page-overview.php:313
 #: src/deprecated/nss_plugin_updater_sfwd_lms.php:998
-#: assets/js/setup-wizard/src/screen/step-1.jsx:147
 msgid "Your license is valid."
 msgstr ""
 
@@ -35836,41 +35811,41 @@ msgstr ""
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:1168
+#: includes/ld-assignment-uploads.php:1178
 msgid "The uploaded file type is not allowed."
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:1151
+#: includes/ld-assignment-uploads.php:1161
 msgid "Uploaded file size exceeds allowed limit."
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:807
+#: includes/ld-assignment-uploads.php:817
 msgid "Parent:"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:806
+#: includes/ld-assignment-uploads.php:816
 msgid "No assignment found in Trash"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:805
+#: includes/ld-assignment-uploads.php:815
 msgid "No assignment found"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:804
+#: includes/ld-assignment-uploads.php:814
 msgid "Search Assignments"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:802
+#: includes/ld-assignment-uploads.php:812
 msgid "View Assignment"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:801
+#: includes/ld-assignment-uploads.php:811
 msgid "Edit Assignment"
 msgstr ""
 
 #: includes/class-ld-custom-label.php:155
-#: includes/ld-assignment-uploads.php:799
-#: includes/ld-assignment-uploads.php:808
+#: includes/ld-assignment-uploads.php:809
+#: includes/ld-assignment-uploads.php:818
 #: themes/ld30/templates/assignment/listing.php:186
 #: themes/ld30/templates/shortcodes/profile/assignments.php:18
 #: themes/ld30/templates/shortcodes/profile/assignments.php:34
@@ -35895,7 +35870,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-edits/class-learndash-admin-assignment-edit.php:50
 #: includes/class-ld-custom-label.php:151
-#: includes/ld-assignment-uploads.php:800
+#: includes/ld-assignment-uploads.php:810
 #: includes/settings/settings-sections/class-ld-settings-section-general-rest-api.php:458
 msgid "Assignment"
 msgstr ""
@@ -35907,7 +35882,7 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: includes/ld-assignment-uploads.php:495 includes/quiz/ld-quiz-essays.php:1012
+#: includes/ld-assignment-uploads.php:505 includes/quiz/ld-quiz-essays.php:1012
 msgid "Unable to write to directory. Is this directory writable by the server?"
 msgstr ""
 
@@ -35930,7 +35905,7 @@ msgstr ""
 
 #: includes/class-ld-lms.php:253 includes/class-ldlms-post-types.php:154
 #: includes/class-ldlms-post-types.php:160
-#: includes/deprecated/5.0.0/functions.php:2019 includes/ld-groups.php:2185
+#: includes/deprecated/5.0.0/functions.php:2019 includes/ld-groups.php:2194
 #: includes/reports/templates/ld-propanel-activity-rows.php:534
 #: includes/reports/templates/reporting-filters/courses/ld-propanel-reporting-filter-course-row.php:85
 #: includes/reports/templates/reporting-filters/groups/ld-propanel-reporting-filter-group-row.php:104
@@ -35963,7 +35938,7 @@ msgstr ""
 #: includes/admin/classes-data-upgrades-actions/class-learndash-admin-data-upgrades-user-meta-quizzes.php:288
 #: includes/class-ld-lms.php:254 includes/class-ldlms-post-types.php:155
 #: includes/class-ldlms-post-types.php:161
-#: includes/deprecated/5.0.0/functions.php:2032 includes/ld-groups.php:2176
+#: includes/deprecated/5.0.0/functions.php:2032 includes/ld-groups.php:2185
 #: includes/reports/templates/reporting-filters/status/ld-propanel-reporting-filter-status.php:69
 #: includes/settings/shortcodes-sections/ld_course_list.php:136
 #: includes/settings/shortcodes-sections/ld_group_list.php:135
@@ -36198,7 +36173,7 @@ msgid "Required"
 msgstr ""
 
 #: includes/class-ld-semper-fi-module.php:681
-#: src/Core/Modules/Reports/Legacy/Settings/Page.php:133
+#: src/Core/Modules/Reports/Legacy/Settings/Page.php:140
 msgid "Loading..."
 msgstr ""
 
@@ -36226,25 +36201,25 @@ msgstr ""
 msgid "No attempts"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:616
+#: includes/class-ld-course-wizard.php:705
 #: includes/settings/settings-billing-functions.php:63
 #: includes/settings/settings-billing-functions.php:128
 msgid "year(s)"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:615
+#: includes/class-ld-course-wizard.php:704
 #: includes/settings/settings-billing-functions.php:62
 #: includes/settings/settings-billing-functions.php:127
 msgid "month(s)"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:614
+#: includes/class-ld-course-wizard.php:703
 #: includes/settings/settings-billing-functions.php:61
 #: includes/settings/settings-billing-functions.php:126
 msgid "week(s)"
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:613
+#: includes/class-ld-course-wizard.php:702
 #: includes/settings/settings-billing-functions.php:60
 #: includes/settings/settings-billing-functions.php:125
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-lesson-access-settings.php:182
@@ -36568,7 +36543,7 @@ msgstr ""
 msgid "Billing Cycle for the recurring payments in case of a subscription."
 msgstr ""
 
-#: includes/class-ld-course-wizard.php:608 includes/class-ld-lms.php:1810
+#: includes/class-ld-course-wizard.php:697 includes/class-ld-lms.php:1810
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-enrollment.php:289
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-settings.php:364
 msgid "Billing Cycle"
@@ -36588,7 +36563,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-courses-listing.php:90
 #: includes/admin/classes-posts-listings/class-learndash-admin-groups-listing.php:59
-#: includes/class-ld-course-wizard.php:596 includes/class-ld-lms.php:1768
+#: includes/class-ld-course-wizard.php:685 includes/class-ld-lms.php:1768
 #: includes/rest-api/v2/class-ld-rest-price-types-controller.php:133
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-enrollment.php:472
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-settings.php:538
@@ -36609,7 +36584,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-courses-listing.php:88
 #: includes/admin/classes-posts-listings/class-learndash-admin-groups-listing.php:57
-#: includes/class-ld-course-wizard.php:572 includes/class-ld-lms.php:1766
+#: includes/class-ld-course-wizard.php:661 includes/class-ld-lms.php:1766
 #: includes/course-grid/includes/functions.php:331
 #: includes/course-grid/includes/functions.php:350
 #: includes/course-grid/includes/functions.php:433
@@ -36631,7 +36606,7 @@ msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-courses-listing.php:91
 #: includes/admin/classes-posts-listings/class-learndash-admin-groups-listing.php:60
-#: includes/class-ld-course-wizard.php:625 includes/class-ld-lms.php:1765
+#: includes/class-ld-course-wizard.php:714 includes/class-ld-lms.php:1765
 #: includes/rest-api/v2/class-ld-rest-price-types-controller.php:143
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-enrollment.php:485
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-group-access-settings.php:551
@@ -36647,7 +36622,7 @@ msgid "Closed"
 msgstr ""
 
 #: includes/admin/classes-posts-listings/class-learndash-admin-courses-listing.php:87
-#: includes/class-ld-course-wizard.php:564 includes/class-ld-lms.php:1764
+#: includes/class-ld-course-wizard.php:653 includes/class-ld-lms.php:1764
 #: includes/rest-api/v2/class-ld-rest-price-types-controller.php:105
 #: includes/settings/settings-metaboxes/class-ld-settings-metabox-course-enrollment.php:443
 #: includes/settings/shortcodes-sections/ld_course_list.php:100
@@ -37087,7 +37062,7 @@ msgstr ""
 msgid "Lesson"
 msgstr ""
 
-#: includes/class-ld-custom-label.php:79 includes/class-ld-setup-wizard.php:434
+#: includes/class-ld-custom-label.php:79 includes/class-ld-setup-wizard.php:460
 #: includes/settings/settings-sections/class-ld-settings-section-custom-labels.php:98
 msgid "Courses"
 msgstr ""
@@ -37187,7 +37162,7 @@ msgstr ""
 #: includes/course-grid/includes/functions.php:476
 #: includes/course/ld-course-progress.php:2064
 #: includes/deprecated/5.0.0/functions.php:1885
-#: includes/deprecated/5.0.0/functions.php:2042 includes/ld-groups.php:2170
+#: includes/deprecated/5.0.0/functions.php:2042 includes/ld-groups.php:2179
 #: includes/reports/templates/reporting-filters/status/ld-propanel-reporting-filter-status.php:73
 #: includes/settings/shortcodes-sections/ld_course_list.php:137
 #: includes/settings/shortcodes-sections/ld_group_list.php:136
@@ -37783,46 +37758,40 @@ msgctxt "Export Quiz Data Label"
 msgid "Export %s Data"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:683
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:742
 msgctxt "Quiz Passed Report label: YES"
 msgid "YES"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:450
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:509
 msgctxt "Quiz Passed Report label: NO"
 msgid "NO"
 msgstr ""
 
 #. translators: Export User Quiz Data Label.
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:136
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:138
 msgctxt "Export User Quiz Data Label"
 msgid "Export User %s Data"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:722
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:727
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:880
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:885
 msgctxt "Course Complete Report label: YES"
 msgid "YES"
 msgstr ""
 
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:717
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:875
 msgctxt "Course Complete Report label: NO"
 msgid "NO"
 msgstr ""
 
 #: includes/admin/class-learndash-admin-data-upgrades.php:593
 #: includes/admin/class-learndash-admin-data-upgrades.php:654
-#: includes/admin/class-learndash-admin-settings-data-reports.php:390
-#: includes/admin/class-learndash-admin-settings-data-reports.php:450
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:510
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:505
+#: includes/admin/class-learndash-admin-settings-data-reports.php:414
+#: includes/admin/class-learndash-admin-settings-data-reports.php:474
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-courses.php:637
+#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:564
 msgid "ERROR: Cannot create working folder. Check that the parent folder is writable"
-msgstr ""
-
-#. translators: placeholders: result count, total count.
-#: includes/admin/classes-data-reports-actions/class-learndash-admin-data-reports-user-quizzes.php:362
-msgctxt "placeholders: result count, total count"
-msgid "%1$d of %2$s Users"
 msgstr ""
 
 #. translators: Export User Course Data Label.
@@ -38235,9 +38204,8 @@ msgstr ""
 #: includes/widgets/ld_course_info.php:196
 #: includes/widgets/ld_user_status.php:186
 #: themes/legacy/templates/quiz/partials/show_quiz_form_box.php:119
-#: assets/js/setup-wizard/src/screen/step-1.jsx:203
-#: assets/js/setup-wizard/src/screen/step-2.jsx:105
-#: assets/js/setup-wizard/src/screen/step-3.jsx:74
+#: assets/js/setup-wizard/src/screen/step-1.jsx:105
+#: assets/js/setup-wizard/src/screen/step-2.jsx:74
 #: includes/gutenberg/blocks/ld-course-resume/index.js:147
 msgid "No"
 msgstr ""
@@ -38293,9 +38261,8 @@ msgstr ""
 #: includes/shortcodes/ld_quizinfo.php:165
 #: includes/site-health/class-site-health.php:660
 #: themes/legacy/templates/quiz/partials/show_quiz_form_box.php:113
-#: assets/js/setup-wizard/src/screen/step-1.jsx:188
-#: assets/js/setup-wizard/src/screen/step-2.jsx:88
-#: assets/js/setup-wizard/src/screen/step-3.jsx:66
+#: assets/js/setup-wizard/src/screen/step-1.jsx:88
+#: assets/js/setup-wizard/src/screen/step-2.jsx:66
 #: includes/gutenberg/blocks/ld-course-resume/index.js:143
 msgid "Yes"
 msgstr ""
@@ -38513,7 +38480,6 @@ msgstr ""
 #: src/admin_views/modules/payments/gateways/paypal-standard/current-subscriptions/table-header.php:20
 #: themes/ld30/templates/modules/login-modal.php:400
 #: themes/legacy/templates/profile.php:70
-#: assets/js/setup-wizard/src/screen/step-1.jsx:104
 #: includes/licensing/assets/scripts/licensing.js:2291
 #: includes/licensing/frontend/src/Licensing/License.jsx:107
 #: includes/licensing/frontend/src/Settings/License.jsx:107
@@ -38560,10 +38526,9 @@ msgstr ""
 #: themes/ld30/templates/quiz/partials/show_quiz_questions_box.php:927
 #: themes/legacy/templates/quiz/partials/show_quiz_questions_box.php:680
 #: themes/legacy/templates/quiz/partials/show_quiz_questions_box.php:736
-#: assets/js/setup-wizard/src/screen/step-1.jsx:249
-#: assets/js/setup-wizard/src/screen/step-2.jsx:292
-#: assets/js/setup-wizard/src/screen/step-3.jsx:246
-#: assets/js/setup-wizard/src/screen/step-4.jsx:457
+#: assets/js/setup-wizard/src/screen/step-1.jsx:262
+#: assets/js/setup-wizard/src/screen/step-2.jsx:218
+#: assets/js/setup-wizard/src/screen/step-3.jsx:362
 #: src/assets/dist/js/admin/modules/ai/virtual-instructor/setup-wizard.js:49
 #: src/assets/js/admin/modules/ai/virtual-instructor/components/react/Step.js:229
 msgid "Back"

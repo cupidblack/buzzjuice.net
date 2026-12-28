@@ -4,7 +4,6 @@
  * This is used to add plugin row meta-links.
  *
  * @package WpRollback\PluginSetup
- * @since 3.0.0
  */
 
 declare(strict_types=1);
@@ -15,14 +14,12 @@ use WpRollback\Free\Core\Constants;
 use WpRollback\SharedCore\Core\SharedCore;
 
 /**
- * @since 3.0.0
  */
 class PluginMeta
 {
     /**
      * Adds a link in the wider column. Typically used to add docs and support plugin row meta-links.
      *
-     * @since 3.0.0
      */
     public static function addPluginRowMeta(array $pluginMeta, string $pluginFile): array
     {
@@ -38,11 +35,11 @@ class PluginMeta
                 esc_url(
                     add_query_arg(
                         [
-                            'utm_source'   => 'plugins-page',
+                            'utm_source'   => 'free-plugin',
                             'utm_medium'   => 'plugin-row',
-                            'utm_campaign' => 'admin',
+                            'utm_campaign' => 'documentation',
                         ],
-                        'https://wprollback.com/documentation/'
+                        'https://docs.wprollback.com/'
                     )
                 ),
                 esc_html__('Documentation', 'wp-rollback')
@@ -52,9 +49,9 @@ class PluginMeta
                 esc_url(
                     add_query_arg(
                         [
-                            'utm_source'   => 'plugins-page',
+                            'utm_source'   => 'free-plugin',
                             'utm_medium'   => 'plugin-row',
-                            'utm_campaign' => 'admin',
+                            'utm_campaign' => 'support',
                         ],
                         'https://wprollback.com/support/'
                     )
@@ -66,9 +63,9 @@ class PluginMeta
                 esc_url(
                     add_query_arg(
                         [
-                            'utm_source'   => 'plugins-page',
+                            'utm_source'   => 'free-plugin',
                             'utm_medium'   => 'plugin-row',
-                            'utm_campaign' => 'admin',
+                            'utm_campaign' => 'go-pro',
                         ],
                         'https://wprollback.com/pricing/'
                     )

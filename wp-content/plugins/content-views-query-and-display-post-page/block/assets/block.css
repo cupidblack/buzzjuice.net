@@ -805,7 +805,8 @@ option:disabled {
 
 /* Filter custom field */
 .filter-ctf-item {
-	border-bottom: 1px solid #ececec;
+	border-top: 3px solid #9E9E9E;
+	padding-top: 15px;
 }
 .filter-ctf-item .components-select-control,
 .filter-ctf-item .filter-ctf-datepicker,
@@ -898,4 +899,11 @@ option:disabled {
 .cv-npf .pt-cv-no-post:empty:after {
 	content: "(Visible to admin only - you set empty text when no posts found)";
 	color: #888;
+}
+
+/* Fix layout of Query > Custom Field fields for recent WP */
+.filter-ctf-select .components-base-control .components-base-control__field,
+.cvb-filterCtfRel .components-base-control .components-base-control__field
+{
+	width: 100%;
 }

@@ -1,11 +1,11 @@
 <?php
 /**
- * Checkout Email Handler for Customer Email Verification
+ * Checkout Email Handler for Customer Email Verification PRO
  *
  * Handles sending verification emails to guest users during the checkout process,
  * including generating PINs, preparing email content, and managing email templates.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -13,60 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-/**
- * CEV_Checkout_Email Class
- *
- * Manages email-related functionalities for checkout verification.
- */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Checkout_Email {
-
-	/**
-	 * Email type context (e.g. 'checkout').
-	 *
-	 * @since 2.8.13
-	 * @var string
-	 */
-	public $email_type = 'checkout';
-
-	/**
-	 * Browser name for login/checkout context.
-	 *
-	 * @since 2.8.13
-	 * @var string
-	 */
-	public $login_browser = '';
-
-	/**
-	 * Device type for login/checkout context.
-	 *
-	 * @since 2.8.13
-	 * @var string
-	 */
-	public $login_device = '';
-
-	/**
-	 * IP address for login/checkout context.
-	 *
-	 * @since 2.8.13
-	 * @var string
-	 */
-	public $login_ip = '';
-
-	/**
-	 * Login time for login/checkout context.
-	 *
-	 * @since 2.8.13
-	 * @var string
-	 */
-	public $login_time = '';
-
-	/**
-	 * User ID for verification context.
-	 *
-	 * @since 2.8.13
-	 * @var int
-	 */
-	public $wuev_user_id = 0;
 
 	/**
 	 * Checkout verification instance.
@@ -74,6 +22,51 @@ class CEV_Checkout_Email {
 	 * @var CEV_Checkout_Verification
 	 */
 	private $checkout_verification;
+
+	/**
+	 * Email type context for merge tags (e.g., 'checkout', 'login_otp').
+	 *
+	 * This is set dynamically from helper functions (e.g. in `cev-pro-functions.php`)
+	 * and then consumed when parsing merge tags like {login_ip}, {login_device}, etc.
+	 *
+	 * @var string|null
+	 */
+	public $email_type = null;
+
+	/**
+	 * Login browser string used for merge tags when previewing / sending emails.
+	 *
+	 * @var string|null
+	 */
+	public $login_browser = null;
+
+	/**
+	 * Login device string used for merge tags when previewing / sending emails.
+	 *
+	 * @var string|null
+	 */
+	public $login_device = null;
+
+	/**
+	 * Login IP address used for merge tags when previewing / sending emails.
+	 *
+	 * @var string|null
+	 */
+	public $login_ip = null;
+
+	/**
+	 * Login time used for merge tags when previewing / sending emails.
+	 *
+	 * @var string|null
+	 */
+	public $login_time = null;
+
+	/**
+	 * User ID used by helper methods when building email context.
+	 *
+	 * @var int|null
+	 */
+	public $wuev_user_id = null;
 
 	/**
 	 * Constructor.
@@ -190,14 +183,21 @@ class CEV_Checkout_Email {
 		// Set up context properties for merge tag parsing (browser, device, IP, time, etc.).
 		cev_pro()->function->set_checkout_email_context_properties( $this );
 
+		// Translate into the customer's language (Polylang; no-op otherwise). Guest checkout → no user_id.
+		$cev_lang = cev_pro()->function->cev_pro_recipient_language( 0, $recipient );
+
 		// Get email content.
 		$email_subject = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_email_subject_che', $CEV_Customizer_Options->defaults['cev_verification_email_subject_che'] );
+		$email_subject = cev_pro()->function->cev_pro_translate_string( $email_subject, $cev_lang );
 		$email_subject = cev_pro()->function->maybe_parse_merge_tags( $email_subject, $this );
 
 		$email_heading = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_email_heading_che', $CEV_Customizer_Options->defaults['cev_verification_email_heading_che'] );
+		$email_heading = cev_pro()->function->cev_pro_translate_string( $email_heading, $cev_lang );
 		$content       = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_email_body_che', $CEV_Customizer_Options->defaults['cev_verification_email_body_che'] );
+		$content       = cev_pro()->function->cev_pro_translate_string( $content, $cev_lang );
 		$content       = cev_pro()->function->maybe_parse_merge_tags( $content, $this );
 		$footer_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_new_verification_Footer_content_che', $CEV_Customizer_Options->defaults['cev_new_verification_Footer_content_che'] );
+		$footer_content = cev_pro()->function->cev_pro_translate_string( $footer_content, $cev_lang );
 		$footer_content = cev_pro()->function->maybe_parse_merge_tags( $footer_content, $this );
 
 		// Get email template.
@@ -208,10 +208,17 @@ class CEV_Checkout_Email {
 		$email  = new WC_Email();
 		$email->id = 'CEV_Guest_User_Verification';
 
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$email_body = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $email_content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$email_body = apply_filters( 'wc_cev_decode_html_content', $email_body );
 
 		$result = wp_mail( $recipient, $email_subject, $email_body, $email->get_headers() );
+
+		// Analytics: record the OTP send (silent — never blocks).
+		if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+			cev_pro()->function->log_event( $recipient, 'otp_sent', 'checkout' );
+		}
 
 		return $result;
 	}

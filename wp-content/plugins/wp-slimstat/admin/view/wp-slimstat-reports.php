@@ -3,6 +3,8 @@
 class wp_slimstat_reports
 {
     public static $reports      = []; // Structures to store all the information about what screens and reports are available
+    private static $free_reports = [];
+    private static $batch_rendering = false;
     public static $user_reports = [
         'slimview1' => [],
         'slimview2' => [],
@@ -10,15 +12,17 @@ class wp_slimstat_reports
         'slimview4' => [],
         'slimview5' => [],
         'slimview6' => [],
+        'slimview7' => [],
         'dashboard' => [],
         'inactive'  => [],
     ];
     public static $resource_titles = [];
+    public static $last_pageview_dt = null; // empty_state()'s per-request cache; 0 = nothing ever tracked
 
     /**
      * Initalize class properties
      */
-    public static function init()
+    public static function init(bool $_use_request = true, bool $_load_data = true)
     {
         // Has the class already been initialized?
         if (!empty(self::$reports)) {
@@ -27,7 +31,7 @@ class wp_slimstat_reports
 
         // Include and initialize the API to interact with the database
         include_once(__DIR__ . '/wp-slimstat-db.php');
-        wp_slimstat_db::init();
+        wp_slimstat_db::init('', $_use_request, $_load_data);
 
         // Include the localization library
         include_once(plugin_dir_path(dirname(__FILE__, 2)) . 'languages/index.php');
@@ -47,8 +51,8 @@ class wp_slimstat_reports
         $pageviews_chart_tooltip = '<strong>' . __('Pageviews', 'wp-slimstat') . '</strong><br>'
             . __('Shows how many times your site’s pages have been viewed.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
             . '<li>' . __('Tap “Pageviews” or “Unique IPs” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
@@ -56,8 +60,8 @@ class wp_slimstat_reports
         $human_visits_chart_tooltip = '<strong>' . __('Human Visits', 'wp-slimstat') . '</strong><br>'
             . __('Track the number of real human visitors.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
             . '<li>' . __('Tap “Visits” or “Unique IPs” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
@@ -65,8 +69,8 @@ class wp_slimstat_reports
         $pages_with_outbound_links_chart_tooltip = '<strong>' . __('Pages with Outbound Links', 'wp-slimstat') . '</strong><br>'
             . __('Track how often visitors click outbound links on your site.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
             . '<li>' . __('Tap “Outbound Links” or “Unique Outbound” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
@@ -74,26 +78,26 @@ class wp_slimstat_reports
         $search_terms_chart_tooltip = '<strong>' . __('Search Terms', 'wp-slimstat') . '</strong><br>'
             . __('See how many times users find your site via search engines.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
             . '<li>' . __('Tap “Search Terms” or “Unique Terms” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
 
         $traffic_sources_chart_tooltip = '<strong>' . __('Traffic Sources', 'wp-slimstat') . '</strong><br>'
-            . __('See how many visits come from each traffic source.', 'wp-slimstat')
+            . __('Compare unique referring URLs and IP addresses.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('Tap “Domains” or “Unique IPs” to toggle each line.', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Tap “Referring URLs” or “Unique IPs” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
 
         $users_chart_tooltip = '<strong>' . __('Users', 'wp-slimstat') . '</strong><br>'
             . __('See how many users come to your site.', 'wp-slimstat')
             . '<ul style="margin-top: 8px; margin-bottom: 8px;">'
-            . '<li>' . __('— Solid line: current period', 'wp-slimstat') . '</li>'
-            . '<li>' . __('-- Dashed line: previous period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Solid line: current period', 'wp-slimstat') . '</li>'
+            . '<li>' . __('Dashed line: previous period', 'wp-slimstat') . '</li>'
             . '<li>' . __('Tap “Users” or “Unique Users” to toggle each line.', 'wp-slimstat') . '</li>'
             . '<li>' . __('Use the dropdown (Hourly, Daily, Weekly, Monthly, Yearly) to adjust the chart’s interval.', 'wp-slimstat') . '</li>'
             . '</ul>';
@@ -109,7 +113,7 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['full-width', 'tall'],
                 'locations' => ['slimview1', 'dashboard'],
-                'tooltip'   => __('Color Codes', 'wp-slimstat') . '</strong><p><span class="little-color-box is-search-engine"></span> ' . __('From search result page', 'wp-slimstat') . '</p><p><span class="little-color-box is-known-visitor"></span> ' . __('Has Left Comments', 'wp-slimstat') . '</p><p><span class="little-color-box is-known-user"></span> ' . __('WP User', 'wp-slimstat') . '</p><p><span class="little-color-box is-direct"></span> ' . __('Other Human', 'wp-slimstat') . '</p><p><span class="little-color-box"></span> ' . __('Bot or Crawler', 'wp-slimstat') . '</p>',
+                'tooltip'   => __('Color codes', 'wp-slimstat') . '</strong><p><span class="little-color-box is-search-engine"></span> ' . __('From search result page', 'wp-slimstat') . '</p><p><span class="little-color-box is-known-visitor"></span> ' . __('Has left comments', 'wp-slimstat') . '</p><p><span class="little-color-box is-known-user"></span> ' . __('WordPress user', 'wp-slimstat') . '</p><p><span class="little-color-box is-direct"></span> ' . __('Other human', 'wp-slimstat') . '</p><p><span class="little-color-box"></span> ' . __('Bot or crawler', 'wp-slimstat') . '</p>',
             ],
 
             'slim_p1_01' => [
@@ -118,7 +122,7 @@ class wp_slimstat_reports
                 'callback_args' => [
                     'id'         => 'slim_p1_01',
                     'chart_data' => [
-                        'data1' => 'COUNT( ip )',
+                        'data1' => 'COUNT( id )',
                         'data2' => 'COUNT( DISTINCT ip )',
                     ],
                     'chart_labels' => [
@@ -140,16 +144,17 @@ class wp_slimstat_reports
                 'locations' => ['slimview2', 'dashboard'],
             ],
             'slim_p1_04' => [
-                'title'         => __('Currently Online', 'wp-slimstat'),
+                'title'         => __('Visitors online (last 5 min)', 'wp-slimstat'),
                 'callback'      => [self::class, 'raw_results_to_html'],
                 'callback_args' => [
                     'type'             => 'top',
                     'columns'          => 'ip',
-                    'where'            => '(dt_out > ' . (date_i18n('U') - 300) . ') OR (dt > ' . (date_i18n('U') - 300) . ')',
+                    'where'            => '(dt_out > ' . (wp_slimstat::now() - 300) . ') OR (dt > ' . (wp_slimstat::now() - 300) . ')',
                     'order_by'         => 'MAX(dt) DESC',
                     'more_select'      => 'MAX(dt) AS dt',
                     'use_date_filters' => false,
                     'raw'              => ['wp_slimstat_db', 'get_top'],
+                    'empty_title'      => __('No visitors in the last 5 minutes.', 'wp-slimstat'),
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview2', 'dashboard'],
@@ -189,7 +194,7 @@ class wp_slimstat_reports
                     'as_column'    => 'referer',
                     'filter_op'    => 'contains',
                     'where'        => 'referer NOT LIKE %s',
-                    'where_params' => ['%' . str_replace('www.', '', parse_url(home_url(), PHP_URL_HOST)) . '%'],
+                    'where_params' => ['%' . str_replace('www.', '', wp_parse_url(home_url(), PHP_URL_HOST)) . '%'],
                     'raw'          => ['wp_slimstat_db', 'get_top'],
                 ],
                 'classes'   => ['normal'],
@@ -201,6 +206,7 @@ class wp_slimstat_reports
                 'callback_args' => [
                     'type'    => 'top',
                     'columns' => 'username',
+                    'where'   => "username IS NOT NULL AND username <> ''",
                     'raw'     => ['wp_slimstat_db', 'get_top'],
                 ],
                 'classes'   => ['normal'],
@@ -213,6 +219,8 @@ class wp_slimstat_reports
                     'type'    => 'top',
                     'columns' => 'searchterms',
                     'where'   => 'searchterms <> "_" AND searchterms <> "" AND searchterms IS NOT NULL',
+                    'empty_title' => __('No search terms in this date range.', 'wp-slimstat'),
+                    'empty_hint' => __('Only pageviews with a recorded search term appear here. Dashed chart lines show the previous period.', 'wp-slimstat'),
                     'raw'     => ['wp_slimstat_db', 'get_top'],
                 ],
                 'classes'   => ['normal'],
@@ -229,7 +237,7 @@ class wp_slimstat_reports
                 'classes' => ['normal'],
                 // 'color'         => '#fff7ed',
                 'locations' => ['slimview2', 'slimview3', 'slimview5', 'dashboard'],
-                'tooltip'   => __('You can configure Slimstat to not track specific Countries by setting the corresponding filter in Slimstat > Settings > Exclusions.', 'wp-slimstat'),
+                'tooltip'   => __('You can configure SlimStat to not track specific Countries by setting the corresponding filter in SlimStat > Settings > Exclusions.', 'wp-slimstat'),
             ],
             'slim_p1_15' => [
                 'title'         => __('Rankings', 'wp-slimstat'),
@@ -239,7 +247,7 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['inactive'],
-                'tooltip'   => __("Slimstat retrieves live information from Alexa, Facebook and Mozscape, to measures your site's rankings. Values are updated every 12 hours. Please enter your personal access ID in the settings to access your personalized Mozscape data.", 'wp-slimstat'),
+                'tooltip'   => __("SlimStat retrieves live information from Alexa, Facebook and Mozscape, to measures your site's rankings. Values are updated every 12 hours. Please enter your personal access ID in the settings to access your personalized Mozscape data.", 'wp-slimstat'),
             ],
             'slim_p1_17' => [
                 'title'         => __('Top Language Families', 'wp-slimstat'),
@@ -255,20 +263,21 @@ class wp_slimstat_reports
                 'locations' => ['inactive'],
             ],
             'slim_p1_18' => [
-                'title'         => __('Users Currently Online', 'wp-slimstat'),
+                'title'         => __('Logged-in users online (last 5 min)', 'wp-slimstat'),
                 'callback'      => [self::class, 'raw_results_to_html'],
                 'callback_args' => [
                     'type'    => 'top',
                     'columns' => 'username',
                     // Group OR conditions explicitly to help MySQL use indexes effectively
                     // AND filter excludes anonymous/empty usernames from the deduplication
-                    'where'            => '((dt_out > ' . (date_i18n('U') - 300) . ') OR (dt > ' . (date_i18n('U') - 300) . ')) AND username <> "" AND username IS NOT NULL',
+                    'where'            => '((dt_out > ' . (wp_slimstat::now() - 300) . ') OR (dt > ' . (wp_slimstat::now() - 300) . ')) AND username <> "" AND username IS NOT NULL',
                     'use_date_filters' => false,
                     'raw'              => ['wp_slimstat_db', 'get_top'],
+                    'empty_title'      => __('No logged-in users in the last 5 minutes.', 'wp-slimstat'),
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview2', 'dashboard'],
-                'tooltip'   => __('When visitors leave a comment on your blog, WordPress assigns them a cookie. Slimstat leverages this information to identify returning visitors. Please note that visitors also include registered users.', 'wp-slimstat'),
+                'tooltip'   => __('When visitors leave a comment on your blog, WordPress assigns them a cookie. SlimStat leverages this information to identify returning visitors. Please note that visitors also include registered users.', 'wp-slimstat'),
             ],
             'slim_p1_19_01' => [
                 'title'         => __('Search Terms', 'wp-slimstat'),
@@ -352,7 +361,7 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['extralarge'],
                 'locations' => ['inactive'],
-                'tooltip'   => __('Internet Service Provider: a company which provides other companies or individuals with access to the Internet. Your DSL or cable internet service is provided to you by your ISP.<br><br>You can ignore specific IP addresses by setting the corresponding filter under Settings > Slimstat > Filters.', 'wp-slimstat'),
+                'tooltip'   => __('Internet Service Provider: a company which provides other companies or individuals with access to the Internet. Your DSL or cable internet service is provided to you by your ISP.<br><br>You can ignore specific IP addresses by setting the corresponding filter under Settings > SlimStat > Filters.', 'wp-slimstat'),
             ],
             'slim_p2_06' => [
                 'title'         => __('Top Operating Systems', 'wp-slimstat'),
@@ -364,7 +373,7 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['inactive'],
-                'tooltip'   => __('Internet Service Provider: a company which provides other companies or individuals with access to the Internet. Your DSL or cable internet service is provided to you by your ISP.<br><br>You can ignore specific IP addresses by setting the corresponding filter under Settings > Slimstat > Filters.', 'wp-slimstat'),
+                'tooltip'   => __('Internet Service Provider: a company which provides other companies or individuals with access to the Internet. Your DSL or cable internet service is provided to you by your ISP.<br><br>You can ignore specific IP addresses by setting the corresponding filter under Settings > SlimStat > Filters.', 'wp-slimstat'),
             ],
             'slim_p2_07' => [
                 'title'         => __('Top Screen Resolutions', 'wp-slimstat'),
@@ -397,7 +406,7 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview3'],
-                'tooltip'   => __('All values represent the percentages of pageviews within the corresponding time range.', 'wp-slimstat'),
+                'tooltip'   => __('Each bucket shows the percentage of human visits in that duration range. The average is estimated from the bucket totals.', 'wp-slimstat'),
             ],
             'slim_p2_13' => [
                 'title'         => __('Recent Countries', 'wp-slimstat'),
@@ -559,6 +568,31 @@ class wp_slimstat_reports
                 'locations' => ['slimview3'],
             ],
 
+            'slim_p3_02' => [
+                'title'         => __('Traffic Summary', 'wp-slimstat'),
+                'callback'      => [self::class, 'raw_results_to_html'],
+                'callback_args' => [
+                    'raw' => ['wp_slimstat_db', 'get_traffic_sources_summary'],
+                ],
+                'classes'   => ['normal'],
+                'locations' => ['slimview5'],
+            ],
+            'slim_p3_03' => [
+                'title' => __('Channels', 'wp-slimstat'),
+                'callback' => [\SlimStat\Reports\AcquisitionReport::class, 'render'],
+                'callback_args' => ['mode' => 'channels', 'raw' => [\SlimStat\Reports\AcquisitionReport::class, 'rows']],
+                'classes' => ['large', 'slimstat-acquisition-box'],
+                'locations' => ['slimview5'],
+                'tooltip' => __('Pageview sources, classified from campaign tags, referring sites and user agents. AI referrals and automated requests are reported separately.', 'wp-slimstat'),
+            ],
+            'slim_p3_04' => [
+                'title' => __('UTM Campaigns', 'wp-slimstat'),
+                'callback' => [\SlimStat\Reports\AcquisitionReport::class, 'render'],
+                'callback_args' => ['mode' => 'utm', 'raw' => [\SlimStat\Reports\AcquisitionReport::class, 'rows']],
+                'classes' => ['large', 'slimstat-acquisition-box'],
+                'locations' => ['slimview5'],
+                'tooltip' => __('Compare tagged pageviews by campaign, source and medium. Campaign values are case-sensitive; missing values are shown explicitly.', 'wp-slimstat'),
+            ],
             'slim_p3_01' => [
                 'title'         => __('Traffic Sources', 'wp-slimstat'),
                 'callback'      => [self::class, 'show_chart'],
@@ -570,7 +604,7 @@ class wp_slimstat_reports
                         'where' => '(referer IS NOT NULL AND referer NOT LIKE "%' . home_url() . '%")',
                     ],
                     'chart_labels' => [
-                        __('Domains', 'wp-slimstat'),
+                        __('Referring URLs', 'wp-slimstat'),
                         __('Unique IPs', 'wp-slimstat'),
                     ],
                 ],
@@ -578,16 +612,6 @@ class wp_slimstat_reports
                 'locations' => ['slimview5'],
                 'tooltip'   => $traffic_sources_chart_tooltip,
             ],
-            'slim_p3_02' => [
-                'title'         => __('Traffic Summary', 'wp-slimstat'),
-                'callback'      => [self::class, 'raw_results_to_html'],
-                'callback_args' => [
-                    'raw' => ['wp_slimstat_db', 'get_traffic_sources_summary'],
-                ],
-                'classes'   => ['normal'],
-                'locations' => ['slimview5'],
-            ],
-
             'slim_p4_01' => [
                 'title'         => __('Recent Outbound Links', 'wp-slimstat'),
                 'callback'      => [self::class, 'raw_results_to_html'],
@@ -655,6 +679,7 @@ class wp_slimstat_reports
                     'where'        => 'content_type LIKE %s AND searchterms <> "" AND searchterms IS NOT NULL',
                     'where_params' => ['%search%'],
                     'raw'          => ['wp_slimstat_db', 'get_recent'],
+                    'empty_hint'   => __("Shows searches made in your site's search box.", 'wp-slimstat'),
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview4'],
@@ -668,6 +693,7 @@ class wp_slimstat_reports
                     'columns' => 'category',
                     'where'   => 'content_type LIKE "%category%"',
                     'raw'     => ['wp_slimstat_db', 'get_top'],
+                    'empty_hint' => __('Shows posts that have categories.', 'wp-slimstat'),
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview4', 'dashboard'],
@@ -680,10 +706,12 @@ class wp_slimstat_reports
                     'columns'  => 'resource',
                     'where'    => 'content_type = "download"',
                     'raw'      => ['wp_slimstat_db', 'get_top'],
+                    /* translators: %s: comma-separated file extensions, e.g. "pdf, doc, xls, zip" */
+                    'empty_hint' => sprintf(__('Shows clicks on links to %s files. Change the list in Settings › Tracker.', 'wp-slimstat'), str_replace(',', ', ', (string) wp_slimstat::$settings['extensions_to_track'])),
                 ],
                 'classes'   => ['large'],
                 'locations' => ['slimview4'],
-                'tooltip'   => __('You can configure Slimstat to track specific file extensions as downloads.', 'wp-slimstat'),
+                'tooltip'   => __('You can configure SlimStat to track specific file extensions as downloads.', 'wp-slimstat'),
             ],
             'slim_p4_10' => [
                 'title'         => __('Recent Custom Events', 'wp-slimstat'),
@@ -731,6 +759,7 @@ class wp_slimstat_reports
                     'where'   => 'content_type LIKE %s AND searchterms <> "" AND searchterms IS NOT NULL',
                     'where_params' => ['%search%'],
                     'raw'     => ['wp_slimstat_db', 'get_top'],
+                    'empty_hint' => __("Shows searches made in your site's search box.", 'wp-slimstat'),
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['slimview4'],
@@ -783,6 +812,7 @@ class wp_slimstat_reports
                 'callback_args' => [
                     'type'    => 'top',
                     'columns' => 'author',
+                    'where'   => "author IS NOT NULL AND author <> ''",
                     'raw'     => ['wp_slimstat_db', 'get_top'],
                 ],
                 'classes'   => ['normal'],
@@ -833,15 +863,15 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['normal'],
                 'locations' => ['inactive'],
-                'tooltip'   => __('Your content at a glance: posts, comments, pingbacks, etc. Please note that this report is not affected by the filters set here above.', 'wp-slimstat'),
+                'tooltip'   => __('Your content at a glance: posts, comments, pingbacks, etc. Please note that this report is not affected by the filters set above.', 'wp-slimstat'),
             ],
             'slim_p4_23' => [
                 'title'         => __('Top Bounce Pages', 'wp-slimstat'),
                 'callback'      => [self::class, 'raw_results_to_html'],
                 'callback_args' => [
                     'type'      => 'top',
-                    'columns'   => 'TRIM( TRAILING "/" FROM resource )',
-                    'as_column' => 'resource',
+                    'columns'   => 'resource',
+                    'filter_op' => 'matches',
                     'where'     => 'content_type <> "404"',
                     'having'    => 'HAVING COUNT(visit_id) = 1',
                     'raw'       => ['wp_slimstat_db', 'get_top'],
@@ -913,10 +943,19 @@ class wp_slimstat_reports
                 ],
                 'classes'   => ['extralarge', 'map-wrap'],
                 'locations' => ['slimview1'],
-                'tooltip'   => __('Dots on the map represent the most recent pageviews geolocated by City. This feature is only available by enabling the corresponding precision level in the settings.', 'wp-slimstat'),
+                'tooltip'   => __('Each dot is a city, sized by its pageviews in the selected dates and filters. Dots appear when Geolocation precision is set to City in the settings.', 'wp-slimstat'),
             ],
 
             // Goals & Funnels reports
+            'slim_p10_01' => [
+                'title' => __('Ecommerce', 'wp-slimstat'),
+                'callback' => [\SlimStat\Ecommerce\Report::class, 'render'],
+                'callback_args' => ['raw' => [\SlimStat\Ecommerce\Report::class, 'raw']],
+                'classes' => ['full-width', 'slimstat-ecommerce-box'],
+                'locations' => ['slimview7'],
+                'pinned' => true,
+                'postbox_config' => ['hide_header' => true, 'no_border' => true, 'no_background' => true],
+            ],
             'slim_p9_01' => [
                 'title'         => __('Goals', 'wp-slimstat'),
                 'callback'      => [self::class, 'show_goals'],
@@ -924,11 +963,6 @@ class wp_slimstat_reports
                     'type'    => 'top',
                     'columns' => 'goal_name',
                     'raw'     => ['wp_slimstat_db', 'get_goals_raw'],
-                    // The Free "Export" upgrade link only makes sense once there's
-                    // something to export — no goals defined → nothing to offer.
-                    'exportable' => function () {
-                        return !empty(self::get_goals_card_state()['goals']);
-                    },
                 ],
                 'classes'   => ['full-width', 'tall'],
                 'locations' => ['slimview6'],
@@ -944,11 +978,6 @@ class wp_slimstat_reports
                     'type'    => 'top',
                     'columns' => 'funnel_step',
                     'raw'     => ['wp_slimstat_db', 'get_funnels_raw'],
-                    // Funnels are locked in Free (no data), so the Free "Export"
-                    // upgrade link is never appropriate here — it's bait.
-                    'exportable' => function () {
-                        return !empty(self::get_funnels_card_state()['funnels']);
-                    },
                 ],
                 'classes'   => ['full-width', 'extralarge'],
                 'locations' => ['slimview6'],
@@ -974,6 +1003,7 @@ class wp_slimstat_reports
         }
 
         // Allow third party tools to manipulate this list here above: please use unique report IDs that don't interfere with built-in ones, if you add your own custom report
+        self::$free_reports = self::$reports;
         self::$reports = apply_filters('slimstat_reports_info', self::$reports);
         $merge_reports = array_keys(self::$reports);
 
@@ -1027,6 +1057,7 @@ class wp_slimstat_reports
         do_action('wp_slimstat_reports_init');
 
         // We store page titles in a transient for improved performance
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
         if (empty($_REQUEST['page']) || !in_array($_REQUEST['page'], ['slimlayout', 'slimadddons'])) {
             self::$resource_titles = get_transient('slimstat_resource_titles');
             if (false === self::$resource_titles) {
@@ -1080,22 +1111,29 @@ class wp_slimstat_reports
         // Don't show the header buttons on the frontend
         if (is_admin() && !$hide_header) {
             // Show the refresh button only if the time range is not in the past
-            if (wp_slimstat_db::$filters_normalized['utime']['end'] >= date_i18n('U') - 300) {
-                $header_buttons = '<a class="noslimstat refresh" title="' . __('Refresh', 'wp-slimstat') . '" href="' . self::fs_url() . '"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.44215 9.33359C2.50187 5.19973 5.89666 1.875 10.0656 1.875C12.8226 1.875 15.239 3.32856 16.5777 5.50601C16.7584 5.80006 16.6666 6.18499 16.3726 6.36576C16.0785 6.54654 15.6936 6.45471 15.5128 6.16066C14.3937 4.34037 12.3735 3.125 10.0656 3.125C6.57859 3.125 3.75293 5.89808 3.69234 9.33181L4.02599 9.00077C4.27102 8.75765 4.66675 8.75921 4.90986 9.00424C5.15298 9.24928 5.15143 9.645 4.90639 9.88812L3.50655 11.277C3.26288 11.5188 2.86982 11.5188 2.62614 11.277L1.2263 9.88812C0.981267 9.645 0.979713 9.24928 1.22283 9.00424C1.46595 8.75921 1.86167 8.75765 2.10671 9.00077L2.44215 9.33359ZM16.4885 8.72215C16.732 8.4815 17.1238 8.4815 17.3672 8.72215L18.7724 10.111C19.0179 10.3537 19.0202 10.7494 18.7776 10.9949C18.5349 11.2404 18.1392 11.2427 17.8937 11.0001L17.5521 10.6624C17.4943 14.8003 14.0846 18.125 9.90191 18.125C7.13633 18.125 4.71134 16.6725 3.3675 14.4949C3.18622 14.2012 3.2774 13.8161 3.57114 13.6348C3.86489 13.4535 4.24997 13.5447 4.43125 13.8384C5.5545 15.6586 7.58316 16.875 9.90191 16.875C13.4071 16.875 16.2433 14.0976 16.302 10.6641L15.962 11.0001C15.7165 11.2427 15.3208 11.2404 15.0782 10.9949C14.8355 10.7494 14.8378 10.3537 15.0833 10.111L16.4885 8.72215Z" fill="#676E74"/></svg></a>';
+            if (wp_slimstat_db::$filters_normalized['utime']['end'] >= wp_slimstat::now() - 300) {
+                $header_buttons = '<a class="noslimstat refresh" title="' . esc_attr__('Refresh', 'wp-slimstat') . '" href="' . esc_url(self::fs_url()) . '"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.44215 9.33359C2.50187 5.19973 5.89666 1.875 10.0656 1.875C12.8226 1.875 15.239 3.32856 16.5777 5.50601C16.7584 5.80006 16.6666 6.18499 16.3726 6.36576C16.0785 6.54654 15.6936 6.45471 15.5128 6.16066C14.3937 4.34037 12.3735 3.125 10.0656 3.125C6.57859 3.125 3.75293 5.89808 3.69234 9.33181L4.02599 9.00077C4.27102 8.75765 4.66675 8.75921 4.90986 9.00424C5.15298 9.24928 5.15143 9.645 4.90639 9.88812L3.50655 11.277C3.26288 11.5188 2.86982 11.5188 2.62614 11.277L1.2263 9.88812C0.981267 9.645 0.979713 9.24928 1.22283 9.00424C1.46595 8.75921 1.86167 8.75765 2.10671 9.00077L2.44215 9.33359ZM16.4885 8.72215C16.732 8.4815 17.1238 8.4815 17.3672 8.72215L18.7724 10.111C19.0179 10.3537 19.0202 10.7494 18.7776 10.9949C18.5349 11.2404 18.1392 11.2427 17.8937 11.0001L17.5521 10.6624C17.4943 14.8003 14.0846 18.125 9.90191 18.125C7.13633 18.125 4.71134 16.6725 3.3675 14.4949C3.18622 14.2012 3.2774 13.8161 3.57114 13.6348C3.86489 13.4535 4.24997 13.5447 4.43125 13.8384C5.5545 15.6586 7.58316 16.875 9.90191 16.875C13.4071 16.875 16.2433 14.0976 16.302 10.6641L15.962 11.0001C15.7165 11.2427 15.3208 11.2404 15.0782 10.9949C14.8355 10.7494 14.8378 10.3537 15.0833 10.111L16.4885 8.72215Z" fill="#676E74"/></svg></a>';
             }
 
             $tooltip_base = '<span class="header-tooltip slimstat-tooltip-trigger corner"><svg width="17" height="18" viewBox="0 0 17 18" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M8.6665 13.3125C8.97716 13.3125 9.229 13.0607 9.229 12.75V8.25C9.229 7.93934 8.97716 7.6875 8.6665 7.6875C8.35584 7.6875 8.104 7.93934 8.104 8.25V12.75C8.104 13.0607 8.35584 13.3125 8.6665 13.3125Z" fill="#9BA1A6"/> <path d="M8.6665 5.25C9.08072 5.25 9.4165 5.58579 9.4165 6C9.4165 6.41421 9.08072 6.75 8.6665 6.75C8.25229 6.75 7.9165 6.41421 7.9165 6C7.9165 5.58579 8.25229 5.25 8.6665 5.25Z" fill="#9BA1A6"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M0.604004 9C0.604004 4.5472 4.21371 0.9375 8.6665 0.9375C13.1193 0.9375 16.729 4.5472 16.729 9C16.729 13.4528 13.1193 17.0625 8.6665 17.0625C4.21371 17.0625 0.604004 13.4528 0.604004 9ZM8.6665 2.0625C4.83503 2.0625 1.729 5.16852 1.729 9C1.729 12.8315 4.83503 15.9375 8.6665 15.9375C12.498 15.9375 15.604 12.8315 15.604 9C15.604 5.16852 12.498 2.0625 8.6665 2.0625Z" fill="#9BA1A6"/></svg><span class="slimstat-tooltip-content">';
             // $tooltip_base   = '<span class="header-tooltip dashicons dashicons-editor-help slimstat-tooltip-trigger corner"><span class="slimstat-tooltip-content">';
-            $header_tooltip = $tooltip_base . (empty(self::$reports[$_report_id]['tooltip']) ? esc_html($_report_id) : self::$reports[$_report_id]['tooltip'] . '<br /><br />' . esc_html($_report_id)) . '</span></span>';
+            $header_tooltip = $tooltip_base . (empty(self::$reports[$_report_id]['tooltip']) ? esc_html($_report_id) : wp_kses_post(self::$reports[$_report_id]['tooltip']) . '<br /><br />' . esc_html($_report_id)) . '</span></span>';
 
             // Allow third-party code to add more buttons
             $header_buttons = apply_filters('slimstat_report_header_buttons', $header_buttons, $_report_id);
             $header_buttons = '<div class="slimstat-header-buttons">' . $header_buttons . '</div>';
 
-            $widget_title = '<h3>' . esc_html(self::$reports[$_report_id]['title']) . $header_tooltip . '</h3>';
+            // Title row: the title on one side, Export and Refresh on the other.
+            $widget_title = '<div class="slimstat-report-head">' . self::header_title(self::$reports[$_report_id]['title'], $header_tooltip) . $header_buttons . '</div>';
 
-            // Allow third-party code to inject content directly under the <h3> (e.g. a subtitle).
+            // Allow third-party code to inject content directly under the title (e.g. a subtitle).
             $widget_title .= apply_filters('slimstat_report_header_after_title', '', $_report_id);
+
+            // Second row: Copy Prompt and AI Analysis, below the title.
+            $ai_actions = \SlimStat\Reports\AiPromptButton::html((string) $_report_id, self::$reports[$_report_id], wp_slimstat_db::$filters_normalized['columns'] ?? [], wp_slimstat::pro_is_installed());
+            if ('' !== $ai_actions) {
+                $widget_title .= '<div class="slimstat-ai-actions">' . $ai_actions . '</div>';
+            }
         }
 
         $bar_color = (empty(self::$reports[$_report_id]['color'])) ? '#EFF6FF' : self::$reports[$_report_id]['color'];
@@ -1106,7 +1144,9 @@ class wp_slimstat_reports
             $style_attrs .= "; height: " . esc_attr($custom_height);
         }
 
-        echo "<div class='postbox " . esc_attr($header_classes) . "' style='" . esc_attr($style_attrs) . "' id='" . esc_attr($_report_id) . sprintf("'>%s %s <div class='inside'>", $header_buttons, $widget_title);
+        // Header hooks intentionally accept developer HTML/SVG; built-in attributes and tooltip data are escaped above.
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Preserve slimstat_report_header_buttons/after_title HTML contracts.
+        echo "<div class='postbox " . esc_attr($header_classes) . "' style='" . esc_attr($style_attrs) . "' id='" . esc_attr($_report_id) . sprintf("'>%s <div class='inside'>", $widget_title);
         return null;
     }
 
@@ -1146,24 +1186,25 @@ class wp_slimstat_reports
             if ($startpoint == $_count_all_results) {
                 $startpoint -= $_results_per_page;
             }
-            $pagination_buttons .= '<a class="refresh slimstat-font-angle-double-' . $direction_next . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
+            $pagination_buttons .= '<a aria-label="' . esc_attr__('Last page', 'wp-slimstat') . '" class="refresh slimstat-font-angle-double-' . $direction_next . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
         }
         if ($endpoint < $_count_all_results && $_count_page_results > 0) {
             $startpoint = $effective_start + $_results_per_page;
-            $pagination_buttons .= '<a class="refresh slimstat-font-angle-' . $direction_next . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
+            $pagination_buttons .= '<a aria-label="' . esc_attr__('Next page', 'wp-slimstat') . '" class="refresh slimstat-font-angle-' . $direction_next . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
         }
         if ($effective_start > 0) {
             $startpoint = ($effective_start > $_results_per_page) ? $effective_start - $_results_per_page : 0;
-            $pagination_buttons .= '<a class="refresh slimstat-font-angle-' . $direction_prev . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
+            $pagination_buttons .= '<a aria-label="' . esc_attr__('Previous page', 'wp-slimstat') . '" class="refresh slimstat-font-angle-' . $direction_prev . '" href="' . wp_slimstat_reports::fs_url('start_from equals ' . $startpoint) . '"></a> ';
         }
         if ($effective_start - $_results_per_page > 0) {
-            $pagination_buttons .= '<a class="refresh slimstat-font-angle-double-' . $direction_prev . '" href="' . wp_slimstat_reports::fs_url('start_from equals 0') . '"></a> ';
+            $pagination_buttons .= '<a aria-label="' . esc_attr__('First page', 'wp-slimstat') . '" class="refresh slimstat-font-angle-double-' . $direction_prev . '" href="' . wp_slimstat_reports::fs_url('start_from equals 0') . '"></a> ';
         }
 
-        $pagination = '<p class="pagination">' . sprintf(__('Showing %s - %s of %s', 'wp-slimstat'), number_format_i18n($effective_start + 1), number_format_i18n($endpoint), number_format_i18n($_count_all_results) . (($_count_all_results == wp_slimstat::$settings['limit_results']) ? '+' : ''));
+        $pagination = '<p class="pagination"><span class="slimstat-pagination-range" dir="auto">' . sprintf(/* translators: 1: first displayed row, 2: last displayed row, 3: total row count. */
+                __('%1$s–%2$s of %3$s', 'wp-slimstat'), number_format_i18n($effective_start + 1), number_format_i18n($endpoint), number_format_i18n($_count_all_results) . (($_count_all_results == wp_slimstat::$settings['limit_results']) ? '+' : '')) . '</span>';
 
-        if ($_show_refresh_countdown && wp_slimstat::$settings['refresh_interval'] > 0 && wp_slimstat_db::$filters_normalized['utime']['end'] >= date_i18n('U') - 300) {
-            $pagination .= ' <span class="refresh-countdown">[' . __('Refresh in', 'wp-slimstat') . ' <i class="refresh-timer"></i>]</span>';
+        if ($_show_refresh_countdown && wp_slimstat::$settings['refresh_interval'] > 0 && wp_slimstat_db::$filters_normalized['utime']['end'] >= wp_slimstat::now() - 300) {
+            $pagination .= ' <span class="refresh-countdown">' . __('Refresh in', 'wp-slimstat') . ' <i class="refresh-timer"></i></span>';
         }
 
         return $pagination . ($pagination_buttons . '</p>');
@@ -1209,20 +1250,175 @@ class wp_slimstat_reports
 
     public static function callback_wrapper()
     {
-        // If this user is whitelisted, we use the minimum capability
-        $minimum_capability = 'read';
-        if (false === strpos(wp_slimstat::$settings['can_view'], (string) $GLOBALS['current_user']->user_login) && !empty(wp_slimstat::$settings['capability_can_view'])) {
-            $minimum_capability = wp_slimstat::$settings['capability_can_view'];
+        self::render_report(func_get_args());
+    }
+
+    private static function render_report(array $arguments): bool
+    {
+        if (!wp_slimstat_admin::can_view_stats()) {
+            return false;
         }
 
-        if (!current_user_can($minimum_capability)) {
+        // Dashboard widgets must not delay the page, including upgraded sites with Async mode off.
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!wp_doing_ajax() && $screen && 'dashboard' === $screen->id) {
+            return false;
+        }
+
+        $_args = self::_check_args($arguments);
+        if (!empty($_args) && !empty($_args['callback'])) {
+            call_user_func($_args['callback'], $_args['callback_args']);
+            return true;
+        }
+        return false;
+    }
+
+    public static function batch_report_ids(): array
+    {
+        return array_keys(array_filter(self::$free_reports, static function ($report, $id) {
+            // An extension may replace a built-in ID as well as register its own.
+            return 'slim_p10_01' !== $id && isset(self::$reports[$id]) && self::$reports[$id] === $report;
+        }, ARRAY_FILTER_USE_BOTH));
+    }
+
+    public static function is_batch_rendering(): bool
+    {
+        return self::$batch_rendering;
+    }
+
+    private static function finish_ajax(): void
+    {
+        if (!self::$batch_rendering) { die(); }
+    }
+
+    public static function load_reports(): void
+    {
+        check_ajax_referer('meta-box-order', 'security');
+        $requested = [];
+        $allowed = array_flip(self::batch_report_ids());
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Array shape is checked here; each scalar below is unslashed, sanitized and matched to the owned report registry.
+        $input = isset($_POST['report_ids']) && is_array($_POST['report_ids']) ? $_POST['report_ids'] : [];
+        foreach ($input as $value) {
+            if (!is_string($value)) { continue; }
+            $id = sanitize_key(wp_unslash($value));
+            if (isset($allowed[$id])) { $requested[$id] = true; }
+            if (count($requested) === 25) { break; }
+        }
+        $responses = [];
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each selected scalar is type-checked, unslashed and sanitized before reaching the report callback.
+        $granularities = isset($_POST['granularities']) && is_array($_POST['granularities']) ? $_POST['granularities'] : [];
+        foreach (array_keys($requested) as $id) {
+            $filters = wp_slimstat_db::$filters_normalized;
+            $where = wp_slimstat_db::$sql_where;
+            $pageviews = wp_slimstat_db::$pageviews;
+            $debug = wp_slimstat_db::$debug_message;
+            $settings = wp_slimstat::$settings;
+            $post = $_POST;
+            $request = $_REQUEST;
+            $previousBatch = self::$batch_rendering;
+            $db = wp_slimstat::$wpdb ?? $GLOBALS['wpdb'];
+            $lastError = $db->last_error;
+            $level = ob_get_level();
+            ob_start();
+            try {
+                self::$batch_rendering = true;
+                $db->last_error = '';
+                unset($_POST['report_id'], $_REQUEST['report_id'], $_POST['granularity'], $_REQUEST['granularity']);
+                $granularity = $granularities[$id] ?? null;
+                if (is_string($granularity)) {
+                    $_POST['granularity'] = $_REQUEST['granularity'] = sanitize_key(wp_unslash($granularity));
+                }
+                if (self::render_report([['id' => $id]])) {
+                    $responses[$id] = ob_get_contents();
+                }
+            } catch (\Throwable $error) {
+                // Omit only this item so the client can retry it through the single route.
+            } finally {
+                while (ob_get_level() > $level) { ob_end_clean(); }
+                self::$batch_rendering = $previousBatch;
+                wp_slimstat_db::$filters_normalized = $filters;
+                wp_slimstat_db::$sql_where = $where;
+                wp_slimstat_db::$pageviews = $pageviews;
+                wp_slimstat_db::$debug_message = $debug;
+                wp_slimstat::$settings = $settings;
+                $db->last_error = $lastError;
+                $_POST = $post;
+                $_REQUEST = $request;
+            }
+        }
+        wp_send_json_success($responses);
+    }
+
+    /**
+     * The one empty state for legacy reports (audit E1–E3, E5, C6). It says which of three
+     * things is true: nothing was ever tracked, the filters exclude everything, or this date
+     * report has no matching data in the range. $hint is the report's own line (e.g. which
+     * setting feeds it); $title replaces the date-range line for a report with no range, such
+     * as the Access Log. Keeps p.nodata: E2E specs use it to tell "empty" from "has rows".
+     */
+    public static function empty_state($hint = '', $title = '')
+    {
+        // MAX(dt) answers "ever tracked?" and "when last?" in one indexed lookup, once per request.
+        if (null === self::$last_pageview_dt) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed query on the core-prefixed table; no values. Cached per request.
+            self::$last_pageview_dt = (int) wp_slimstat::$wpdb->get_var("SELECT MAX(dt) FROM {$GLOBALS['wpdb']->prefix}slim_stats");
+        }
+        $last_dt = self::$last_pageview_dt;
+
+        $url = '';
+        if (0 === $last_dt) {
+            $title = __('No pageviews recorded yet.', 'wp-slimstat');
+            $hint  = __('Open your site in a private window, then refresh this page.', 'wp-slimstat');
+        } elseif (!empty(wp_slimstat_db::$filters_normalized['columns'])) {
+            $title = __('No pageviews match these filters.', 'wp-slimstat');
+        } elseif ('' === $title) {
+            $title = __('No matching data in this date range.', 'wp-slimstat');
+            if ('' === $hint) {
+                /* translators: %s: date of the most recent pageview on record */
+                $hint = sprintf(__('The last pageview was on %s.', 'wp-slimstat'), date_i18n(get_option('date_format'), $last_dt));
+            }
+            if (abs((int) (wp_slimstat_db::$filters_normalized['date']['interval'] ?? 0)) < 90) {
+                $url = admin_url('admin.php?page=' . rawurlencode((string) wp_slimstat_admin::$current_screen) . '&type=last_90_days');
+            }
+        }
+
+        echo '<div class="slimstat-empty"><p class="nodata">' . esc_html($title) . '</p>'
+            . ('' !== $hint ? '<span class="slimstat-empty-hint">' . esc_html($hint) . '</span>' : '')
+            . ('' !== $url ? '<a class="button" href="' . esc_url($url) . '">' . esc_html__('Last 90 days', 'wp-slimstat') . '</a>' : '')
+            . '</div>';
+    }
+
+    /**
+     * First-run path on Overview (audit E7, C6): admins only, until the site has 50 pageviews
+     * or someone dismisses it (site-wide, through the existing notice_* handler).
+     */
+    public static function get_started()
+    {
+        if ('slimview2' !== wp_slimstat_admin::$current_screen || 'no' === (wp_slimstat::$settings['notice_getstarted'] ?? 'on') || !current_user_can('manage_options')) {
+            return;
+        }
+        // Counts no further than 50, so a busy site pays for 50 index rows, not the table.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed query on the core-prefixed table; no values. Runs only until the site has 50 pageviews.
+        $pageviews = (int) wp_slimstat::$wpdb->get_var("SELECT COUNT(*) FROM (SELECT 1 FROM {$GLOBALS['wpdb']->prefix}slim_stats LIMIT 50) t");
+        if ($pageviews >= 50) {
             return;
         }
 
-        $_args = self::_check_args(func_get_args());
-        if (!empty($_args) && !empty($_args['callback'])) {
-            call_user_func($_args['callback'], $_args['callback_args']);
+        $links = [
+            ['slimview1', __('Check that tracking works', 'wp-slimstat'), __('Open your site in a private window, then watch Real-time.', 'wp-slimstat')],
+            ['slimview6', __('Add a goal', 'wp-slimstat'), __('Count the visits that reach a page or click a button you care about.', 'wp-slimstat')],
+            ['slimview5#slimstat-utm-builder', __('Build your first campaign link', 'wp-slimstat'), __('Tag an incoming link to see its recorded pageviews in UTM Campaigns.', 'wp-slimstat')],
+        ];
+        if (\SlimStat\Ecommerce\Integration::available()) {
+            $links[] = ['slimview7', __('Explore your Ecommerce reports', 'wp-slimstat'), __('See which visits lead to WooCommerce orders.', 'wp-slimstat')];
         }
+
+        /* translators: %s: number of pageviews recorded so far (fewer than 50) */
+        $html = '<strong>' . esc_html__('Get started', 'wp-slimstat') . '</strong> ' . esc_html(sprintf(_n('SlimStat has recorded %s pageview so far.', 'SlimStat has recorded %s pageviews so far.', $pageviews, 'wp-slimstat'), number_format_i18n($pageviews))) . '<ul>';
+        foreach ($links as [$page, $label, $why]) {
+            $html .= '<li><a href="' . esc_url(admin_url('admin.php?page=' . $page)) . '">' . esc_html($label) . '</a>: ' . esc_html($why) . '</li>';
+        }
+        wp_slimstat_admin::show_message($html . '</ul>', 'info', 'getstarted');
     }
 
     public static function raw_results_to_html($_args = [])
@@ -1232,25 +1428,21 @@ class wp_slimstat_reports
         }
 
         wp_slimstat_db::$debug_message = '';
-        $where_params                  = $_args['where_params'] ?? null;
-        if (!empty($_args['raw']) && is_array($_args['raw']) && isset($_args['raw'][0]) && method_exists($_args['raw'][0], 'get_combined_where')) {
-            $_args['where'] = call_user_func([$_args['raw'][0], 'get_combined_where'], $_args['where'], '', true, '', $where_params);
-        }
+        $all_results = \SlimStat\Reports\ReportData::rawData($_args);
 
-        $all_results = call_user_func($_args['raw'], $_args);
+        return self::render_raw_data($_args, $all_results);
+    }
 
+    /** Render the same rows without issuing a second report query. */
+    private static function render_raw_data(array $_args, array $all_results)
+    {
         // Fix for Recent Outbound Links: wrap strings as arrays with the correct key
-        if (!empty($_args['columns']) && 'outbound_resource' === $_args['columns'] && !empty($all_results) && is_array($all_results)) {
+        if (!empty($_args['columns']) && 'outbound_resource' === $_args['columns'] && !empty($all_results)) {
             foreach ($all_results as $k => $v) {
                 if (!is_array($v)) {
                     $all_results[$k] = ['outbound_resource' => $v];
                 }
             }
-        }
-
-        // Backward compatibility
-        if (!is_array($all_results)) {
-            $all_results = [];
         }
 
         echo wp_kses_post(wp_slimstat_db::$debug_message);
@@ -1260,14 +1452,14 @@ class wp_slimstat_reports
             foreach ($all_results as $a_result) {
                 echo '<p>';
 
-                echo sprintf('%s <span>%s</span>', $a_result[ 'metric' ], $a_result[ 'value' ]);
+                echo sprintf('%s <span>%s</span>', wp_kses_post($a_result['metric']), wp_kses_post(\SlimStat\Reports\ReportData::summaryValue($a_result)));
 
                 if (!empty($a_result['tooltip'])) {
                     self::inline_help($a_result['tooltip']);
                 }
 
                 if (!empty($a_result['details'])) {
-                    echo sprintf("<b class='slimstat-tooltip-content'>%s</b>", $a_result[ 'details' ]);
+                    echo sprintf("<b class='slimstat-tooltip-content'>%s</b>", wp_kses_post($a_result['details']));
                 }
 
                 echo '</p>';
@@ -1289,10 +1481,11 @@ class wp_slimstat_reports
             $count_page_results = count($results);
 
             if (0 == $count_page_results) {
-                echo '<p class="nodata">' . __('No data to display', 'wp-slimstat') . '</p>';
+                self::empty_state($_args['empty_hint'] ?? '', $_args['empty_title'] ?? '');
 
                 if (defined('DOING_AJAX') && DOING_AJAX) {
-                    die();
+                    self::finish_ajax();
+                    return;
                 } else {
                     return [];
                 }
@@ -1320,7 +1513,15 @@ class wp_slimstat_reports
             for ($i = 0; $i < $count_page_results; $i++) {
                 $row_details       = '';
                 $percentage        = '';
-                $element_pre_value = '';
+                // Reset per ROW like their siblings: only the 'top' branch assigns these,
+                // so on any other report type the bar block below read an undefined (or a
+                // previous row's) value. PHPStan surfaced the _raw half; the _value half
+                // had been latent since the bar existed.
+                $percentage_value   = '';
+                $percentage_raw     = 0;
+                $percentage_rounded = 0;
+                $element_pre_value  = '';
+                $row_attributes     = '';
                 // Ensure $results[$i] is an array and the key exists
                 if (is_array($results[$i]) && isset($results[$i][$_args['columns']])) {
                     $element_value = $results[$i][$_args['columns']];
@@ -1388,6 +1589,10 @@ class wp_slimstat_reports
                         $element_value = '<img class="slimstat-flag-icon" src="' . esc_url($image_url) . '" width="16" height="16" alt="' . esc_attr($country) . '" />';
                         $row_details .= __('Code', 'wp-slimstat') . ': ' . esc_html($country);
                         $element_value .= esc_html(wp_slimstat_i18n::get_string('c-' . $country));
+                        // Opens the city drilldown; the filter link stays the no-JS and modified-click path.
+                        if ('' !== $flag_rel && is_admin()) {
+                            $row_attributes = ' data-slimstat-country="' . esc_attr(strtolower($country)) . '"';
+                        }
                         break;
 
                     case 'id':
@@ -1469,7 +1674,7 @@ class wp_slimstat_reports
                             $row_details = __('URL', 'wp-slimstat') . ': ' . htmlentities($results[$i][$_args['columns']], ENT_QUOTES, 'UTF-8');
                         }
                         if (!empty($_args['where']) && false !== strpos($_args['where'], 'download')) {
-                            $clean_extension = pathinfo(strtolower(parse_url($results[$i][$_args['columns']] ?? '', PHP_URL_PATH)), PATHINFO_EXTENSION);
+                            $clean_extension = pathinfo(strtolower(wp_parse_url($results[$i][$_args['columns']] ?? '', PHP_URL_PATH)), PATHINFO_EXTENSION);
                             if (in_array($clean_extension, ['jpg', 'gif', 'png', 'jpeg', 'bmp'])) {
                                 $row_details = '<br><img src="' . esc_url($results[$i][$_args['columns']]) . '" style="width:100px">';
                             }
@@ -1484,7 +1689,7 @@ class wp_slimstat_reports
                     case 'searchterms':
                         if ('recent' == $_args['type']) {
                             if (isset($results[$i]['referer']) && $results[$i]['referer']) {
-                                $domain = parse_url($results[$i]['referer'], PHP_URL_HOST);
+                                $domain = wp_parse_url($results[$i]['referer'], PHP_URL_HOST);
                             } else {
                                 $domain = __('No referrer', 'wp-slimstat');
                             }
@@ -1497,7 +1702,7 @@ class wp_slimstat_reports
                         break;
 
                     case 'username':
-                        if (!empty($results[$i]['username'])) {
+                        if (isset($results[$i]['username']) && '' !== $results[$i]['username']) {
                             $element_custom_value = get_user_by('login', $results[$i]['username']);
                             if ($element_custom_value) {
                                 $element_value = "<a href='" . esc_url(get_author_posts_url($element_custom_value->ID)) . "' class=\"slimstat-author-link\" title='" . esc_attr($element_custom_value->user_login) . "'>";
@@ -1509,11 +1714,11 @@ class wp_slimstat_reports
                                 $element_value .= self::get_edit_profile_link($element_custom_value->ID);
                             } else {
                                 $image_url     = SLIMSTAT_ANALYTICS_URL . ('/admin/assets/images/unk.png');
-                                $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . sprintf("' class=\"avatar avatar-16 photo\" alt='Unknown'>%s (", esc_html($results[$i]['username'])) . __('Unknown', 'wp-slimstat') . ')</a>';
+                                $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . sprintf("' class=\"avatar avatar-16 photo\" alt=''>%s (", esc_html($results[$i]['username'])) . __('account deleted', 'wp-slimstat') . ')</a>';
                             }
                         } else {
                             $image_url     = SLIMSTAT_ANALYTICS_URL . ('/admin/assets/images/unk.png');
-                            $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . "' class=\"avatar avatar-16 photo\" alt='Unknown'>" . __('Guest', 'wp-slimstat') . '</a>';
+                            $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . "' class=\"avatar avatar-16 photo\" alt=''>" . __('Guest', 'wp-slimstat') . '</a>';
                         }
 
                         if ('on' == wp_slimstat::$settings['show_display_name']) {
@@ -1525,7 +1730,7 @@ class wp_slimstat_reports
                         break;
                     case 'author': // Backward compatibility
                         $author_username = is_array($results[$i]) && isset($results[$i]['author']) ? $results[$i]['author'] : '';
-                        if ($author_username) {
+                        if ('' !== $author_username) {
                             $author = get_user_by('login', $author_username);
                             if ($author) {
                                 $author_id     = $author ? $author->ID : 0;
@@ -1537,11 +1742,11 @@ class wp_slimstat_reports
                                 $element_value .= self::get_edit_profile_link($author_id);
                             } else {
                                 $image_url     = SLIMSTAT_ANALYTICS_URL . ('/admin/assets/images/unk.png');
-                                $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . "' class=\"avatar avatar-16 photo\" alt='Unknown'>" . esc_html($author_username) . ' (' . __('Unknown', 'wp-slimstat') . ')</a>';
+                                $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . "' class=\"avatar avatar-16 photo\" alt=''>" . esc_html($author_username) . ' (' . __('account deleted', 'wp-slimstat') . ')</a>';
                             }
                         } else {
                             $image_url     = SLIMSTAT_ANALYTICS_URL . ('/admin/assets/images/unk.png');
-                            $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . $image_url . "' class=\"avatar avatar-16 photo\" alt='Unknown'>" . __('Guest', 'wp-slimstat') . '</a>';
+                            $element_value = "<a href=\"#\" class='slimstat-author-link'><img src='" . esc_url($image_url) . "' class=\"avatar avatar-16 photo\" alt=''>" . __('Guest', 'wp-slimstat') . '</a>';
                         }
                         break;
                     case 'visit_id':
@@ -1557,32 +1762,51 @@ class wp_slimstat_reports
 
                 if (is_admin()) {
                     $column_value         = is_array($results[$i]) && isset($results[$i][$_args['columns']]) ? (string) $results[$i][$_args['columns']] : '';
+                    if ('resource' === $_args['columns'] && 'matches' === $_args['filter_op']) {
+                        // A selected stored URL must not expand query '+' into a space variant.
+                        $column_value = '^' . preg_quote($column_value) . '$';
+                    }
                     $encoded_column_value = rawurlencode($column_value);
-                    $element_value        = "<a class='slimstat-filter-link' href='" . self::fs_url($_args['columns'] . ' ' . $_args['filter_op'] . ' ' . $encoded_column_value) . sprintf("'>%s</a>", $element_value);
+                    $element_value        = "<a class='slimstat-filter-link' href='" . self::fs_url($_args['columns'] . ' ' . $_args['filter_op'] . ' ' . $encoded_column_value) . sprintf("'><span dir='auto'>%s</span></a>", $element_value);
                 }
 
                 // Show last-seen timestamp when dt is available in the result
                 // (both type=recent raw rows and type=top with more_select=MAX(dt) AS dt)
                 if (is_array($results[$i]) && isset($results[$i]['dt']) && $results[$i]['dt'] > 0) {
                     $row_details = date_i18n(get_option('date_format') . ' ' . get_option('time_format'), $results[$i]['dt'], true) . ('' === $row_details || '0' === $row_details ? '' : '<br>') . $row_details;
+                    // A recent list is a log: without a visible time, five searches for one term read as a duplicate row.
+                    if (!empty($_args['type']) && 'recent' == $_args['type']) {
+                        /* translators: %s: human-readable time difference, e.g. 5 mins */
+                        $percentage = ' <span class="slimstat-count-pct slimstat-row-time" dir="auto">' . esc_html(sprintf(__('%s ago', 'wp-slimstat'), human_time_diff((int) $results[$i]['dt'], wp_slimstat::now()))) . '</span>';
+                    }
                 }
 
                 if (!empty($_args['type']) && 'top' == $_args['type']) {
-                    $percentage_value = ((wp_slimstat_db::$pageviews > 0) ? sprintf('%01.2f', (100 * $results[$i]['counthits'] / wp_slimstat_db::$pageviews)) : 0);
-                    $counthits        = number_format_i18n($results[$i]['counthits']);
-                    $percentage_value = number_format_i18n((float)$percentage_value, 2);
-
-                    $percentage = ' <span class="slimstat-count-pct">' . $counthits . '<span class="slimstat-pct">(' . $percentage_value . '%)</span></span>';
+                    $counthits  = number_format_i18n($results[$i]['counthits']);
+                    $percentage = ' <span class="slimstat-count-pct" dir="ltr">' . $counthits;
+                    // Live lists use their own time window. The selected period's total
+                    // is unrelated, so retain their counts without a percentage or bar.
+                    if (!isset($_args['use_date_filters']) || $_args['use_date_filters']) {
+                        $percentage_raw = (wp_slimstat_db::$pageviews > 0) ? (100 * $results[$i]['counthits'] / wp_slimstat_db::$pageviews) : 0;
+                        // round(), not sprintf('%01.2f'). sprintf is a FORMATTER: `%.Nf` rounds
+                        // ties-to-EVEN on every runtime, so 100 * 1 / 32 — exactly 3.125 — printed
+                        // 3.12 here while the bar below sized itself from round()'s 3.13 (issue #334).
+                        // Round once and share the result between the label and bar.
+                        $percentage_rounded = round($percentage_raw, 2);
+                        $percentage_value = number_format_i18n($percentage_rounded, 2);
+                        $percentage .= '<span class="slimstat-pct">(' . $percentage_value . '%)</span>';
+                    }
+                    $percentage .= '</span>';
                 }
 
                 // Some columns require a special post-treatment
                 if ('resource' == $_args['columns'] && !empty($_args['where']) && false === strpos($_args['where'], '404')) {
                     $base_url = '';
                     if (isset($results[$i]['blog_id'])) {
-                        $base_url = parse_url(get_site_url($results[$i]['blog_id']));
-                        $base_url = $base_url['scheme'] . '://' . $base_url['host'];
+                        $base_url = wp_parse_url(get_site_url($results[$i]['blog_id']));
+                        $base_url = $base_url['scheme'] . '://' . $base_url['host'] . (isset($base_url['port']) ? ':' . $base_url['port'] : '');
                     }
-                    $element_value = '<a target="_blank" class="slimstat-font-logout" title="' . esc_attr(__('Open this URL in a new window', 'wp-slimstat')) . '" href="' . esc_url($base_url . $results[$i]['resource']) . '"></a> ' . esc_html($base_url) . $element_value;
+                    $element_value = '<a target="_blank" class="slimstat-font-logout" title="' . esc_attr(__('Open this URL in a new window', 'wp-slimstat')) . '" href="' . esc_url(self::get_resource_url($results[$i]['resource'], $results[$i]['blog_id'] ?? null)) . '"></a> ' . esc_html($base_url) . $element_value;
                 }
 
                 if ('referer' == $_args['columns'] && !empty($_args['type']) && 'top' == $_args['type']) {
@@ -1594,7 +1818,7 @@ class wp_slimstat_reports
                 }
 
                 if (is_admin() && !empty($results[$i]['ip']) && 'ip' != $_args['columns'] && 'on' != wp_slimstat::$settings['convert_ip_addresses']) {
-                    $row_details .= '<br> IP: <a class="slimstat-filter-link" href="' . esc_url(self::fs_url('ip equals ' . $results[$i]['ip'])) . '">' . esc_html($results[$i]['ip']) . '</a>' . (empty($results[$i]['other_ip']) ? '' : ' / ' . esc_html($results[$i]['other_ip'])) . '<a title="WHOIS: ' . esc_attr($results[$i]['ip']) . '" class="slimstat-font-location-1 whois" href="' . esc_url(wp_slimstat::$settings['ip_lookup_service'] . $results[$i]['ip']) . '"></a>';
+                    $row_details .= '<br> ' . esc_html__('IP', 'wp-slimstat') . ': <a class="slimstat-filter-link" href="' . esc_url(self::fs_url('ip equals ' . $results[$i]['ip'])) . '">' . esc_html($results[$i]['ip']) . '</a>' . (empty($results[$i]['other_ip']) ? '' : ' / ' . esc_html($results[$i]['other_ip'])) . '<a title="WHOIS: ' . esc_attr($results[$i]['ip']) . '" class="slimstat-font-location-1 whois" href="' . esc_url(wp_slimstat::$settings['ip_lookup_service'] . $results[$i]['ip']) . '"></a>';
                 }
                 if ('' !== $row_details && '0' !== $row_details) {
                     $row_details = sprintf("<b class='slimstat-tooltip-content'>%s</b>", $row_details);
@@ -1602,29 +1826,40 @@ class wp_slimstat_reports
 
                 $bar = '';
                 if (!empty($percentage_value)) {
-                    $bar = '<span class="slimstat-tooltip-bar-wrap"><span class="slimstat-tooltip-bar" style="width:' . str_replace('%', '', $percentage_value) . '%"></span></span>';
+                    // The BAR is bounded at 100; the printed number is not. A percentage
+                    // above 100 means the ratio's two sides were scoped differently (a
+                    // network transition mid-flight, a stale cache) — the number saying so
+                    // is the signal PITFALLS 23 exists to keep audible, but the bar
+                    // overflowing its wrap is just broken layout. Four documents believed
+                    // a >99 clamp lived here; nothing ever did — this is the first guard.
+                    // Clamped on the RAW ratio, not un-parsed from the i18n string — which
+                    // also ends the comma-decimal locales' invalid CSS widths.
+                    // $percentage_rounded, not a second round() of $percentage_raw: the bar and
+                    // the printed number are the same figure and must round once, together.
+                    $bar = '<span class="slimstat-tooltip-bar-wrap"><span class="slimstat-tooltip-bar" style="width:' . min(100, $percentage_rounded) . '%"></span></span>';
                 }
-                $row_output = sprintf("<p class='slimstat-tooltip-trigger'>%s%s%s%s %s</p>", $bar, $element_pre_value, $element_value, $percentage, $row_details);
+                $row_output = sprintf("<p class='slimstat-tooltip-trigger'%s>%s%s%s%s %s</p>", $row_attributes, $bar, $element_pre_value, $element_value, $percentage, $row_details);
 
                 // Strip all the filter links, if this information is shown on the frontend
                 if (!is_admin()) {
                     $row_output = preg_replace('/<a (.*?)>(.*?)<\/a>/', '\\2', $row_output);
                 }
 
-                echo $row_output;
+                echo wp_kses_post($row_output);
 
             }
             if (!defined('DOING_AJAX') || !DOING_AJAX) {
                 echo '</div>';
             }
-            echo self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results));
+            echo wp_kses_post(self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results)));
             if (!defined('DOING_AJAX') || !DOING_AJAX) {
                 echo '<div>';
             }
         }
 
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
         return null;
     }
@@ -1635,7 +1870,8 @@ class wp_slimstat_reports
         include(__DIR__ . '/right-now.php');
 
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
@@ -1644,7 +1880,8 @@ class wp_slimstat_reports
         $chart = new \SlimStat\Modules\Chart();
         $chart->showChart($args);
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
@@ -1665,10 +1902,11 @@ class wp_slimstat_reports
         $count_page_results = count($results);
 
         if (0 == $count_page_results) {
-            echo '<p class="nodata">' . __('No data to display', 'wp-slimstat') . '</p>';
+            self::empty_state($_args['empty_hint'] ?? '', $_args['empty_title'] ?? '');
 
             if (defined('DOING_AJAX') && DOING_AJAX) {
-                die();
+                self::finish_ajax();
+                return;
             } else {
                 return [];
             }
@@ -1704,7 +1942,7 @@ class wp_slimstat_reports
             $has_tooltip = false;
             if (!empty($a_result['dt'])) {
                 $date_time = date_i18n(get_option('date_format') . ' ' . get_option('time_format'), $a_result['dt'], true);
-                echo '<b class="slimstat-tooltip-content">' . __('IP', 'wp-slimstat') . ': ' . esc_html($a_result['ip']) . '<br/>' . __('Page', 'wp-slimstat') . sprintf(": <a href='%s'>%s</a><br>", esc_url($blog_url . $a_result['resource']), esc_html($blog_url . $a_result['resource'])) . __('Coordinates', 'wp-slimstat') . sprintf(': %s<br>', esc_html($a_result['position'])) . __('Date', 'wp-slimstat') . (': ' . $date_time);
+                echo '<b class="slimstat-tooltip-content">' . esc_html__('IP', 'wp-slimstat') . ': ' . esc_html($a_result['ip']) . '<br/>' . esc_html__('Page', 'wp-slimstat') . sprintf(": <a href='%s'>%s</a><br>", esc_url($blog_url . $a_result['resource']), esc_html($blog_url . $a_result['resource'])) . esc_html__('Coordinates', 'wp-slimstat') . sprintf(': %s<br>', esc_html($a_result['position'])) . esc_html__('Date', 'wp-slimstat') . (': ' . esc_html($date_time));
                 $has_tooltip = true;
             } elseif (is_array($note_data)) {
                 // For "top" mode (no dt), show full JSON breakdown in tooltip
@@ -1715,7 +1953,7 @@ class wp_slimstat_reports
                     }
                 }
                 if (!empty($tooltip_parts)) {
-                    echo '<b class="slimstat-tooltip-content">' . implode('<br/>', $tooltip_parts);
+                    echo '<b class="slimstat-tooltip-content">' . wp_kses_post(implode('<br/>', $tooltip_parts));
                     $has_tooltip = true;
                 }
             }
@@ -1728,12 +1966,13 @@ class wp_slimstat_reports
         if (! defined('DOING_AJAX') || ! DOING_AJAX) {
             echo '</div>';
         }
-        echo self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results));
+        echo wp_kses_post(self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results)));
         if (! defined('DOING_AJAX') || ! DOING_AJAX) {
             echo '<div>';
         }
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
         return null;
     }
@@ -1773,10 +2012,11 @@ class wp_slimstat_reports
         // upgrade. Idempotent — writes only when it actually pauses something. (#11)
         if (!$is_pro) {
             $normalized = self::pause_excess_free_goals($goals, $max_goals);
-            if ($normalized !== $goals) {
+            // Pro that is active but unlicensed only pauses for display, so relicensing restores every goal as it was.
+            if ($normalized !== $goals && !wp_slimstat::pro_plugin_active()) {
                 update_option('slimstat_goals', $normalized);
-                $goals = $normalized;
             }
+            $goals = $normalized;
         }
 
         // The "N of M used" pill counts ACTIVE goals only, so it stays accurate.
@@ -1880,7 +2120,7 @@ class wp_slimstat_reports
      */
     private static function render_pill_and_cta(int $used, int $max, string $cta_action, string $cta_label, bool $show_cta, string $secondary_html = ''): string
     {
-        $html  = '<span class="slimstat-gf-pill" data-role="usage"';
+        $html  = '<span class="slimstat-gf-pill" dir="auto" data-role="usage"';
         $html .= ' data-active="' . esc_attr((string) $used) . '"';
         $html .= ' data-max="' . esc_attr((string) $max) . '">';
         $html .= esc_html(sprintf(
@@ -1967,7 +2207,8 @@ class wp_slimstat_reports
             $goals = get_option('slimstat_goals', []);
             self::show_goals_compact($goals);
             if (wp_doing_ajax()) {
-                die();
+                self::finish_ajax();
+                return;
             }
             return;
         }
@@ -1989,19 +2230,69 @@ class wp_slimstat_reports
         include __DIR__ . '/partials/goals-funnels/goals-card.php';
 
         if (wp_doing_ajax()) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
     /**
-     * Legacy compact Goals rendering — preserved for shortcode / widget / email report / CSV.
-     * Do not modify without auditing all four consumer paths.
+     * How many goals or funnels one render may compute aggregates for.
+     *
+     * The compact renderers below run on whatever request draws the widget — including
+     * an **anonymous frontend pageview**, via `[slimstat f=widget w=slim_p9_01]` — and
+     * the `raw` exporters run on the email-report cron. Each entry costs a COUNT plus a
+     * distinct-visitor count, or for a funnel a whole temp-table chain. Unbounded, that
+     * is however many rows the option happens to hold: measured on the reference
+     * install (443k rows, cold cache, 12 active goals and 6 funnels stored against tier
+     * maxima of 5 and 3) at **65 queries / 3.7 s** for goals and **51 / 1.2 s** for
+     * funnels, before this bound. (D14/D40)
+     *
+     * The default is the site's own tier maximum, so a correctly configured install
+     * sees no change — the bound bites only when the stored list exceeds what the tier
+     * allows, which is what a Pro-to-free downgrade or an imported option produces.
+     *
+     * Note what this does NOT do: within the tier maximum a public shortcode render
+     * still computes up to that many aggregates on a cache miss. Bounding *that* means
+     * deciding a public request may not compute analytics at all, which changes what
+     * the shortcode shows on a cold cache — a product decision, not a cleanup.
+     *
+     * @param int    $tier_max The tier limit for this entry type.
+     * @param string $type     'goals' or 'funnels'.
+     * @return int
+     */
+    private static function widget_max_entries(int $tier_max, string $type): int
+    {
+        /**
+         * Filters how many goals or funnels one render computes numbers for.
+         *
+         * Entries past the bound are still listed, without their numbers.
+         *
+         * @param int    $max  Defaults to the site's tier maximum for this type.
+         * @param string $type 'goals' or 'funnels' — the two have different tier
+         *                     defaults and very different per-entry cost, so a site
+         *                     must be able to tune them independently.
+         */
+        return max(0, (int) apply_filters('slimstat_widget_max_entries', $tier_max, $type));
+    }
+
+    /**
+     * Legacy compact Goals rendering — used by the shortcode and the dashboard widget.
+     *
+     * NOT by the email report or the CSV/Excel export: those read the `raw` callbacks
+     * (get_goals_raw()/get_funnels_raw()) and never reach here. The previous docblock
+     * claimed all four, which made this path look far more constrained than it is.
      */
     private static function show_goals_compact(array $goals): void
     {
         if (empty($goals)) {
             echo '<p class="nodata">' . esc_html__('No goals defined yet.', 'wp-slimstat') . '</p>';
         } else {
+            // Deliberately not routed through pause_excess_free_goals(): that marks
+            // excess goals inactive, and inactive goals are skipped entirely below, so
+            // it would make them vanish from the widget rather than appear without
+            // numbers — and it persists, on a path that is frequently an anonymous
+            // frontend request. See widget_max_entries(). (D14)
+            $remaining = self::widget_max_entries((int) apply_filters('slimstat_max_goals', 1), 'goals');
             echo '<table class="slimstat-goals-table widefat"><thead><tr>';
             echo '<th>' . esc_html__('Goal', 'wp-slimstat') . '</th>';
             echo '<th>' . esc_html__('Uniques', 'wp-slimstat') . '</th>';
@@ -2013,9 +2304,22 @@ class wp_slimstat_reports
                 if (empty($goal['active'])) {
                     continue;
                 }
-                $data = wp_slimstat_db::get_goal_results($goal);
+
                 echo '<tr>';
                 echo '<td>' . esc_html($goal['name']) . '</td>';
+
+                // Past the budget the goal is still listed — a widget that quietly
+                // showed 1 of 5 goals would be worse than a slow one — but its
+                // aggregates are not computed on this request.
+                if ($remaining <= 0) {
+                    echo '<td colspan="3" class="slimstat-goal-deferred">'
+                        . esc_html__('Not shown here. Open the Goals report.', 'wp-slimstat')
+                        . '</td></tr>';
+                    continue;
+                }
+
+                $remaining--;
+                $data = wp_slimstat_db::get_goal_results($goal);
                 echo '<td>' . esc_html(number_format_i18n($data['uniques'])) . '</td>';
                 echo '<td>' . esc_html(number_format_i18n($data['total'])) . '</td>';
                 echo '<td>' . esc_html($data['cr']) . '%</td>';
@@ -2032,9 +2336,10 @@ class wp_slimstat_reports
     /**
      * Renders the Funnels report.
      *
-     * Same branching contract as show_goals(): widget mode (shortcode / dashboard
-     * widget / email / CSV fallback) keeps the legacy compact markup; admin mode
-     * renders the modern funnels card via the funnels-card partial.
+     * Same branching contract as show_goals(): widget mode (the shortcode and the
+     * dashboard widget) keeps the legacy compact markup; admin mode renders the modern
+     * funnels card via the funnels-card partial. The email report and the CSV/Excel
+     * export do NOT come through here — they read the `raw` callbacks.
      */
     public static function show_funnels($_args = [])
     {
@@ -2042,11 +2347,11 @@ class wp_slimstat_reports
 
         if ($is_widget) {
             $max_funnels = (int) apply_filters('slimstat_max_funnels', 0);
-            $is_pro      = $max_funnels > 0;
-            $funnels     = $is_pro ? get_option('slimstat_funnels', []) : [];
-            self::show_funnels_compact($is_pro, $funnels);
+            $funnels     = $max_funnels > 0 ? get_option('slimstat_funnels', []) : [];
+            self::show_funnels_compact($max_funnels, $funnels);
             if (wp_doing_ajax()) {
-                die();
+                self::finish_ajax();
+                return;
             }
             return;
         }
@@ -2093,17 +2398,25 @@ class wp_slimstat_reports
         include __DIR__ . '/partials/goals-funnels/funnels-card.php';
 
         if (wp_doing_ajax()) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
     /**
-     * Legacy compact Funnels rendering — preserved for shortcode / widget / email report / CSV.
-     * Do not modify without auditing all four consumer paths.
+     * Legacy compact Funnels rendering — used by the shortcode and the dashboard widget.
+     *
+     * NOT by the email report or the CSV/Excel export: those read the `raw` callbacks
+     * (get_goals_raw()/get_funnels_raw()) and never reach here. The previous docblock
+     * claimed all four, which argued for computing every funnel up front to serve
+     * no-JS exporters that were never on this path.
+     *
+     * @param int   $max_funnels The tier maximum, also the default compute budget.
+     * @param array $funnels
      */
-    private static function show_funnels_compact(bool $is_pro, array $funnels): void
+    private static function show_funnels_compact(int $max_funnels, array $funnels): void
     {
-        if (!$is_pro) {
+        if ($max_funnels <= 0) {
             echo '<div class="slimstat-funnel--locked"><div class="slimstat-funnel-promo">';
             echo '<div class="slimstat-funnel-mock"><div class="slimstat-funnel-mock-bars">';
             $mock_heights = [200, 140, 80];
@@ -2118,7 +2431,7 @@ class wp_slimstat_reports
             echo '<div class="slimstat-funnel-overlay">';
             echo '<h3>' . esc_html__('Visualize every step of the journey', 'wp-slimstat') . '</h3>';
             echo '<p>' . esc_html__('Visualize conversion funnels with step-by-step drop-off analysis.', 'wp-slimstat') . '</p>';
-            echo '<a href="https://wp-slimstat.com/pricing/?utm_source=wp-slimstat&utm_medium=link&utm_campaign=funnel" class="button button-primary" target="_blank" rel="noopener noreferrer">' . esc_html__('Upgrade to Pro', 'wp-slimstat') . '</a>';
+            wp_slimstat_admin::get_template('pro-adds', ['text' => __('Unlock funnel reports with Pro.', 'wp-slimstat'), 'campaign' => 'funnel', 'content' => 'widget']);
             echo '</div></div></div>';
             return;
         }
@@ -2128,12 +2441,12 @@ class wp_slimstat_reports
             return;
         }
 
-        // Render every funnel. With more than one we emit a tab strip; the admin
-        // JS (goals-funnels.js) hides the inactive panels and switches on click.
-        // The tab class is intentionally distinct from the main page's
-        // .slimstat-gf-tab so the two delegated handlers never collide. Panels
-        // stay visible server-side, so no-JS consumers (email report / CSV) still
-        // see every funnel stacked instead of just the first.
+        // List every funnel. With more than one we emit a tab strip; the admin JS
+        // (goals-funnels.js) hides the inactive panels and switches on click. The tab
+        // class is intentionally distinct from the main page's .slimstat-gf-tab so the
+        // two delegated handlers never collide. Panels stay visible server-side, so a
+        // reader without JS sees every funnel stacked rather than just the first —
+        // past the compute budget a panel carries its name and nothing else.
         $multi = count($funnels) > 1;
         // Unique id base per widget render so the tab/panel ARIA ids don't collide
         // when more than one compact widget renders on a page (e.g. two shortcodes).
@@ -2159,20 +2472,43 @@ class wp_slimstat_reports
             echo '</div>';
         }
 
+        // Each funnel is a temp-table chain; measured at 51 queries / 1.2 s for six on a
+        // cold cache over 443k rows. This renders on whatever request draws the widget,
+        // including an anonymous frontend pageview via the shortcode, so the number
+        // computed per render is bounded. See widget_max_entries(). (D40)
+        $remaining = self::widget_max_entries($max_funnels, 'funnels');
+
         foreach ($funnels as $idx => $funnel) {
-            $step_results = wp_slimstat_db::get_funnel_results($funnel);
-            $step1        = (int) ($step_results[0]['visitors'] ?? 0);
+            $deferred = ($remaining <= 0);
 
             // A multi-funnel widget is a real tab interface; pair each panel with
             // its tab. A lone panel gets no tab roles (there is no tab to pair).
+            // Built before the budget check: the tab strip above emits aria-controls
+            // for EVERY funnel, so a deferred panel still has to carry the id that
+            // points back at, or the tab references nothing.
             $panel_attrs = '';
             if ($multi) {
                 $panelId     = 'slimstat-funnel-wpanel-' . $uid . '-' . (int) $idx;
                 $tabId       = 'slimstat-funnel-wtab-' . $uid . '-' . (int) $idx;
                 $panel_attrs = ' role="tabpanel" id="' . esc_attr($panelId) . '" aria-labelledby="' . esc_attr($tabId) . '"';
             }
-            echo '<div class="slimstat-funnel-chart" data-funnel-index="' . (int) $idx . '"' . $panel_attrs . '>';
+
+            echo '<div class="slimstat-funnel-chart' . ($deferred ? ' slimstat-funnel-deferred' : '')
+                . '" data-funnel-index="' . (int) $idx . '"' . $panel_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- panel_attrs contains only fixed role plus esc_attr IDs built above.
             echo '<h4>' . esc_html($funnel['name']) . '</h4>';
+
+            if ($deferred) {
+                // Listed, not dropped: the funnel stays discoverable without paying for
+                // its chain on this request.
+                echo '<p class="slimstat-funnel-summary">'
+                    . esc_html__('Not shown here. Open the Funnels report.', 'wp-slimstat')
+                    . '</p></div>';
+                continue;
+            }
+
+            $remaining--;
+            $step_results = wp_slimstat_db::get_funnel_results($funnel);
+            $step1        = (int) ($step_results[0]['visitors'] ?? 0);
 
             if ($step1 === 0) {
                 echo '<p class="slimstat-funnel-summary">' . esc_html__('No matching visitors in this date range.', 'wp-slimstat') . '</p>';
@@ -2190,7 +2526,14 @@ class wp_slimstat_reports
 
                 echo '<div class="slimstat-funnel-bars">';
                 foreach ($step_results as $step) {
-                    $width = $step1 > 0 ? (int) round(($step['visitors'] / $step1) * 100) : 0;
+                    // Multiply first, divide once, round once. The two-step form
+                    // `($step['visitors'] / $step1) * 100` hands round() a double that has
+                    // already lost the exact half — 23/40 arrives as 57.49999999999999289457 —
+                    // so PHP 8.4+ renders a bar 1% narrower than the ratio it represents. The
+                    // sibling expression further down this file already uses this form — named rather than
+                    // cited by line, because a line number rots silently the first time anything is
+                    // inserted above it, and adding this comment block moved it. ADR-17; PITFALLS 72.
+                    $width = $step1 > 0 ? (int) round((100 * $step['visitors']) / $step1) : 0;
                     // A zero-visitor or unreachable step keeps the muted fill (no
                     // brand color), so an empty bar never reads as a healthy step.
                     $zero = empty($step['visitors']) || !empty($step['unreachable']);
@@ -2232,10 +2575,11 @@ class wp_slimstat_reports
         $count_page_results = count($results);
 
         if (0 == $count_page_results) {
-            echo '<p class="nodata">' . __('No data to display', 'wp-slimstat') . '</p>';
+            self::empty_state($_args['empty_hint'] ?? '', $_args['empty_title'] ?? '');
 
             if (defined('DOING_AJAX') && DOING_AJAX) {
-                die();
+                self::finish_ajax();
+                return;
             } else {
                 return 0;
             }
@@ -2248,7 +2592,18 @@ class wp_slimstat_reports
                 $a_result['counthits'] = 0;
             }
 
-            $a_result['resource'] = "<a class='slimstat-font-logout slimstat-tooltip-trigger' target='_blank' title='" . esc_attr(__('Open this URL in a new window', 'wp-slimstat')) . "' href='" . esc_url($a_result['resource']) . "'></a> <a class='slimstat-filter-link' href='" . wp_slimstat_reports::fs_url('resource equals ' . $a_result['resource']) . "'>" . self::get_resource_title($a_result['resource']) . '</a>';
+            // Under a network merge the rows are PER BLOG (P3), and blog_id arrives from
+            // the rewriter's outer select — the same affordance the get_top renderer has
+            // at its resource link: without the origin, two /about/ rows from two subsites
+            // render with identical labels and hrefs that resolve against the network
+            // admin's own site, which is the wrong site for every subsite row.
+            $base_url = '';
+            if (isset($a_result['blog_id'])) {
+                $parsed   = wp_parse_url(get_site_url($a_result['blog_id']));
+                $base_url = $parsed['scheme'] . '://' . $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
+            }
+
+            $a_result['resource'] = "<a class='slimstat-font-logout slimstat-tooltip-trigger' target='_blank' title='" . esc_attr(__('Open this URL in a new window', 'wp-slimstat')) . "' href='" . esc_url(self::get_resource_url($a_result['resource'], $a_result['blog_id'] ?? null)) . "'></a> " . esc_html($base_url) . "<a class='slimstat-filter-link' href='" . wp_slimstat_reports::fs_url('resource equals ' . rawurlencode($a_result['resource'] ?? '')) . "'><span dir='auto'>" . self::get_resource_title($a_result['resource']) . '</span></a>';
 
             $group_markup = [];
             if (!empty($a_result['column_group'])) {
@@ -2270,13 +2625,14 @@ class wp_slimstat_reports
         if (! defined('DOING_AJAX') || ! DOING_AJAX) {
             echo '</div>';
         }
-        echo self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results));
+        echo wp_kses_post(self::report_pagination($count_page_results, self::get_report_total_count($_args, $all_results)));
         if (! defined('DOING_AJAX') || ! DOING_AJAX) {
             echo '<div>';
         }
 
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
         return null;
     }
@@ -2285,7 +2641,7 @@ class wp_slimstat_reports
     {
         // Remove Alexa ranking code and references
         $options  = ['timeout' => 30, 'headers' => ['Accept' => 'application/json']];
-        $site_url = parse_url(home_url(), PHP_URL_HOST);
+        $site_url = wp_parse_url(home_url(), PHP_URL_HOST);
         if (!empty(wp_slimstat_db::$filters_normalized['resource']) && 'equals' == wp_slimstat_db::$filters_normalized['resource'][0]) {
             $site_url .= wp_slimstat_db::$filters_normalized['resource'][1];
         }
@@ -2339,79 +2695,171 @@ class wp_slimstat_reports
         }
 
         foreach ($rankings as $a_ranking) {
-            echo '<p>' . self::inline_help($a_ranking[2], false) . $a_ranking[1] . '<span>' . $a_ranking[0] . '</span></p>';
+            echo '<p>' . wp_kses_post(self::inline_help($a_ranking[2], false)) . esc_html($a_ranking[1]) . '<span>' . esc_html($a_ranking[0]) . '</span></p>';
         }
 
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
-    public static function show_world_map()
+    /**
+     * jsVectorMap (MIT, vendored: no CDN call) draws the Audience Location map. The report screen,
+     * the Dashboard widget and the shortcode all come through here, so the map's stylesheet does too.
+     */
+    public static function enqueue_world_map_assets(): void
     {
-        $countries     = wp_slimstat_db::get_top('country') ?: [];
-        $recent_visits = wp_slimstat_db::get_recent('location', '', '', true, '', 'city');
-        $data_points   = [];
+        $plugin = dirname(__FILE__, 2);
+        wp_enqueue_style('wp-slimstat-world-map', plugins_url('/admin/assets/css/world-map.css', $plugin), [], SLIMSTAT_ANALYTICS_VERSION);
+        wp_enqueue_script('slimstat_jsvectormap', plugins_url('/admin/assets/js/jsvectormap/jsvectormap.min.js', $plugin), [], '1.7.0', true);
+        wp_enqueue_script('slimstat_jsvectormap_world', plugins_url('/admin/assets/js/jsvectormap/world.js', $plugin), ['slimstat_jsvectormap'], '1.7.0', true);
+    }
 
-        if (!empty($recent_visits)) {
-            $recent_visits = array_slice($recent_visits, 0, wp_slimstat::$settings['max_dots_on_map']);
-            foreach ($recent_visits as $a_recent_visit) {
-                if (!empty($a_recent_visit['city']) && !empty($a_recent_visit['location'])) {
-                    [$latitude, $longitude] = explode(',', $a_recent_visit['location']);
-                    $clean_city_name        = htmlentities($a_recent_visit['city'], ENT_QUOTES, 'UTF-8');
-                    $date_time              = date_i18n(get_option('date_format') . ' ' . get_option('time_format'), $a_recent_visit['dt'], true);
-                    $data_points[]          = sprintf("{zoomLevel:7,type:'circle',title:'%s<br>%s',latitude:%s,longitude:%s}", $clean_city_name, $date_time, $latitude, $longitude);
-                }
-            }
+    /** "123 pageviews · 4.2%": a count and its share of the pageviews in the selected dates and filters. */
+    private static function world_map_label(int $visits): string
+    {
+        $share = wp_slimstat_db::$pageviews > 0 ? 100 * $visits / wp_slimstat_db::$pageviews : 0;
+
+        return sprintf(
+            /* translators: 1: pageview count, e.g. "12 pageviews", 2: share of all pageviews, e.g. "4.2". */
+            __('%1$s · %2$s%%', 'wp-slimstat'),
+            /* translators: %s: pageview count. */
+            sprintf(_n('%s pageview', '%s pageviews', $visits, 'wp-slimstat'), number_format_i18n($visits)),
+            number_format_i18n($share, 1)
+        );
+    }
+
+    /**
+     * One dot per city in the selected dates and filters, sized by its pageviews: the busiest
+     * Map data points cities, biggest first so the small ones are drawn on top and stay hoverable.
+     */
+    private static function world_map_dots(int $max): array
+    {
+        if ($max < 1) {
+            return [];
         }
 
-        $data_areas    = [];
+        $rows = wp_slimstat_db::get_top([
+            'columns'     => 'country, city',
+            'where'       => "location <> '' AND city <> ''",
+            'more_select' => 'MAX(location) AS location',
+            'limit'       => $max,
+        ]) ?: [];
+
+        // A network report keeps one row per blog: fold them into one dot per city.
+        // ponytail: the limit applies to per-blog rows first, so a city split across many blogs can
+        // be undercounted or dropped; merge in SQL if the Network View ever needs exact dots.
+        $cities = [];
+        foreach ($rows as $row) {
+            $key = $row['country'] . '|' . $row['city'];
+            if (isset($cities[$key])) {
+                $cities[$key]['visits'] += (int) $row['counthits'];
+                continue;
+            }
+            $coords = array_map('floatval', explode(',', (string) $row['location']));
+            if (2 === count($coords) && abs($coords[0]) <= 90 && abs($coords[1]) <= 180) {
+                $cities[$key] = ['name' => (string) $row['city'], 'country' => strtoupper((string) $row['country']), 'visits' => (int) $row['counthits'], 'coords' => $coords];
+            }
+        }
+        usort($cities, fn ($a, $b) => $b['visits'] <=> $a['visits']);
+
+        return array_map(
+            fn ($city) => $city + ['label' => self::world_map_label($city['visits'])],
+            array_slice($cities, 0, $max)
+        );
+    }
+
+    /** Audience Location (slim_p6_01): country shading plus one dot per city, in the selected dates and filters. */
+    public static function show_world_map($_args = [])
+    {
+        self::enqueue_world_map_assets();
+        // Async mode loads the map with the report batch; querying here too would run it twice.
+        if ('on' == wp_slimstat::$settings['async_load'] && !wp_doing_ajax() && empty($_args['is_widget'])) {
+            return;
+        }
+
+        $countries     = wp_slimstat_db::get_top('country') ?: [];
         $country_stats = [];
-        $max           = 0;
+        $map_countries = [];
 
         foreach ($countries as $a_country) {
             $code         = strtolower((string)($a_country['country'] ?? ''));
             $visits       = (int) $a_country['counthits'];
             $percent      = (wp_slimstat_db::$pageviews > 0) ? round((100 * $visits / wp_slimstat_db::$pageviews), 2) : 0;
-            $country_name = wp_slimstat_i18n::get_string('c-' . ($a_country['country'] ?? ''), 'wp-slimstat');
+            $country_name = wp_slimstat_i18n::get_string('c-' . ($a_country['country'] ?? ''));
 
-            $data_areas[$code] = $visits;
-            $country_stats[]   = [
+            $country_stats[] = [
                 'code'    => $code,
                 'name'    => $country_name,
                 'visits'  => $visits,
                 'percent' => $percent,
             ];
-
-            if ($percent > $max) {
-                $max = $percent;
-            }
+            $map_countries[strtoupper($code)] = [
+                'name'   => $country_name,
+                'visits' => $visits,
+                'label'  => self::world_map_label($visits),
+            ];
         }
 
         usort($country_stats, fn ($a, $b) => $b['visits'] <=> $a['visits']);
         $top_countries = array_slice($country_stats, 0, 5);
-
-        $path_slimstat = dirname(__FILE__, 2);
-        wp_enqueue_script('slimstat_jqvmap', plugins_url('/admin/assets/js/jqvmap/jquery.vmap.min.js', $path_slimstat), ['jquery'], '1.5.1', true);
-        wp_enqueue_script('slimstat_jqvmap_world', plugins_url('/admin/assets/js/jqvmap/jquery.vmap.world.min.js', $path_slimstat), ['jquery'], '1.5.1', true);
+        $max_dots      = (int) (wp_slimstat::$settings['max_dots_on_map'] ?? 0);
+        $by_country    = 'on' === (wp_slimstat::$settings['geolocation_country'] ?? 'on');
+        $dots          = $by_country ? [] : self::world_map_dots($max_dots);
+        $provider      = wp_slimstat::resolve_geolocation_provider();
+        /* translators: %s: pageview count. */
+        $no_pageviews = sprintf(_n('%s pageview', '%s pageviews', 0, 'wp-slimstat'), number_format_i18n(0));
+        if (!is_network_admin()) {
+            $settings_url = get_admin_url($GLOBALS['blog_id'], 'admin.php?page=slimconfig&amp;tab=');
+        } else {
+            $settings_url = network_admin_url('admin.php?page=slimconfig&amp;tab=');
+        }
         ?>
 
         <div class="map-container">
-            <div id="map_slim_p6_01"></div>
+            <div class="slimstat-map-area">
+                <div id="map_slim_p6_01" role="img" aria-label="<?php esc_attr_e('World map of pageviews by country and city', 'wp-slimstat'); ?>"></div>
+                <?php if ([] !== $map_countries): ?>
+                    <div class="slimstat-map-legend">
+                        <?php if ([] !== $dots): ?>
+                            <span class="slimstat-map-legend-item">
+                                <span class="slimstat-map-legend-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <?php
+                                if (count($dots) >= $max_dots) {
+                                    /* translators: %s: number of cities drawn on the map. */
+                                    echo esc_html(sprintf(_n('Top %s city: bigger dot, more pageviews', 'Top %s cities: bigger dot, more pageviews', $max_dots, 'wp-slimstat'), number_format_i18n($max_dots)));
+                                } else {
+                                    esc_html_e('Cities: bigger dot, more pageviews', 'wp-slimstat');
+                                }
+                                ?>
+                            </span>
+                        <?php endif; ?>
+                        <span class="slimstat-map-legend-item">
+                            <span class="slimstat-map-legend-scale" aria-hidden="true"></span>
+                            <?php esc_html_e('Countries: darker, more pageviews', 'wp-slimstat'); ?>
+                        </span>
+                    </div>
+                    <?php if ([] === $dots && !$by_country && $max_dots > 0): ?>
+                        <p class="slimstat-map-hint"><?php esc_html_e('City dots appear as new visits are recorded.', 'wp-slimstat'); ?></p>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($by_country && false !== $provider && current_user_can(wp_slimstat::$settings['capability_can_admin'])): ?>
+                    <p class="slimstat-map-hint">
+                        <?php
+                        /* translators: %s: URL of the Geolocation precision setting. */
+                        echo wp_kses_post(sprintf(__('To see which cities your visitors come from, set Geolocation precision to City in <a href="%s" class="noslimstat">Settings</a>.', 'wp-slimstat'), esc_url($settings_url . '2#geolocation_country')));
+                        ?>
+                    </p>
+                <?php endif; ?>
+            </div>
             <div class="top-countries-wrap">
                 <div class="top-countries">
                     <?php if ([] !== $top_countries): ?>
                         <h4><?php esc_html_e('Top Countries', 'wp-slimstat'); ?></h4>
                     <?php endif; ?>
                     <?php
-                    // Settings URL
-                    if (!is_network_admin()) {
-                        $settings_url = get_admin_url($GLOBALS['blog_id'], 'admin.php?page=slimconfig&amp;tab=');
-                    } else {
-                        $settings_url = network_admin_url('admin.php?page=slimconfig&amp;tab=');
-                    }
                     // Provider-aware GeoIP notice (world map): only for DB providers when DB file is missing
-                    $provider = wp_slimstat::resolve_geolocation_provider();
                     $uses_db  = in_array($provider, \SlimStat\Services\GeoService::DB_PROVIDERS, true);
                     $db_missing = false;
                     if ($uses_db) {
@@ -2423,12 +2871,14 @@ class wp_slimstat_reports
                         }
                     }
                     if ($uses_db && $db_missing) {
-                        echo sprintf(__("GeoIP collection is not enabled. Please go to <a href='%s' class='noslimstat'>setting page</a> to enable GeoIP for getting more information and location (country) from the visitor.", 'wp-slimstat'), $settings_url . '2#wp-slimstat-third-party-libraries');
+                        /* translators: %s: URL of the geolocation settings section. */
+                        echo wp_kses_post(sprintf(__("Geolocation is unavailable for new visits. Previously collected locations remain in reports. <a href='%s' class='noslimstat'>Check Settings</a>.", 'wp-slimstat'), esc_url($settings_url . '2#wp-slimstat-third-party-libraries')));
                         echo '<br>';
                     }
                     ?>
                     <?php foreach ($top_countries as $country): ?>
-                        <div class="country-bar">
+                        <?php // Opens the city drilldown (admin/assets/js/country-cities.js). ?>
+                        <div class="country-bar" role="button" tabindex="0" aria-haspopup="dialog" data-slimstat-country="<?php echo esc_attr($country['code']); ?>">
                             <div class="country-flag-container">
                                 <?php
                     $flag_rel  = '/admin/assets/images/flags/' . strtolower((string)($country['code'] ?? '')) . '.svg';
@@ -2440,9 +2890,9 @@ class wp_slimstat_reports
                             </div>
                             <strong><?php echo esc_html($country['name']) ?></strong>
                             <div class="bar-container">
-                                <div class="bar-fill" style="width: <?php echo $country['percent'] ?>%;"></div>
+                                <div class="bar-fill" style="width: <?php echo esc_attr((string) $country['percent']) ?>%;"></div>
                             </div>
-                            <span><?php echo $country['percent']; ?>%</span>
+                            <span><?php echo esc_html((string) $country['percent']); ?>%</span>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -2450,34 +2900,99 @@ class wp_slimstat_reports
         </div>
 
         <script type="text/javascript">
-            jQuery(function () {
-                jQuery('#map_slim_p6_01').vectorMap({
-                    map: 'world_en',
-                    backgroundColor: '#fff',
-                    hoverOpacity: 0.7,
-                    showTooltip: true,
-                    normalizeFunction: 'polynomial',
-                    values: <?php echo wp_json_encode($data_areas); ?>,
-                    enableZoom: true,
-                    onLabelShow: function (event, label, code) {
-                        const data = <?php echo wp_json_encode($country_stats); ?>;
-                        const country = data.find(c => c.code === code);
-                        if (country) {
-                            label.html( '<canvas></canvas><h3>'  + country.name  + '</h3><p>' + country.visits.toLocaleString() + ' Visitors</p>');
-                        } else {
-                            label.html( '<canvas></canvas><h3>'  + label.text()  + '</h3><p>0 Visitors</p>');
-                        }
+            (function () {
+                const countries = <?php echo wp_json_encode((object) $map_countries, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                const dots = <?php echo wp_json_encode($dots, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                const none = <?php echo wp_json_encode($no_pageviews, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                const values = {};
+                // Fifth root, like the polynomial scale of the previous map: one big country does not wash out the rest.
+                Object.keys(countries).forEach(code => { values[code] = Math.pow(countries[code].visits, 0.2); });
+                // Names are stored visitor data: textContent only, never HTML. The class carries the
+                // tooltip's styles, so a jsVectorMap from another plugin keeps its own look.
+                const tip = (tooltip, title, line) => {
+                    const h3 = document.createElement('h3');
+                    const p = document.createElement('p');
+                    h3.textContent = title;
+                    p.textContent = line;
+                    const el = tooltip.getElement();
+                    el.classList.add('slimstat-map-tooltip');
+                    el.replaceChildren(h3, p);
+                };
+                // Dot area follows pageviews: radius 3px to 14px by square root, so twice the pageviews
+                // reads as twice the ink. A lone city gets a middle size rather than the biggest.
+                const most = dots.length ? dots[0].visits : 1;
+                const markers = dots.map(dot => ({
+                    name: dot.name,
+                    coords: dot.coords,
+                    style: { initial: { r: 1 === dots.length ? 8 : 3 + 11 * Math.sqrt(dot.visits / most) } },
+                }));
+                // Opens the city drilldown (admin/assets/js/country-cities.js).
+                const drill = code => {
+                    if (window.SlimStatCountryCities) {
+                        window.SlimStatCountryCities.open(code, countries[code] ? countries[code].name : '');
+                    }
+                };
+                const draw = () => new jsVectorMap({
+                    selector: '#map_slim_p6_01',
+                    map: 'world',
+                    zoomOnScroll: false,
+                    regionStyle: { initial: { fill: '#E6E8EE', stroke: '#ffffff', strokeWidth: 0.5 } },
+                    visualizeData: { scale: ['#C9CEDB', '#7A839E'], values },
+                    markers,
+                    markerStyle: {
+                        initial: { fill: '#E7294B', fillOpacity: 0.7, stroke: '#ffffff', strokeWidth: 1, strokeOpacity: 1 },
+                        hover: { fill: '#E7294B', fillOpacity: 1, cursor: 'pointer' },
                     },
-                    scaleColors: ['#fcd7dc', '#E7294B'],
-                    borderColor: '#ffffff',
-                    color: '#D4D7E2',
+                    onRegionTooltipShow: (event, tooltip, code) => {
+                        const country = countries[code];
+                        tip(tooltip, country ? country.name : tooltip.text(), country ? country.label : none);
+                    },
+                    onMarkerTooltipShow: (event, tooltip, index) => tip(tooltip, dots[index].name, dots[index].label),
+                    onRegionClick: (event, code) => drill(code),
+                    onMarkerClick: (event, index) => drill(dots[index].country),
                 });
-            });
+                // jsVectorMap measures its box only when drawn or asked, and cannot recover from a 0x0 box,
+                // which is what a refreshed report has while it fades in. Draw once the box has a size, then
+                // follow layout changes; a hidden box (fading out) is left alone.
+                const start = () => {
+                    // A refreshed report replaces the box: stop watching the old one, drop its map and tooltip.
+                    const old = window.SlimStatWorldMap;
+                    if (old) {
+                        old.observer.disconnect();
+                        if (old.map) {
+                            old.map.destroy();
+                        }
+                    }
+                    const box = document.getElementById('map_slim_p6_01');
+                    const state = window.SlimStatWorldMap = { map: null };
+                    let width = 0;
+                    // Width only: the map sets its own height, so reacting to height changes redraws forever.
+                    state.observer = new ResizeObserver(() => {
+                        if (!box.offsetWidth || box.offsetWidth === width) {
+                            return;
+                        }
+                        width = box.offsetWidth;
+                        if (state.map) {
+                            state.map.updateSize();
+                        } else {
+                            state.map = draw();
+                        }
+                    });
+                    state.observer.observe(box);
+                };
+                // Footer scripts have run by DOMContentLoaded; an AJAX-loaded report finds them loaded.
+                if ('loading' === document.readyState) {
+                    document.addEventListener('DOMContentLoaded', start);
+                } else {
+                    start();
+                }
+            })();
         </script>
 
         <?php
         if (defined('DOING_AJAX') && DOING_AJAX) {
-            die();
+            self::finish_ajax();
+            return;
         }
     }
 
@@ -2537,8 +3052,10 @@ class wp_slimstat_reports
                     continue;
                 }
 
-                $a_filter_value_no_slashes = in_array($a_filter_details[0], wp_slimstat_db::$valueless_operators, true) ? '' : htmlentities(str_replace('\\', '', $a_filter_details[1]), ENT_QUOTES, 'UTF-8');
-                $filters_html .= '<li>' . strtolower(wp_slimstat_db::$columns_names[$a_filter_label][0]) . ' ' . __(str_replace('_', ' ', $a_filter_details[0]), 'wp-slimstat') . sprintf(" %s <a class='slimstat-filter-link slimstat-font-cancel' title='", $a_filter_value_no_slashes) . htmlentities(__('Remove filter for', 'wp-slimstat'), ENT_QUOTES, 'UTF-8') . ' ' . wp_slimstat_db::$columns_names[$a_filter_label][0] . "' href='" . self::fs_url($a_filter_label . ' equals ') . "'></a></li>";
+                $filter_value = 0 === strpos($a_filter_label, 'utm_') || in_array($a_filter_label, ['traffic_source', 'resource'], true)
+                    ? $a_filter_details[1] : str_replace('\\', '', $a_filter_details[1]);
+                $a_filter_value_no_slashes = in_array($a_filter_details[0], wp_slimstat_db::$valueless_operators, true) ? '' : htmlentities($filter_value, ENT_QUOTES, 'UTF-8');
+                $filters_html .= '<li>' . strtolower(wp_slimstat_db::$columns_names[$a_filter_label][0]) . ' ' . esc_html(wp_slimstat_db::$operator_names[$a_filter_details[0]] ?? str_replace('_', ' ', $a_filter_details[0])) . sprintf(" %s <a class='slimstat-filter-link slimstat-font-cancel' title='", $a_filter_value_no_slashes) . htmlentities(__('Remove filter for', 'wp-slimstat'), ENT_QUOTES, 'UTF-8') . ' ' . wp_slimstat_db::$columns_names[$a_filter_label][0] . "' href='" . self::fs_url($a_filter_label . ' equals ') . "'></a></li>";
             }
         }
 
@@ -2553,6 +3070,19 @@ class wp_slimstat_reports
         return $filters_html;
     }
 
+    /**
+     * A report card's <h3>. The info icon shares a no-wrap span with the title's last word, so a
+     * title that wraps never leaves the icon alone on a line of its own (QA D1).
+     */
+    public static function header_title($title, $tooltip)
+    {
+        $title = esc_html($title);
+        $cut   = strrpos($title, ' ');
+        $cut   = false === $cut ? 0 : $cut + 1;
+
+        return '<h3>' . substr($title, 0, $cut) . '<span class="slimstat-nowrap">' . substr($title, $cut) . $tooltip . '</span></h3>';
+    }
+
     public static function fs_url($_filters_string = '')
     {
         // Allow only legitimate requests
@@ -2560,12 +3090,13 @@ class wp_slimstat_reports
             return '';
         }
 
-        $request_uri = admin_url('admin.php');
-        $request_uri .= '?page=' . wp_slimstat_admin::$current_screen;
+        // Dashboard widgets have no admin.php page; drill down in Real-time.
+        $screen = 'dashboard' === wp_slimstat_admin::$current_screen ? 'slimview1' : wp_slimstat_admin::$current_screen;
+        $request_uri = admin_url('admin.php') . '?page=' . $screen;
 
         // Avoid XSS attacks ( why would the owner try to hack into his/her own website though? )
-        if (!empty($_SERVER['HTTP_REFERER'])) {
-            $parsed_referer = parse_url(sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])) ?: '');
+        if (!empty($_SERVER['HTTP_REFERER']) && is_string($_SERVER['HTTP_REFERER'])) {
+            $parsed_referer = wp_parse_url(esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) ?: '');
             if (!$parsed_referer || (isset($parsed_referer['scheme']) && ('' !== $parsed_referer['scheme'] && '0' !== $parsed_referer['scheme']) && !in_array(strtolower($parsed_referer['scheme']), ['http', 'https']))) {
                 return '';
             }
@@ -2593,7 +3124,9 @@ class wp_slimstat_reports
         // Columns
         if (!empty($fn['columns'])) {
             foreach ($fn['columns'] as $a_key => $a_filter) {
-                $request_uri .= sprintf('&amp;fs%%5B%s%%5D=', $a_key) . urlencode($a_filter[0] . ' ' . str_replace('=', '%3D', $a_filter[1]));
+                $value = 0 === strpos($a_key, 'utm_') || in_array($a_key, ['traffic_source', 'resource'], true)
+                    ? $a_filter[1] : str_replace('=', '%3D', $a_filter[1]);
+                $request_uri .= sprintf('&amp;fs%%5B%s%%5D=', $a_key) . urlencode($a_filter[0] . ' ' . $value);
             }
         }
 
@@ -2621,16 +3154,23 @@ class wp_slimstat_reports
         return esc_url($request_uri);
     }
 
-    /**
-     * Attempts to convert a permalink into a post title
-     */
+    /** Resolve a stored request path against its originating site. */
+    public static function get_resource_url($resource, $blog_id = null)
+    {
+        // Some PHP builds replace non-ASCII bytes while parsing an unencoded URL.
+        $resource = preg_replace_callback('/[\x80-\xff]/', static function ($match) { return rawurlencode($match[0]); }, $resource ?? '');
+        // KSES can mistake a colon inside a relative URL's query for its scheme.
+        return WP_Http::make_absolute_url($resource, get_site_url($blog_id));
+    }
+
+    /** Attempts to convert a permalink into a post title. */
     public static function get_resource_title($_resource = '')
     {
         // Ensure $_resource is never null to avoid PHP 8.1+ deprecation warnings
         $_resource = $_resource ?? '';
 
         if ('on' != wp_slimstat::$settings['convert_resource_urls_to_titles']) {
-            return htmlentities(urldecode($_resource), ENT_QUOTES, 'UTF-8');
+            return htmlentities(rawurldecode($_resource), ENT_QUOTES, 'UTF-8');
         }
 
         // Do we already have this value in our transient cache?
@@ -2659,7 +3199,7 @@ class wp_slimstat_reports
         else {
             $term_names    = [];
             $home_url      = get_home_url();
-            $relative_home = parse_url($home_url, PHP_URL_PATH);
+            $relative_home = wp_parse_url($home_url, PHP_URL_PATH);
 
             // PHP ^v8 compatibility
             if (!$relative_home) {
@@ -2704,7 +3244,7 @@ class wp_slimstat_reports
             $wrapped_text = '';
         }
         if ($_echo) {
-            echo $wrapped_text;
+            echo wp_kses_post($wrapped_text);
         } else {
             return $wrapped_text;
         }
@@ -2742,6 +3282,12 @@ class wp_slimstat_reports
                 'locations'     => [],
                 'tooltip'       => '',
             ], self::$reports[$report_id]);
+        }
+
+        // Preserve the compact Dashboard presentation when the widget loads through AJAX.
+        if (wp_doing_ajax() && class_exists('wp_slimstat_admin') && 'dashboard' === wp_slimstat_admin::$current_screen
+            && in_array($report_id, wp_slimstat_admin::COMPACT_DASHBOARD_REPORTS, true)) {
+            $_args['callback_args']['is_widget'] = true;
         }
 
         // Default callback args

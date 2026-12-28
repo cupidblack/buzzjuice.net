@@ -1,0 +1,879 @@
+/**
+ * Two-Factor Authentication (Authenticator App) — setup card styling.
+ *
+ * Modern, framework-free design.  Deliberately avoids WordPress's
+ * default form/button styles so the card looks intentional and
+ * consistent across both wp-admin and WooCommerce My Account contexts.
+ *
+ * Design tokens used:
+ *   --cev2-primary       #4338ca  (indigo)
+ *   --cev2-primary-hover #3730a3
+ *   --cev2-text          #0f172a  (slate-900)
+ *   --cev2-muted         #64748b  (slate-500)
+ *   --cev2-border        #e2e8f0  (slate-200)
+ *   --cev2-bg-soft       #f8fafc  (slate-50)
+ *   --cev2-success       #047857
+ *   --cev2-success-soft  #ecfdf5
+ *   --cev2-danger        #b91c1c
+ *   --cev2-danger-soft   #fef2f2
+ *   --cev2-warning       #b45309
+ *   --cev2-warning-soft  #fffbeb
+ *
+ * @package Customer_Email_Verification_Pro
+ * @since   2.10.0
+ */
+
+/* ----------------------------------------------------------------
+ * Custom-property fallback so older browsers still get the palette.
+ * --------------------------------------------------------------*/
+.cev-2fa-card {
+	--cev2-primary:        #4338ca;
+	--cev2-primary-hover:  #3730a3;
+	--cev2-primary-soft:   #eef2ff;
+	--cev2-text:           #0f172a;
+	--cev2-muted:          #64748b;
+	--cev2-border:         #e2e8f0;
+	--cev2-border-strong:  #cbd5e1;
+	--cev2-bg-soft:        #f8fafc;
+	--cev2-success:        #047857;
+	--cev2-success-soft:   #ecfdf5;
+	--cev2-danger:         #b91c1c;
+	--cev2-danger-soft:    #fef2f2;
+	--cev2-warning:        #b45309;
+	--cev2-warning-soft:   #fffbeb;
+	--cev2-radius:         12px;
+	--cev2-radius-sm:      8px;
+	--cev2-shadow:         0 1px 2px rgba( 15, 23, 42, 0.04 ), 0 1px 3px rgba( 15, 23, 42, 0.06 );
+
+	/* Card itself — full-width with comfortable inner max-width on huge screens. */
+	width: 100%;
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	border: 1px solid var( --cev2-border );
+	border-radius: var( --cev2-radius );
+	box-shadow: var( --cev2-shadow );
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.55;
+	color: var( --cev2-text );
+}
+
+/* ----------------------------------------------------------------
+ * Header — icon + title block + status pill.
+ * --------------------------------------------------------------*/
+.cev-2fa-card__header {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 18px 24px;
+	border-bottom: 1px solid var( --cev2-border );
+}
+
+.cev-2fa-card__icon {
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 10px;
+	background: var( --cev2-primary-soft );
+	color: var( --cev2-primary );
+}
+
+.cev-2fa-card__title {
+	flex: 1;
+	min-width: 0;
+}
+
+.cev-2fa-card__title h3,
+.cev-2fa-card__title h4 {
+	margin: 0;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+	color: var( --cev2-text );
+}
+
+.cev-2fa-card__subtitle {
+	margin: 3px 0 0;
+	font-size: 13px;
+	color: var( --cev2-muted );
+	line-height: 1.45;
+}
+
+.cev-2fa-card__status {
+	flex-shrink: 0;
+	font-size: 11px;
+	font-weight: 600;
+	padding: 4px 10px;
+	border-radius: 999px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+.cev-2fa-card__status.is-on  { background: var( --cev2-success-soft ); color: var( --cev2-success ); }
+.cev-2fa-card__status.is-off { background: #f1f5f9; color: var( --cev2-muted ); }
+
+/* ----------------------------------------------------------------
+ * Body.
+ * --------------------------------------------------------------*/
+.cev-2fa-card__body {
+	padding: 22px 24px 24px;
+}
+
+/* Step list — used in the "intro" step. Circular numbered badges (matches
+   the new admin design) instead of plain decimal list markers. */
+.cev-2fa-steps {
+	list-style: none;
+	margin: 0 0 18px;
+	padding: 0;
+	counter-reset: cev-2fa-step;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	color: var( --cev2-muted );
+	font-size: 14px;
+	line-height: 1.6;
+}
+.cev-2fa-steps li {
+	position: relative;
+	margin: 0;
+	padding-left: 36px;
+	counter-increment: cev-2fa-step;
+}
+.cev-2fa-steps li::marker {
+	content: "";
+}
+.cev-2fa-steps li::before {
+	content: counter( cev-2fa-step );
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 24px;
+	height: 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	background: var( --cev2-primary-soft );
+	color: var( --cev2-primary );
+	font-size: 12px;
+	font-weight: 700;
+}
+
+/* ----------------------------------------------------------------
+ * Buttons — custom, modern. NO `.button` / `.button-primary` from
+ * WordPress reaches here because we override every property the
+ * native buttons touch.
+ * --------------------------------------------------------------*/
+.cev-2fa-card .cev-2fa-btn,
+.cev-2fa-card .button,
+.cev-2fa-card .button-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	padding: 0 16px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	color: var( --cev2-text );
+	background: #fff;
+	border: 1px solid var( --cev2-border-strong );
+	border-radius: var( --cev2-radius-sm );
+	cursor: pointer;
+	transition: background .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
+	box-shadow: 0 1px 2px rgba( 15, 23, 42, 0.04 );
+	text-decoration: none;
+	line-height: 1;
+	margin: 0;
+	min-height: 38px;
+	white-space: nowrap;
+}
+.cev-2fa-card .cev-2fa-btn:hover,
+.cev-2fa-card .button:hover {
+	background: var( --cev2-bg-soft );
+	border-color: var( --cev2-muted );
+	color: var( --cev2-text );
+}
+.cev-2fa-card .cev-2fa-btn:focus,
+.cev-2fa-card .button:focus,
+.cev-2fa-card .button-primary:focus {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.18 );
+}
+
+/* Primary variant — solid indigo. */
+.cev-2fa-card .cev-2fa-btn--primary,
+.cev-2fa-card .button-primary {
+	background: var( --cev2-primary );
+	border-color: var( --cev2-primary );
+	color: #fff;
+}
+.cev-2fa-card .cev-2fa-btn--primary:hover,
+.cev-2fa-card .button-primary:hover {
+	background: var( --cev2-primary-hover );
+	border-color: var( --cev2-primary-hover );
+	color: #fff;
+}
+
+/* Destructive variant. */
+.cev-2fa-card .cev-2fa-btn--danger {
+	color: var( --cev2-danger );
+	background: #fff;
+	border-color: var( --cev2-border-strong );
+}
+.cev-2fa-card .cev-2fa-btn--danger:hover {
+	background: var( --cev2-danger-soft );
+	border-color: var( --cev2-danger );
+	color: var( --cev2-danger );
+}
+
+/* Disabled. */
+.cev-2fa-card .cev-2fa-btn:disabled,
+.cev-2fa-card .cev-2fa-btn[disabled] {
+	opacity: 0.55;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+/* ----------------------------------------------------------------
+ * "Add to your authenticator app" — two-column Option A / Option B.
+ * --------------------------------------------------------------*/
+.cev-2fa-add {
+	display: flex;
+	gap: 32px;
+	align-items: stretch;
+	margin: 4px 0 28px;
+	flex-wrap: wrap;
+}
+
+.cev-2fa-add__option {
+	flex: 1 1 280px;
+	min-width: 0;
+}
+
+.cev-2fa-add__label {
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var( --cev2-muted );
+	margin-bottom: 12px;
+}
+
+/* OR divider between Option A and Option B.
+ *
+ * Two layouts:
+ *
+ *   Wide screens (> 720px):  side-by-side columns with a VERTICAL
+ *                            line and "OR" centered in the middle.
+ *
+ *   Narrow / front-end (≤ 720px):  columns STACK and the divider
+ *                            becomes a HORIZONTAL "──── OR ────"
+ *                            rule between them. */
+.cev-2fa-add {
+	align-items: stretch;
+}
+.cev-2fa-add__divider {
+	flex: 0 0 auto;
+	width: 1px;
+	position: relative;
+	align-self: stretch;
+	background: transparent;
+	margin: 0 8px;
+}
+/* Vertical line (default / wide layout). */
+.cev-2fa-add__divider::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 1px;
+	background: var( --cev2-border );
+	transform: translateX( -50% );
+}
+.cev-2fa-add__divider span {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate( -50%, -50% );
+	background: #fff;
+	padding: 8px 4px;
+	font-size: 11px;
+	font-weight: 700;
+	color: var( --cev2-muted );
+	letter-spacing: 0.10em;
+	z-index: 1;
+}
+
+/* ----------------------------------------------------------------
+ * Stacked layout (Option A on top / horizontal OR / Option B below).
+ *
+ * Two triggers — either of these flips the layout from side-by-side
+ * to vertical:
+ *   1. The card lives inside `.cev-2fa-frontend` (rendered on the
+ *      WC My Account page) — ALWAYS stacks, regardless of viewport.
+ *   2. Viewport width ≤ 720px — stacks on small screens (admin or
+ *      front-end).
+ *
+ * The two selectors share the same rule body via the comma-separated
+ * selector list inside the @media-with-fallback block.
+ * --------------------------------------------------------------*/
+
+/* Front-end always stacks, no media query. */
+.cev-2fa-frontend .cev-2fa-add {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+}
+.cev-2fa-frontend .cev-2fa-add__option {
+	flex: 1 1 auto;
+	width: 100%;
+}
+.cev-2fa-frontend .cev-2fa-add__divider {
+	width: 100%;
+	height: 36px;
+	margin: 14px 0;
+	align-self: stretch;
+}
+.cev-2fa-frontend .cev-2fa-add__divider::before {
+	top: 50%;
+	bottom: auto;
+	left: 0;
+	right: 0;
+	width: auto;
+	height: 1px;
+	transform: translateY( -50% );
+}
+.cev-2fa-frontend .cev-2fa-add__divider span {
+	padding: 4px 14px;
+}
+
+/* Narrow viewports (admin OR front-end) — same stack. */
+@media ( max-width: 720px ) {
+	.cev-2fa-add {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+	}
+
+	.cev-2fa-add__option {
+		flex: 1 1 auto;
+		width: 100%;
+	}
+
+	.cev-2fa-add__divider {
+		width: 100%;
+		height: 36px;
+		margin: 14px 0;
+		align-self: stretch;
+	}
+	.cev-2fa-add__divider::before {
+		top: 50%;
+		bottom: auto;
+		left: 0;
+		right: 0;
+		width: auto;
+		height: 1px;
+		transform: translateY( -50% );
+	}
+	.cev-2fa-add__divider span {
+		padding: 4px 14px;
+	}
+}
+
+/* QR — clean white box with subtle frame. */
+.cev-2fa-qr {
+	width: 220px;
+	height: 220px;
+	background: #fff;
+	border: 1px solid var( --cev2-border );
+	border-radius: var( --cev2-radius-sm );
+	padding: 10px;
+	box-sizing: content-box;
+	overflow: hidden;
+}
+.cev-2fa-qr img,
+.cev-2fa-qr canvas,
+.cev-2fa-qr svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	image-rendering: pixelated;
+}
+
+.cev-2fa-add__hint {
+	font-size: 13px;
+	color: var( --cev2-muted );
+	line-height: 1.6;
+	margin: 0 0 14px;
+}
+
+/* Setup-key row — input + copy icon button. */
+.cev-2fa-key-row {
+	display: flex;
+	align-items: stretch;
+	border: 1px solid var( --cev2-border-strong );
+	border-radius: var( --cev2-radius-sm );
+	overflow: hidden;
+	background: #fff;
+	transition: border-color .14s ease, box-shadow .14s ease;
+	margin-bottom: 10px;
+}
+.cev-2fa-key-row:focus-within {
+	border-color: var( --cev2-primary );
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.18 );
+}
+
+/* Setup-key input — fully neutralise WP/WC's default input chrome.
+ * The wrapper .cev-2fa-key-row owns the border/background/shadow;
+ * the input itself MUST be transparent + borderless + shadowless.
+ *
+ * Target both the bare class AND the readonly attribute selector
+ * with high specificity so WP-admin's `input[readonly]` rule
+ * (background:#f0f0f1) can't slip through. */
+.cev-2fa-card input.cev-2fa-key-input,
+.cev-2fa-card input.cev-2fa-key-input[readonly],
+.cev-2fa-card input.cev-2fa-key-input[readonly="readonly"],
+.cev-2fa-card .cev-2fa-key-row input.cev-2fa-key-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+	height: auto;
+	border: 0;
+	outline: none;
+	padding: 11px 14px;
+	margin: 0;
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 13px;
+	line-height: 1.4;
+	letter-spacing: 1.5px;
+	color: var( --cev2-text );
+	background: transparent;
+	background-color: transparent;
+	box-shadow: none;
+	border-radius: 0;
+	text-overflow: ellipsis;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.cev-2fa-card input.cev-2fa-key-input:focus {
+	outline: none;
+	box-shadow: none;
+}
+.cev-2fa-icon-btn {
+	flex: 0 0 auto;
+	width: 44px;
+	border: 0;
+	border-left: 1px solid var( --cev2-border );
+	background: var( --cev2-bg-soft );
+	color: var( --cev2-muted );
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	transition: background .14s ease, color .14s ease;
+}
+.cev-2fa-icon-btn:hover {
+	background: var( --cev2-primary );
+	color: #fff;
+}
+
+.cev-2fa-copy-feedback {
+	margin: 0 0 12px;
+	min-height: 16px;
+	font-size: 12px;
+	color: var( --cev2-success );
+	transition: opacity .2s ease;
+}
+.cev-2fa-copy-feedback.is-error {
+	color: var( --cev2-danger );
+}
+
+.cev-2fa-key-meta {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	column-gap: 10px;
+	row-gap: 4px;
+	margin: 0;
+	font-size: 13px;
+	color: var( --cev2-muted );
+}
+.cev-2fa-key-meta dt { font-weight: 600; color: var( --cev2-text ); }
+.cev-2fa-key-meta dd { margin: 0; word-break: break-all; }
+
+/* ----------------------------------------------------------------
+ * Verify section — stacked label + input + button.
+ * --------------------------------------------------------------*/
+.cev-2fa-verify {
+	border-top: 1px solid var( --cev2-border );
+	padding-top: 22px;
+	margin-top: 6px;
+	max-width: 280px;
+}
+
+.cev-2fa-verify__label {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	color: var( --cev2-text );
+	margin-bottom: 10px;
+}
+
+.cev-2fa-verify__form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cev-2fa-card input.cev-2fa-verify__input,
+.cev-2fa-card .cev-2fa-verify input.cev-2fa-verify__input {
+	width: 100%;
+	height: 42px;
+	min-height: 0;
+	box-sizing: border-box;
+	padding: 0 14px;
+	margin: 0;
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 18px;
+	line-height: normal;
+	letter-spacing: 4px;
+	text-align: center;
+	color: var( --cev2-text );
+	background: #fff;
+	background-color: #fff;
+	border: 1px solid var( --cev2-border-strong );
+	border-radius: var( --cev2-radius-sm );
+	box-shadow: none;
+	transition: border-color .14s ease, box-shadow .14s ease;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.cev-2fa-verify__input::placeholder {
+	color: #cbd5e1;
+	font-weight: 400;
+}
+.cev-2fa-verify__input:focus {
+	border-color: var( --cev2-primary );
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.18 );
+	outline: none;
+}
+
+.cev-2fa-verify__submit {
+	width: 100%;
+	height: 38px;
+	padding: 0 16px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	color: #fff;
+	background: var( --cev2-primary );
+	border: 1px solid var( --cev2-primary );
+	border-radius: var( --cev2-radius-sm );
+	cursor: pointer;
+	transition: background .14s ease, border-color .14s ease, box-shadow .14s ease;
+	line-height: 1;
+}
+.cev-2fa-verify__submit:hover {
+	background: var( --cev2-primary-hover );
+	border-color: var( --cev2-primary-hover );
+}
+.cev-2fa-verify__submit:focus {
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.30 );
+	outline: none;
+}
+.cev-2fa-verify__submit:disabled {
+	background: #94a3b8;
+	border-color: #94a3b8;
+	cursor: not-allowed;
+}
+
+.cev-2fa-verify .cev-2fa-feedback {
+	margin: 8px 0 0;
+	font-size: 12px;
+	min-height: 16px;
+	color: var( --cev2-success );
+}
+.cev-2fa-verify .cev-2fa-feedback.is-error {
+	color: var( --cev2-danger );
+}
+
+/* Cancel link — text-button look. */
+.cev-2fa-cancel-row {
+	margin: 18px 0 0;
+}
+.cev-2fa-cancel,
+.cev-2fa-card .cev-2fa-cancel {
+	background: none !important;
+	border: 0 !important;
+	color: var( --cev2-primary ) !important;
+	cursor: pointer;
+	padding: 0 !important;
+	font-family: inherit !important;
+	font-size: 13px !important;
+	height: auto !important;
+	box-shadow: none !important;
+	font-weight: 500;
+}
+.cev-2fa-card .cev-2fa-cancel:hover {
+	color: var( --cev2-primary-hover ) !important;
+	background: none !important;
+	text-decoration: underline;
+}
+
+/* ----------------------------------------------------------------
+ * Already-enrolled state.
+ * --------------------------------------------------------------*/
+.cev-2fa-enrolled-msg {
+	margin: 0 0 18px;
+	font-size: 14px;
+	color: var( --cev2-text );
+}
+
+.cev-2fa-recovery-info {
+	padding: 16px 18px;
+	background: var( --cev2-bg-soft );
+	border: 1px solid var( --cev2-border );
+	border-radius: var( --cev2-radius-sm );
+	margin: 0 0 18px;
+}
+.cev-2fa-recovery-info strong {
+	display: block;
+	margin-bottom: 6px;
+	color: var( --cev2-text );
+	font-weight: 600;
+}
+.cev-2fa-recovery-info p {
+	margin: 0 0 12px;
+	color: var( --cev2-muted );
+	font-size: 13px;
+}
+.cev-2fa-warn {
+	color: var( --cev2-danger );
+	font-weight: 500;
+}
+
+.cev-2fa-danger {
+	margin-top: 14px;
+}
+
+/* ----------------------------------------------------------------
+ * "Save your recovery codes" panel.
+ * --------------------------------------------------------------*/
+.cev-2fa-codes-panel {
+	margin-top: 22px;
+	padding: 18px;
+	background: var( --cev2-warning-soft );
+	border: 1px solid #fde68a;
+	border-radius: var( --cev2-radius-sm );
+}
+.cev-2fa-codes-panel h4 {
+	margin: 0 0 8px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var( --cev2-warning );
+}
+.cev-2fa-codes-panel p {
+	margin: 0 0 14px;
+	color: var( --cev2-muted );
+	font-size: 13px;
+}
+.cev-2fa-codes-list {
+	list-style: none;
+	margin: 0 0 16px;
+	padding: 14px;
+	background: #fff;
+	border-radius: var( --cev2-radius-sm );
+	border: 1px solid var( --cev2-border );
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 14px;
+	letter-spacing: 1px;
+	display: grid;
+	grid-template-columns: repeat( 2, 1fr );
+	gap: 4px 18px;
+	color: var( --cev2-text );
+}
+.cev-2fa-codes-list li { padding: 2px 0; }
+.cev-2fa-codes-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+/* ----------------------------------------------------------------
+ * Embedded mode wrapper — when the card lives inside the CEV
+ * Settings page Two-Factor Authentication accordion. Adds breathing
+ * room above + a hairline divider so it reads as a sub-section of
+ * the policy fields above.
+ * --------------------------------------------------------------*/
+.cev-2fa-settings-embed {
+	margin-top: 22px;
+	padding-top: 22px;
+	border-top: 1px solid #e2e8f0;
+}
+
+/* ----------------------------------------------------------------
+ * Standalone front-end 2FA prompt — rendered on /my-account/?cev_2fa_token=…
+ * after the customer submits their password. Sits inside the active
+ * theme's header/footer so the prompt keeps the store's branding
+ * instead of jumping to wp-login.php.
+ * --------------------------------------------------------------*/
+.cev-2fa-frontend-wrap {
+	max-width: 560px;
+	margin: 60px auto;
+	padding: 0 20px;
+}
+.cev-2fa-frontend-wrap .cev-2fa-card {
+	width: 100%;
+	max-width: none;
+}
+
+/* ----------------------------------------------------------------
+ * Confirmation modal — replaces the browser's window.confirm() so
+ * "Turn off two-factor authentication?" / "Replace recovery codes?" /
+ * "Reset 2FA for this user?" all render in a styled popup that
+ * matches the rest of the plugin.
+ *
+ * Lives in cev-2fa.css (not admin.css) so it works on the WC My
+ * Account front-end too, where admin.css doesn't load.
+ * --------------------------------------------------------------*/
+.cev-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.cev-modal-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba( 15, 23, 42, 0.55 );
+	-webkit-backdrop-filter: blur( 2px );
+	backdrop-filter: blur( 2px );
+}
+.cev-modal-dialog {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate( -50%, -50% );
+	width: 92%;
+	max-width: 480px;
+	background: #fff;
+	border-radius: 12px;
+	box-shadow: 0 20px 50px rgba( 15, 23, 42, 0.30 );
+	overflow: hidden;
+	animation: cevModalIn 140ms ease-out;
+}
+@keyframes cevModalIn {
+	from { opacity: 0; transform: translate( -50%, -48% ); }
+	to   { opacity: 1; transform: translate( -50%, -50% ); }
+}
+.cev-modal-header {
+	padding: 18px 22px 14px;
+	border-bottom: 1px solid #f1f5f9;
+}
+.cev-modal-header.cev-modal-warning {
+	background: #fffbeb;
+	border-bottom-color: #fde68a;
+}
+.cev-modal-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: #0f172a;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	line-height: 1.4;
+}
+.cev-modal-warning .cev-modal-title .dashicons {
+	color: #b45309;
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+}
+.cev-modal-body {
+	padding: 18px 22px;
+	font-size: 14px;
+	color: #1f2937;
+	line-height: 1.6;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+.cev-modal-body p { margin: 0 0 10px; }
+.cev-modal-body p:last-child { margin-bottom: 0; }
+
+.cev-modal-footer {
+	padding: 14px 22px;
+	background: #f8fafc;
+	border-top: 1px solid #f1f5f9;
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+.cev-modal-footer button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	min-width: 96px;
+	padding: 0 16px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1;
+	border-radius: 8px;
+	cursor: pointer;
+	transition: background .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
+	margin: 0;
+}
+.cev-modal-cancel {
+	color: #0f172a;
+	background: #fff;
+	border: 1px solid #cbd5e1;
+	box-shadow: 0 1px 2px rgba( 15, 23, 42, 0.04 );
+}
+.cev-modal-cancel:hover {
+	background: #f8fafc;
+	border-color: #94a3b8;
+}
+.cev-modal-cancel:focus {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.18 );
+}
+.cev-modal-confirm {
+	color: #fff;
+	background: #4338ca;
+	border: 1px solid #4338ca;
+}
+.cev-modal-confirm:hover {
+	background: #3730a3;
+	border-color: #3730a3;
+}
+.cev-modal-confirm:focus {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba( 67, 56, 202, 0.30 );
+}
+/* Destructive variant — red. */
+.cev-modal-confirm.cev-modal-destructive {
+	background: #b91c1c;
+	border-color: #991b1b;
+}
+.cev-modal-confirm.cev-modal-destructive:hover {
+	background: #991b1b;
+	border-color: #7f1d1d;
+}
+.cev-modal-confirm.cev-modal-destructive:focus {
+	box-shadow: 0 0 0 3px rgba( 185, 28, 28, 0.30 );
+}
+
+/* Lock background scroll while modal is open. */
+body.cev-modal-open {
+	overflow: hidden;
+}

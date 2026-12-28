@@ -29,15 +29,9 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
         public function register_cron_schedules()
         {
-            if ( ! wp_next_scheduled( 'bm_cron_summarization' ) ) {
-                wp_schedule_event( time(), 'hourly', 'bm_cron_summarization' );
-            }
+            Better_Messages_Worker()->add_task( 'bm_cron_summarization', HOUR_IN_SECONDS );
         }
 
-        /**
-         * Get the per-thread summarization config.
-         * Returns null if not configured.
-         */
         public function get_thread_config( $thread_id )
         {
             $raw = Better_Messages()->functions->get_thread_meta( $thread_id, 'ai_summarization' );
@@ -59,9 +53,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             ) );
         }
 
-        /**
-         * Save the per-thread summarization config.
-         */
         public function save_thread_config( $thread_id, $config )
         {
             $sanitized = array();
@@ -84,10 +75,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             return $sanitized;
         }
 
-        /**
-         * Get the per-thread digest config.
-         * Returns null if not configured.
-         */
         public function get_thread_digest_config( $thread_id )
         {
             $raw = Better_Messages()->functions->get_thread_meta( $thread_id, 'ai_digest_config' );
@@ -109,9 +96,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             ) );
         }
 
-        /**
-         * Save the per-thread digest config.
-         */
         public function save_thread_digest_config( $thread_id, $config )
         {
             $sanitized = array();
@@ -119,7 +103,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $sanitized['botId']    = intval( $config['botId'] ?? 0 );
             $sanitized['schedule'] = in_array( $config['schedule'] ?? '', array( 'hourly', 'twicedaily', 'daily' ) ) ? $config['schedule'] : 'daily';
 
-            // Validate digest times (HH:MM format)
             $times = isset( $config['digestTimes'] ) && is_array( $config['digestTimes'] ) ? $config['digestTimes'] : array( '09:00' );
             $valid_times = array();
             foreach ( $times as $time ) {
@@ -273,12 +256,10 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $lock_key = 'bm_generating_summary_' . $thread_id;
-            if ( get_transient( $lock_key ) ) {
+            if ( ! Better_Messages()->functions->claim_transient( $lock_key, 300 ) ) {
                 return new \WP_Error( 'already_in_progress', __( 'Summary generation is already in progress', 'bp-better-messages' ), array( 'status' => 409 ) );
             }
-            set_transient( $lock_key, 1, 300 );
 
-            // Pre-validate before closing connection
             $bot_id = (int) $config['botId'];
 
             if ( ! Better_Messages()->ai->bot_exists( $bot_id ) ) {
@@ -294,11 +275,18 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 delete_transient( $lock_key );
                 return new \WP_Error( 'no_api_key', __( 'No API key configured', 'bp-better-messages' ), array( 'status' => 400 ) );
+            }
+
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                delete_transient( $lock_key );
+                return $capped;
             }
 
             $model = ! empty( $bot_settings['summarizationModel'] ) ? $bot_settings['summarizationModel'] : $bot_settings['model'];
@@ -320,7 +308,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             $result = $this->generate_summary( $thread_id );
             if ( is_wp_error( $result ) ) {
-                $this->log_bot_error( $bot_id, $thread_id, 'summary', $result->get_error_message() );
+                $this->log_bot_error( $bot_id, $thread_id, 'summary', $result );
             }
             delete_transient( $lock_key );
 
@@ -385,12 +373,10 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $lock_key = 'bm_generating_digest_' . $thread_id;
-            if ( get_transient( $lock_key ) ) {
+            if ( ! Better_Messages()->functions->claim_transient( $lock_key, 300 ) ) {
                 return new \WP_Error( 'already_in_progress', __( 'Digest generation is already in progress', 'bp-better-messages' ), array( 'status' => 409 ) );
             }
-            set_transient( $lock_key, 1, 300 );
 
-            // Pre-validate before closing connection
             $bot_id = (int) $config['botId'];
 
             if ( ! Better_Messages()->ai->bot_exists( $bot_id ) ) {
@@ -406,11 +392,18 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 delete_transient( $lock_key );
                 return new \WP_Error( 'no_api_key', __( 'No API key configured', 'bp-better-messages' ), array( 'status' => 400 ) );
+            }
+
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                delete_transient( $lock_key );
+                return $capped;
             }
 
             $model = ! empty( $bot_settings['digestModel'] ) ? $bot_settings['digestModel'] : $bot_settings['model'];
@@ -423,16 +416,13 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             $result = $this->generate_digest( $thread_id );
             if ( is_wp_error( $result ) ) {
-                $this->log_bot_error( $bot_id, $thread_id, 'digest', $result->get_error_message() );
+                $this->log_bot_error( $bot_id, $thread_id, 'digest', $result );
             }
             delete_transient( $lock_key );
 
             exit;
         }
 
-        /**
-         * Get bots in the thread that have digest enabled.
-         */
         private function get_available_digest_bots( $thread_id )
         {
             $recipients = Better_Messages()->functions->get_recipients( $thread_id );
@@ -466,9 +456,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             return $bots;
         }
 
-        /**
-         * Get bots in the thread that have summarization enabled.
-         */
         private function get_available_bots( $thread_id )
         {
             $recipients = Better_Messages()->functions->get_recipients( $thread_id );
@@ -502,11 +489,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             return $bots;
         }
 
-        /**
-         * Generate a summary for a thread.
-         * Which bot is determined from thread config.
-         * How to summarize (style, model, etc.) comes from bot settings.
-         */
         public function generate_summary( $thread_id, $user_id = 0 )
         {
             ignore_user_abort( true );
@@ -539,7 +521,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $bot_user_id = -1 * absint( $bot_user->id );
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 return new \WP_Error( 'no_api_key', 'No API key configured for provider: ' . $provider_id );
@@ -561,7 +543,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 ? $wpdb->prepare( " AND created_at > %d", $last_summary_created_at )
                 : '';
 
-            $thread_messages = $wpdb->get_results( $wpdb->prepare(
+            $thread_messages = Better_Messages()->encryption->open_thread_rows( $wpdb->get_results( $wpdb->prepare(
                 "SELECT id, sender_id, message
                 FROM `{$messages_table}`
                 WHERE thread_id = %d
@@ -569,7 +551,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 {$where_after}
                 ORDER BY `created_at` ASC",
                 $thread_id, $now
-            ) );
+            ) ), $thread_id );
 
             if ( empty( $thread_messages ) ) {
                 return new \WP_Error( 'no_messages', 'No messages to summarize' );
@@ -590,13 +572,20 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $messages_text = $this->build_messages_text( $thread_messages, $sender_names );
             $system_prompt = $this->build_system_prompt( $bot_settings, $sender_names );
 
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                return $capped;
+            }
+
             $provider = Better_Messages_AI_Provider_Factory::create( $provider_id );
 
             if ( ! $provider ) {
                 return new \WP_Error( 'invalid_provider', 'Provider not found: ' . $provider_id );
             }
 
-            $provider->set_api_key( $api_key );
+            $provider->set_bot( $bot_id );
+            $provider->set_bot_api_key( $bot_settings['apiKey'] ?? '' );
 
             $custom_max_tokens = $bot_settings['summarizationMaxTokens'] ?? '';
             if ( $custom_max_tokens !== '' && (int) $custom_max_tokens > 0 ) {
@@ -627,7 +616,9 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 'content'      => $content,
                 'count_unread' => true,
                 'return'       => 'message_id',
-                'error_type'   => 'wp_error'
+                'error_type'   => 'wp_error',
+                'skip_moderation' => true,
+                'process_mentions' => false
             ) );
 
             if ( is_wp_error( $message_id ) ) {
@@ -660,16 +651,9 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             Better_Messages()->ai->calculate_and_store_cost( $message_id, $provider_meta, $bot_id, $user_id, $thread_id, true );
 
-            if ( isset( Better_Messages()->mentions ) ) {
-                Better_Messages()->mentions->process_mentions( $thread_id, $message_id, $content );
-            }
-
             return (int) $message_id;
         }
 
-        /**
-         * Generate a digest for a thread.
-         */
         public function generate_digest( $thread_id )
         {
             ignore_user_abort( true );
@@ -702,7 +686,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $bot_user_id = -1 * absint( $bot_user->id );
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 return new \WP_Error( 'no_api_key', 'No API key configured for provider: ' . $provider_id );
@@ -714,13 +698,20 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 return new \WP_Error( 'no_model', 'No model configured' );
             }
 
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                return $capped;
+            }
+
             $provider = Better_Messages_AI_Provider_Factory::create( $provider_id );
 
             if ( ! $provider ) {
                 return new \WP_Error( 'invalid_provider', 'Provider not found: ' . $provider_id );
             }
 
-            $provider->set_api_key( $api_key );
+            $provider->set_bot( $bot_id );
+            $provider->set_bot_api_key( $bot_settings['apiKey'] ?? '' );
 
             $custom_max_tokens = $bot_settings['digestMaxTokens'] ?? '';
             $max_tokens = ( $custom_max_tokens !== '' && (int) $custom_max_tokens > 0 ) ? (int) $custom_max_tokens : 32000;
@@ -757,7 +748,9 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 'content'      => $content,
                 'count_unread' => true,
                 'return'       => 'message_id',
-                'error_type'   => 'wp_error'
+                'error_type'   => 'wp_error',
+                'skip_moderation' => true,
+                'process_mentions' => false
             ) );
 
             if ( is_wp_error( $message_id ) ) {
@@ -808,14 +801,11 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             return $prompt;
         }
 
-        /**
-         * Get recent digest messages for a thread.
-         */
         private function get_recent_digests( $thread_id, $limit = 3 )
         {
             global $wpdb;
 
-            $rows = $wpdb->get_results( $wpdb->prepare(
+            $rows = Better_Messages()->encryption->open_thread_rows( $wpdb->get_results( $wpdb->prepare(
                 "SELECT m.message, m.created_at
                 FROM `" . bm_get_table( 'messages' ) . "` m
                 INNER JOIN `" . bm_get_table( 'meta' ) . "` mt ON mt.bm_message_id = m.id
@@ -824,7 +814,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 ORDER BY m.created_at DESC
                 LIMIT %d",
                 $thread_id, $limit
-            ) );
+            ) ), $thread_id );
 
             if ( empty( $rows ) ) {
                 return array();
@@ -941,6 +931,13 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 $text = wp_strip_all_tags( html_entity_decode( $text ) );
                 $text = trim( $text );
 
+                $location = Better_Messages()->ai->get_location_context( $msg->id );
+
+                if ( $location !== '' ) {
+                    $annotation = '[Shared location: ' . $location . ']';
+                    $text = $text === '' ? $annotation : $text . ' ' . $annotation;
+                }
+
                 if ( ! empty( $text ) ) {
                     $lines[] = '[' . $name . ']: ' . $text;
                 }
@@ -1031,10 +1028,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             ) );
         }
 
-        /**
-         * Send a JSON response and close the connection so the client returns immediately.
-         * PHP continues executing after this call.
-         */
         private function send_json_and_close( $data )
         {
             ignore_user_abort( true );
@@ -1042,7 +1035,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             $json = wp_json_encode( $data );
 
-            // Clean any existing output buffers
             while ( ob_get_level() > 0 ) {
                 ob_end_clean();
             }
@@ -1076,11 +1068,29 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             return false;
         }
 
-        /**
-         * Log an error to the bot's post meta. Keeps last 20 entries.
-         */
         private function log_bot_error( $bot_id, $thread_id, $type, $error_message )
         {
+            if ( is_wp_error( $error_message ) ) {
+                $error = $error_message;
+                $code  = (string) $error->get_error_code();
+                $kinds = array( 'no_api_key' => 'key', 'empty_summary' => 'empty', 'empty_digest' => 'empty', 'ai_unavailable' => 'request' );
+
+                if ( ( 0 === strpos( $code, 'wordplus_ai_' ) || isset( $kinds[ $code ] ) ) && ! empty( Better_Messages()->ai->failures ) ) {
+                    $settings = Better_Messages()->ai->get_bot_settings( $bot_id );
+
+                    Better_Messages()->ai->failures->record( array(
+                        'bot_id'    => (int) $bot_id,
+                        'area'      => 'digest' === $type ? 'digest' : 'summary',
+                        'error'     => $error,
+                        'kind'      => isset( $kinds[ $code ] ) ? $kinds[ $code ] : '',
+                        'model'     => ! empty( $settings['summarizationModel'] ) ? $settings['summarizationModel'] : ( isset( $settings['model'] ) ? $settings['model'] : '' ),
+                        'thread_id' => (int) $thread_id,
+                    ) );
+                }
+
+                $error_message = $error->get_error_message();
+            }
+
             $meta_key = '_bm_ai_errors';
             $errors = get_post_meta( $bot_id, $meta_key, true );
 
@@ -1133,7 +1143,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             if ( is_wp_error( $result ) ) {
                 $config = $this->get_thread_config( $thread_id );
                 if ( $config && ! empty( $config['botId'] ) ) {
-                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result->get_error_message() );
+                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result );
                 }
             }
         }
@@ -1174,12 +1184,11 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
                     $result = $this->generate_summary( $thread_id );
                     if ( is_wp_error( $result ) ) {
-                        $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result->get_error_message() );
+                        $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result );
                     }
                 }
             }
 
-            // Digest loop
             $digest_rows = $wpdb->get_results(
                 "SELECT bm_thread_id, meta_value FROM `{$meta_table}` WHERE meta_key = 'ai_digest_config'"
             );
@@ -1202,7 +1211,6 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                     continue;
                 }
 
-                // Check if current hour matches any configured digest time
                 $digest_times = isset( $config['digestTimes'] ) && is_array( $config['digestTimes'] ) ? $config['digestTimes'] : array( '09:00' );
 
                 if ( $schedule !== 'hourly' ) {
@@ -1217,18 +1225,17 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                     }
                 }
 
-                // Check minimum interval to prevent duplicate runs within the same hour
                 $last_digest_at = $this->get_last_digest_created_at( $thread_id );
                 if ( $last_digest_at > 0 ) {
                     $last_time = (int) ( $last_digest_at / 10 / 1000 );
-                    if ( ( time() - $last_time ) < 3000 ) { // 50 min guard
+                    if ( ( time() - $last_time ) < 3000 ) {
                         continue;
                     }
                 }
 
                 $result = $this->generate_digest( $thread_id );
                 if ( is_wp_error( $result ) ) {
-                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'digest', $result->get_error_message() );
+                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'digest', $result );
                 }
             }
         }
@@ -1248,14 +1255,9 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
         private function get_bot_id_from_user( $user_id )
         {
-            $guest_id = absint( $user_id );
-            $guest = Better_Messages()->guests->get_guest_user( $guest_id );
+            $bot_id = Better_Messages()->guests->get_bot_id( $user_id );
 
-            if ( $guest && $guest->ip && str_starts_with( $guest->ip, 'ai-chat-bot-' ) ) {
-                return (int) str_replace( 'ai-chat-bot-', '', $guest->ip );
-            }
-
-            return false;
+            return $bot_id > 0 ? $bot_id : false;
         }
 
         public function rest_thread_item( $thread_item, $thread_id, $thread_type, $include_personal, $user_id )

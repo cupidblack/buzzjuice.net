@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Manages checkout verification process including email validation,
  * OTP generation and verification, guest user handling, and AJAX handlers.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Checkout_Verification {
 
 	/**
@@ -114,7 +115,7 @@ class CEV_Checkout_Verification {
 	 */
 	public function init() {
 		// Feature gate: Only initialize if checkout verification is enabled.
-		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 ) ) {
+		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ) ) {
 			return;
 		}
 
@@ -183,7 +184,7 @@ class CEV_Checkout_Verification {
 			return;
 		}
 
-		$cev_enable_email_verification_checkout = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 );
+		$cev_enable_email_verification_checkout = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 );
 		if ( 1 != $cev_enable_email_verification_checkout ) {
 			return;
 		}
@@ -219,7 +220,7 @@ class CEV_Checkout_Verification {
 			return;
 		}
 
-		$cev_enable = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 );
+		$cev_enable = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 );
 		if ( 1 != $cev_enable ) {
 			return;
 		}
@@ -237,13 +238,23 @@ class CEV_Checkout_Verification {
 		}
 
 		// Skip if user is already verified.
-		if ( 'true' === get_user_meta( get_current_user_id(), 'customer_email_verified', true ) ) {
+		if ( cev_pro()->function->is_user_email_verified( get_current_user_id() ) ) {
+			return;
+		}
+
+		// Store staff are not customers — never hold them behind an OTP.
+		if ( cev_pro()->function->is_back_office_user() ) {
 			return;
 		}
 
 		// Respect free orders exemption.
 		$free_orders_exempt = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_free_orders' );
-		if ( 1 === (int) $free_orders_exempt && WC()->cart->total > 0 ) {
+		if ( 1 === (int) $free_orders_exempt && (float) WC()->cart->get_total( 'edit' ) > 0 ) {
+			return;
+		}
+
+		// Cart-total threshold: skip the popup when the cart is below the threshold.
+		if ( ! cev_pro()->function->cev_pro_should_apply_verification() ) {
 			return;
 		}
 
@@ -287,6 +298,7 @@ class CEV_Checkout_Verification {
 
 		// Check session data for verified email.
 		$cev_user_verified_data_raw = WC()->session->get( 'cev_user_verified_data' );
+		/** @var \stdClass|null $cev_user_verified_data Decoded WooCommerce session payload. */
 		$cev_user_verified_data     = ! is_null( $cev_user_verified_data_raw ) ? json_decode( $cev_user_verified_data_raw ) : null;
 		$customer_email             = WC()->customer->get_billing_email();
 
@@ -297,10 +309,15 @@ class CEV_Checkout_Verification {
 
 		// Check free orders setting.
 		$cev_enable_email_verification_free_orders = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_free_orders' );
-		$order_subtotal                             = WC()->cart->total;
+		$order_subtotal                             = (float) WC()->cart->get_total( 'edit' );
 
 		// If order has value and free orders are exempt, no verification needed.
 		if ( $order_subtotal > 0 && 1 === (int) $cev_enable_email_verification_free_orders ) {
+			return false;
+		}
+
+		// Cart-total threshold: below the threshold → no verification needed.
+		if ( ! cev_pro()->function->cev_pro_should_apply_verification() ) {
 			return false;
 		}
 
@@ -348,7 +365,7 @@ class CEV_Checkout_Verification {
 		}
 
 		// Add the Send Verification Code button after email field.
-		add_action( 'woocommerce_form_field', array( $this, 'cev_inject_otp_button_after_email' ), 10, 4 );
+		add_filter( 'woocommerce_form_field', array( $this, 'cev_inject_otp_button_after_email' ), 10, 4 );
 	}
 
 	/**
@@ -358,15 +375,20 @@ class CEV_Checkout_Verification {
 	 * @return bool True if inline verification should be shown, false otherwise.
 	 */
 	private function should_show_inline_verification() {
+		// Store staff are not customers — never hold them behind an OTP.
+		if ( is_user_logged_in() && cev_pro()->function->is_back_office_user() ) {
+			return false;
+		}
+
 		$order_subtotal                            = WC()->cart->get_subtotal();
-		$cev_enable_email_verification_checkout     = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 );
+		$cev_enable_email_verification_checkout     = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 );
 		$cev_inline_email_verification_checkout    = cev_pro()->function->cev_pro_admin_settings( 'cev_verification_checkout_dropdown_option' );
 		$cev_enable_email_verification_free_orders = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_free_orders' );
 
 		// For logged-in users.
 		if ( is_user_logged_in() ) {
 			// Already verified — no inline needed.
-			if ( 'true' === get_user_meta( get_current_user_id(), 'customer_email_verified', true ) ) {
+			if ( cev_pro()->function->is_user_email_verified( get_current_user_id() ) ) {
 				return false;
 			}
 			// Inline mode must be enabled.
@@ -376,6 +398,10 @@ class CEV_Checkout_Verification {
 			}
 			// Respect free orders exemption.
 			if ( $order_subtotal > 0 && 1 === (int) $cev_enable_email_verification_free_orders ) {
+				return false;
+			}
+			// Cart-total threshold: below the threshold → no inline verification.
+			if ( ! cev_pro()->function->cev_pro_should_apply_verification() ) {
 				return false;
 			}
 			return true;
@@ -392,6 +418,11 @@ class CEV_Checkout_Verification {
 			$need_inline_verification = true;
 		} elseif ( 0 === (int) $order_subtotal && 1 === (int) $cev_enable_email_verification_checkout && 2 === (int) $cev_inline_email_verification_checkout ) {
 			$need_inline_verification = true;
+		}
+
+		// Cart-total threshold: below the threshold → no inline verification.
+		if ( $need_inline_verification && ! cev_pro()->function->cev_pro_should_apply_verification() ) {
+			$need_inline_verification = false;
 		}
 
 		return $need_inline_verification;
@@ -416,12 +447,13 @@ class CEV_Checkout_Verification {
 		}
 		// For logged-in users, only skip if email is already verified.
 		if ( is_user_logged_in()
-			&& 'true' === get_user_meta( get_current_user_id(), 'customer_email_verified', true )
+			&& cev_pro()->function->is_user_email_verified( get_current_user_id() )
 		) {
 			return $field;
 		}
 
 		$button_text = __( 'Send Verification Code', 'customer-email-verification' );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
 		$button_text = apply_filters( 'cev_get_otp_button_text', $button_text );
 
 		$button_html = '<button type="button" id="get_otp_btn" class="button get-otp-btn" style="margin-top:8px; display:inline-block;">' . esc_html( $button_text ) . '</button>';
@@ -446,7 +478,12 @@ class CEV_Checkout_Verification {
 			return;
 		}
 
-		$cev_enable_email_verification_checkout = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 );
+		// Store staff are not customers — never hold them behind an OTP.
+		if ( is_user_logged_in() && cev_pro()->function->is_back_office_user() ) {
+			return;
+		}
+
+		$cev_enable_email_verification_checkout = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 );
 		if ( 1 != $cev_enable_email_verification_checkout ) {
 			return;
 		}
@@ -457,15 +494,20 @@ class CEV_Checkout_Verification {
 		}
 
 		$cev_enable_email_verification_free_orders = cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_free_orders' );
-		$order_subtotal                            = WC()->cart->subtotal;
+		$order_subtotal                            = (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax();
 
 		if ( $order_subtotal > 0 && 1 === (int) $cev_enable_email_verification_free_orders ) {
 			return;
 		}
 
+		// Cart-total threshold: below the threshold → nothing to display.
+		if ( ! cev_pro()->function->cev_pro_should_apply_verification() ) {
+			return;
+		}
+
 		// For logged-in users check user meta; for guests check session.
 		if ( is_user_logged_in() ) {
-			if ( 'true' === get_user_meta( get_current_user_id(), 'customer_email_verified', true ) ) {
+			if ( cev_pro()->function->is_user_email_verified( get_current_user_id() ) ) {
 				return; // Already verified — nothing to show.
 			}
 		} elseif ( $this->is_guest_email_verified() ) {
@@ -485,6 +527,7 @@ class CEV_Checkout_Verification {
 	private function is_guest_email_verified() {
 		$billing_email = WC()->customer->get_billing_email();
 		$cev_user_verified_data_raw = WC()->session->get( 'cev_user_verified_data' );
+		/** @var \stdClass|null $cev_user_verified_data Decoded WooCommerce session payload. */
 		$cev_user_verified_data     = ! is_null( $cev_user_verified_data_raw ) ? json_decode( $cev_user_verified_data_raw ) : null;
 
 		if ( isset( $cev_user_verified_data->email ) ) {
@@ -507,6 +550,7 @@ class CEV_Checkout_Verification {
 	 */
 	private function render_inline_verification_fields() {
 		$cev_user_verification_data_raw = WC()->session->get( 'cev_user_verification_data' );
+		/** @var \stdClass|null $cev_user_verification_data Decoded WooCommerce session payload. */
 		$cev_user_verification_data     = ! is_null( $cev_user_verification_data_raw ) ? json_decode( $cev_user_verification_data_raw ) : null;
 		$billing_email                   = WC()->customer->get_billing_email();
 

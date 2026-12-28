@@ -10,18 +10,14 @@ class Better_Messages_Users
 
     public static function instance()
     {
-        // Store the instance locally to avoid private static replication
         static $instance = null;
 
-        // Only run these methods if they haven't been run previously
         if (null === $instance) {
             $instance = new Better_Messages_Users;
         }
 
-        // Always return the instance
         return $instance;
 
-        // The last metroid is in captivity. The galaxy is at peace.
     }
 
     public function __construct()
@@ -30,9 +26,7 @@ class Better_Messages_Users
         $this->roles_table = bm_get_table('roles');
 
 
-        add_action( 'rest_api_init',  array( $this, 'rest_api_init' ) );
-
-        add_action( 'add_user_role',    array($this, 'role_changed'), 10, 2 );
+        add_action( 'add_user_role',   array($this, 'role_changed'), 10, 2 );
         add_action( 'remove_user_role', array($this, 'role_changed'), 10, 2 );
         add_action( 'set_user_role',    array($this, 'role_changed'), 10, 3 );
         add_action( 'profile_update',   array($this, 'user_changed'), 10, 3 );
@@ -49,69 +43,18 @@ class Better_Messages_Users
         add_action( 'better_messages_sync_user_index', array( $this, 'sync_all_users'), 10, 0 );
         add_action( 'better_messages_sync_user_index_weekly', array( $this, 'sync_all_users'), 10, 0 );
 
-        add_action( 'admin_init', array( $this, 'register_weekly_worker' ) );
-    }
-
-    public function rest_api_init(){
-        register_rest_route( 'better-messages/v1', '/getUsers', array(
-            'methods' => 'POST',
-            'callback' => array( $this, 'get_users' ),
-            'permission_callback' => array( Better_Messages_Rest_Api(), 'is_user_authorized' )
-        ) );
-    }
-
-    public function get_users( WP_REST_Request $request ){
-        $current_user_id = Better_Messages()->functions->get_current_user_id();
-
-        global $wpdb;
-
-        $total = (int) $wpdb->get_var($wpdb->prepare( "
-        SELECT COUNT(*)
-        FROM `" . bm_get_table('users') . "`
-        WHERE `ID` != %d
-        ", $current_user_id ));
-
-        $result = [
-            'users' => [],
-            'total' => $total
-        ];
-
-        $sql = $wpdb->prepare( "
-        SELECT ID
-        FROM `" . bm_get_table('users') . "`
-        WHERE `ID` != %d
-        ORDER BY `last_activity` DESC
-        LIMIT 0, 40
-        ", $current_user_id );
-
-        $users = $wpdb->get_col( $sql );
-
-        if( count( $users ) > 0 ){
-            foreach ( $users as $user_id ) {
-                $user = Better_Messages()->functions->rest_user_item( $user_id );
-                $user['isContact'] = 1;
-                $result['users'][] = $user;
-            }
-        }
-
-        return $result;
+        add_action( 'init', array( $this, 'register_weekly_worker' ) );
     }
 
     function register_weekly_worker(){
-        if ( ! wp_next_scheduled( 'better_messages_sync_user_index_weekly' ) ) {
-            wp_schedule_event( time() + 604800, 'weekly', 'better_messages_sync_user_index_weekly' );
-        }
+        Better_Messages_Worker()->add_task( 'better_messages_sync_user_index_weekly', WEEK_IN_SECONDS, WEEK_IN_SECONDS );
     }
 
     public function schedule_sync_all_users(){
         if( ! wp_get_scheduled_event( 'better_messages_sync_user_index' ) ){
             wp_schedule_single_event( time(), 'better_messages_sync_user_index' );
 
-            if( $event = wp_next_scheduled( 'better_messages_sync_user_index_weekly' ) ){
-                wp_unschedule_event($event, 'better_messages_sync_user_index_weekly');
-            }
-
-            $this->register_weekly_worker();
+            Better_Messages_Worker()->mark_run( 'better_messages_sync_user_index_weekly' );
         }
     }
 
@@ -159,7 +102,6 @@ class Better_Messages_Users
         $pages = ceil($number_of_users / $per_page);
 
         for ($page = 1; $page <= $pages; $page++){
-            // code to repeat here
             $offset = ($page - 1) * $per_page;
             $user_ids = $wpdb->get_col("SELECT ID FROM `{$wpdb->users}` ORDER BY ID LIMIT $offset, $per_page");
 
@@ -177,14 +119,14 @@ class Better_Messages_Users
         INSERT INTO `{$this->roles_table}` (user_id, role)
         SELECT (-1 * id) as user_id, 'bm-guest' as role
         FROM `" . bm_get_table('guests') . "` 
-        WHERE `ip` NOT LIKE 'ai-chat-bot%'
+        WHERE `bot_id` = 0
         ON DUPLICATE KEY UPDATE role=role;");
 
         $wpdb->query("
         INSERT INTO `{$this->roles_table}` (user_id, role)
         SELECT (-1 * id) as user_id, 'bm-bot' as role
-        FROM `" . bm_get_table('guests') . "` 
-        WHERE `ip` LIKE 'ai-chat-bot%'
+        FROM `" . bm_get_table('guests') . "`
+        WHERE `bot_id` > 0
         ON DUPLICATE KEY UPDATE role=role;");
 
         $wpdb->query( "DELETE FROM `{$this->users_table}` WHERE ID < 0 AND ID NOT IN (SELECT (-1 * id) FROM `" . bm_get_table('guests' ) . "` WHERE `deleted_at` IS NULL )" );
@@ -326,11 +268,12 @@ class Better_Messages_Users
         }
     }
 
-    // Avoid multiple updates in one request for the same user with the same time
     private array $updated_users_last_activity = [];
 
     public function update_last_activity( $user_id, $time = null ){
         global $wpdb;
+
+        if( ! apply_filters( 'better_messages_update_last_activity', true, (int) $user_id ) ) return;
 
         if( is_numeric( $time ) ) $time = gmdate( 'Y-m-d H:i:s', $time );
 

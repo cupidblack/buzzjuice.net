@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: Customer Verification pro\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2021-05-27 04:49+0000\n"
-"PO-Revision-Date: 2026-03-24 06:06+0000\n"
+"PO-Revision-Date: 2026-05-18 06:09+0000\n"
 "Last-Translator: Yash\n"
 "Language-Team: Turkish\n"
 "Language: tr_TR\n"
@@ -15,23 +15,57 @@ msgstr ""
 "X-Loco-Version: 2.8.0; wp-6.8.2; php-8.3.25\n"
 "X-Domain: customer-email-verification-pro"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/customizer/cev-customizer-options.php:185
 #| msgid "Login now"
 msgid " Login now"
 msgstr "Şimdi giriş yap"
 
 #. %1$d: Success count, %2$d: Failure count
-#: includes/admin/cev-pro-admin-user.php:371
+#: includes/admin/cev-pro-admin-user.php:436
 #, php-format
 msgid "%1$d deleted, %2$d failed."
 msgstr "%1$d silindi, %2$d başarısız oldu."
 
 #. %d: Number of deleted entries
-#: includes/admin/cev-pro-admin-user.php:364
+#: includes/admin/cev-pro-admin-user.php:429
 msgid "%d log entry deleted successfully."
 msgid_plural "%d log entries deleted successfully."
 msgstr[0] "%d günlük kaydı başarıyla silindi."
 msgstr[1] "%d günlük kaydı başarıyla silindi."
+
+#. %d: remaining recovery codes.
+#. %d: number of recovery codes the user has left.
+#: includes/two-factor/class-cev-2fa-setup.php:286
+#: includes/two-factor/views/setup-card.php:161
+msgid "%d recovery code remaining."
+msgid_plural "%d recovery codes remaining."
+msgstr[0] "Kalan kurtarma kodu sayısı %d."
+msgstr[1] "Kalan kurtarma kodları %d'dir."
+
+#. %d: reminders sent in last 30 days
+#: includes/admin/views/cev_maintenance_tab.php:279
+msgid "%d reminder sent in the last 30 days."
+msgid_plural "%d reminders sent in the last 30 days."
+msgstr[0] "Son 30 günde %d hatırlatma gönderildi."
+msgstr[1] "Son 30 günde %d hatırlatma gönderildi."
+
+#. %d: number of users currently eligible for deletion
+#: includes/admin/views/cev_maintenance_tab.php:205
+msgid "%d user currently eligible for deletion."
+msgid_plural "%d users currently eligible for deletion."
+msgstr[0] "Şu anda %d kullanıcı silinmeye uygun durumda."
+msgstr[1] "Şu anda %d kullanıcı silinmeye uygun durumda."
+
+#. %d: number of users that would be deleted (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:206
+msgid "%d users would be deleted on the next run."
+msgstr "Bir sonraki çalıştırmada %d kullanıcı silinecektir."
+
+#. %s: human-readable time difference (e.g. "3 hours")
+#: includes/admin/views/cev_users_tab.php:228
+#, php-format
+msgid "%s ago"
+msgstr "%s önce"
 
 #. %s: Field name
 #: includes/class-cev-ajax-response.php:121
@@ -39,48 +73,97 @@ msgstr[1] "%d günlük kaydı başarıyla silindi."
 msgid "%s is required."
 msgstr "%s gereklidir."
 
-#: includes/admin/cev-pro-admin-settings.php:327
+#: includes/admin/cev-pro-admin-settings.php:891
+#: includes/admin/cev-pro-admin-settings.php:1200
+msgid "1 day"
+msgstr "1 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:778
 #| msgid "1 Hours"
 msgid "1 Hour"
 msgstr "1 saat"
 
-#: includes/admin/cev-pro-admin-settings.php:324
+#: includes/admin/cev-pro-admin-settings.php:1012
+msgid "1 hour after sign-up"
+msgstr "Kayıt olduktan 1 saat sonra"
+
+#. %d: number of users that would be deleted.
+#: includes/cev-pro-enqueue.php:204
+msgid "1 user would be deleted on the next run."
+msgstr "Bir sonraki çalıştırmada 1 kullanıcı silinecektir."
+
+#: includes/admin/cev-pro-admin-settings.php:775
 msgid "10 min"
 msgstr "10 dk"
 
-#: includes/admin/cev-pro-admin-settings.php:471
+#: includes/admin/cev-pro-admin-settings.php:1203
+msgid "14 days"
+msgstr "14 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:894
+msgid "14 days (recommended)"
+msgstr "14 gün (önerilen)"
+
+#: includes/admin/cev-pro-admin-settings.php:1099
 msgid "15 Days"
 msgstr "15 gün"
 
-#: includes/admin/cev-pro-admin-settings.php:325
+#: includes/admin/cev-pro-admin-settings.php:776
 msgid "15 min"
 msgstr "15 dakika"
 
-#: includes/admin/cev-pro-admin-settings.php:328
+#: includes/admin/cev-pro-admin-settings.php:956
+msgid "180 days"
+msgstr "180 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:779
 msgid "24 Hours"
 msgstr "24 saat"
 
-#: includes/admin/cev-pro-admin-settings.php:472
+#: includes/admin/cev-pro-admin-settings.php:1013
+msgid "24 hours after sign-up"
+msgstr "Kayıt olduktan 24 saat sonra"
+
+#: includes/admin/cev-pro-admin-settings.php:892
+#: includes/admin/cev-pro-admin-settings.php:1201
+msgid "3 days"
+msgstr "3 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:1014
+msgid "3 days after sign-up"
+msgstr "Kayıt olduktan 3 gün sonra"
+
+#: includes/admin/cev-pro-admin-settings.php:1100
 msgid "30 Days"
 msgstr "30 gün"
 
-#: includes/admin/cev-pro-admin-settings.php:326
+#: includes/admin/cev-pro-admin-settings.php:895
+#: includes/admin/cev-pro-admin-settings.php:953
+#: includes/admin/cev-pro-admin-settings.php:1204
+msgid "30 days"
+msgstr "30 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:777
 msgid "30 min"
 msgstr "30 dk"
 
-#: includes/admin/cev-pro-admin-settings.php:317
+#: includes/admin/cev-pro-admin-settings.php:957
+msgid "365 days"
+msgstr "365 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:768
 #| msgid "4-digits"
 msgid "4-digit"
 msgstr "4 basamaklı"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:151
+#: includes/edit-account/class-cev-edit-account-verification.php:160
 #: includes/login-authentication/views/popup-template.php:83
 #: includes/login-authentication/views/preview-popup.php:72
 #| msgid "4-digits code"
 msgid "4-digit code"
 msgstr "4 basamaklı kod"
 
-#: includes/admin/cev-pro-admin-settings.php:318
+#: includes/admin/cev-pro-admin-settings.php:769
 #| msgid "6-digits"
 msgid "6-digit"
 msgstr "6 basamaklı"
@@ -89,16 +172,45 @@ msgstr "6 basamaklı"
 msgid "6-digit code"
 msgstr "6 haneli kod"
 
-#: includes/admin/cev-pro-admin-settings.php:473
+#: includes/two-factor/views/setup-card.php:133
+msgid "6-digit verification code"
+msgstr "6 haneli doğrulama kodu"
+
+#: includes/admin/cev-pro-admin-settings.php:1101
 msgid "60 Days"
 msgstr "60 gün"
 
-#: includes/admin/cev-pro-admin-settings.php:329
+#: includes/admin/cev-pro-admin-settings.php:896
+#: includes/admin/cev-pro-admin-settings.php:954
+msgid "60 days"
+msgstr "60 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:893
+msgid "7 days"
+msgstr "7 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:1202
+msgid "7 days (recommended)"
+msgstr "7 gün (önerilen)"
+
+#: includes/admin/cev-pro-admin-settings.php:1015
+msgid "7 days after sign-up"
+msgstr "Kayıt olduktan 7 gün sonra"
+
+#: includes/admin/cev-pro-admin-settings.php:780
 msgid "72 Hours"
 msgstr "72 Saat"
 
+#: includes/admin/cev-pro-admin-settings.php:897
+msgid "90 days"
+msgstr "90 gün"
+
+#: includes/admin/cev-pro-admin-settings.php:955
+msgid "90 days (recommended)"
+msgstr "90 gün (önerilen)"
+
 #. %1$s: Recipient email address, %2$s: Verification PIN code
-#: includes/edit-account/class-cev-edit-account-verification.php:353
+#: includes/edit-account/class-cev-edit-account-verification.php:362
 #, php-format
 msgid ""
 "<p> Please confirm <strong>%1$s</strong> as your new email address. The "
@@ -109,47 +221,116 @@ msgstr ""
 "onaylayın. Bu e-posta adresini doğrulayana kadar değişiklik geçerli "
 "olmayacaktır.</p><p>Doğrulama kodunuz: <strong>%2$s</strong></p>"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:281
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:305
 msgid "A new login OTP email has been sent."
 msgstr "Yeni bir giriş OTP e-postası gönderildi."
 
-#: includes/login-authentication/class-cev-login-authentication.php:834
+#: includes/login-authentication/class-cev-login-authentication.php:846
 msgid "A new login OTP email is sent."
 msgstr "Yeni bir oturum açma OTP e-postası gönderilir."
 
-#: includes/admin/cev-pro-admin-user.php:830
+#: includes/admin/cev-pro-admin-settings.php:1004
+msgid ""
+"A reminder is sent at most once per interval per user, capped at 50 sends "
+"per cron run. Customize the email subject, heading, body and CTA button via "
+"the email customizer."
+msgstr ""
+"Hatırlatma, kullanıcı başına her aralıkta en fazla bir kez gönderilir ve "
+"cron çalıştırması başına 50 gönderimle sınırlıdır. E-posta özelleştiricisi "
+"aracılığıyla e-posta konusunu, başlığını, gövdesini ve harekete geçirici "
+"mesaj düğmesini özelleştirebilirsiniz."
+
+#: includes/two-factor/views/setup-card.php:102
+msgid "Account"
+msgstr "Hesap"
+
+#: includes/admin/cev-pro-admin-settings.php:964
+msgid ""
+"Account-age threshold for deletion. Minimum is 30 days (enforced server-side)"
+". 90 days is recommended — long enough for genuine customers to verify late, "
+"short enough to keep the user table clean."
+msgstr ""
+"Silme için hesap yaşı eşiği. Minimum 30 gündür (sunucu tarafında uygulanır). "
+"90 gün önerilir; bu süre, gerçek müşterilerin geç doğrulama yapması için "
+"yeterince uzun, kullanıcı tablosunu temiz tutmak için ise yeterince kısadır."
+
+#: includes/admin/cev-pro-admin-user.php:828
 msgid "Action type is required."
 msgstr "İşlem türü gereklidir."
 
-#: includes/admin/cev-pro-admin-user.php:405
+#: includes/admin/cev-pro-admin-user.php:470
+#: includes/admin/views/cev_users_tab.php:188
 msgid "Actions"
 msgstr "Hareketler"
 
-#: includes/customizer/cev-customizer-options.php:1069
-#: includes/customizer/cev-customizer-options.php:1083
-#: includes/customizer/cev-customizer-options.php:1097
-#: includes/customizer/cev-customizer-options.php:1111
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Active"
+msgstr "Aktif"
+
+#: includes/two-factor/views/setup-card.php:35
+msgid "Add a 6-digit code from your authenticator app to every login."
+msgstr ""
+"Kimlik doğrulama uygulamanızdan aldığınız 6 haneli kodu her giriş işlemine "
+"ekleyin."
+
+#: includes/customizer/cev-customizer-options.php:1161
+#: includes/customizer/cev-customizer-options.php:1175
+#: includes/customizer/cev-customizer-options.php:1189
+#: includes/customizer/cev-customizer-options.php:1203
+#: includes/customizer/cev-customizer-options.php:1217
 msgid "Addition Footer Content"
 msgstr "Altbilgi İçeriği Ekleme"
+
+#: includes/admin/cev-pro-admin-settings.php:581
+msgid "Additional blocked domains"
+msgstr "Ek olarak engellenen alan adları"
 
 #: includes/admin/views/user/user-profile-fields.php:48
 msgid "Admin"
 msgstr "Yönetici"
 
-#: includes/admin/cev-pro-admin-settings.php:334
+#: includes/admin/cev-pro-admin-settings.php:1207
+msgid ""
+"After a successful 2FA verification, skip the 6-digit code prompt on the "
+"same browser/device for this many days. The user will be asked for a code "
+"again on the first login after this period elapses, or any time they sign in "
+"from a different browser/device."
+msgstr ""
+"Başarılı bir 2FA doğrulamasından sonra, aynı tarayıcı/cihazda bu süre "
+"boyunca 6 haneli kod istemi atlanacaktır. Kullanıcıdan, bu süre geçtikten "
+"sonraki ilk girişinde veya farklı bir tarayıcı/cihazdan giriş yaptığında "
+"tekrar kod istenecektir."
+
+#: includes/admin/cev-pro-admin-settings.php:1170
+msgid "All users"
+msgstr "Tüm kullanıcılar"
+
+#: includes/admin/cev-pro-admin-settings.php:1172
+msgid "All users EXCEPT selected roles"
+msgstr "Seçilen roller HARİÇ tüm kullanıcılar"
+
+#: includes/admin/cev-pro-admin-settings.php:785
 msgid "Allow 1 Attempt"
 msgstr "1 Denemeye İzin Ver"
 
-#: includes/admin/cev-pro-admin-settings.php:335
+#: includes/admin/cev-pro-admin-settings.php:786
 #| msgid "Allow 3 Attempt"
 msgid "Allow 3 Attempts"
 msgstr "3 Denemeye İzin Ver"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/admin/cev-pro-admin-settings.php:686
+msgid "Allowed domains (only these can sign up)"
+msgstr "İzin verilen alan adları (sadece bunlar kayıt olabilir)"
+
+#: includes/admin/cev-pro-admin-settings.php:696
+msgid "Allowlist rejection message"
+msgstr "İzin verilenler listesinin reddedilmesi mesajı"
+
+#: includes/customizer/cev-customizer-options.php:185
 msgid "Already have an account?"
 msgstr "Zaten hesabınız var mı?"
 
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:155
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:158
 #: includes/customizer/preview/verify_checkout_guest_user.php:101
 msgid "Already have verification code?"
 msgstr "Zaten doğrulama kodunuz var mı?"
@@ -158,7 +339,7 @@ msgstr "Zaten doğrulama kodunuz var mı?"
 msgid "An account is already registered with your email address."
 msgstr "E-posta adresinizle zaten bir hesap kayıtlı."
 
-#: includes/cev-pro-enqueue.php:164
+#: includes/cev-pro-enqueue.php:290
 msgid ""
 "An account with this email address already exists. Please use a different "
 "email or log in to your existing account."
@@ -166,7 +347,7 @@ msgstr ""
 "Bu e-posta adresine sahip bir hesap zaten mevcut. Lütfen farklı bir e-posta "
 "kullanın veya mevcut hesabınıza giriş yapın."
 
-#: includes/cev-pro-enqueue.php:321
+#: includes/cev-pro-enqueue.php:447
 msgid "An error occurred while verifying. Please try again."
 msgstr "Doğrulama sırasında bir hata oluştu. Lütfen tekrar deneyin."
 
@@ -174,49 +355,181 @@ msgstr "Doğrulama sırasında bir hata oluştu. Lütfen tekrar deneyin."
 msgid "An unexpected error occurred. Please try again later."
 msgstr "Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:359
+#: includes/admin/class-wc-customer-email-verification-admin.php:363
+msgid "Analytics"
+msgstr "Analitik"
+
 #: includes/admin/cev-pro-admin-notice.php:233
 msgid "Analytics for WooCommerce Subscriptions"
 msgstr "WooCommerce Abonelikleri için Analitik"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:333
+#: includes/signup-verification/cev-pro-signup-ajax.php:369
 msgid "Another request is processing. Please wait a moment and try again."
 msgstr "Başka bir istek işleniyor. Lütfen bir süre bekleyin ve tekrar deneyin."
 
-#: includes/admin/views/cev_users_tab.php:69
+#: includes/admin/views/cev_analytics_tab.php:65
+#: includes/admin/views/cev_users_tab.php:152
 msgid "Apply"
 msgstr "Uygula"
 
-#: includes/admin/views/cev_users_tab.php:67
+#: includes/admin/views/cev_users_tab.php:149
 msgid "Apply bulk action"
 msgstr "Toplu işlem uygulayın"
 
-#: includes/customizer/cev-customizer-options.php:627
-#: includes/customizer/cev-customizer-options.php:1051
+#: includes/two-factor/class-cev-2fa-login.php:375
+#: includes/two-factor/class-cev-2fa-login.php:610
+msgid "Authentication code"
+msgstr "Kimlik doğrulama kodu"
+
+#: includes/two-factor/class-cev-2fa-setup.php:274
+msgid "Authenticator-app status for this user."
+msgstr "Bu kullanıcı için kimlik doğrulama uygulaması durumu."
+
+#: includes/admin/cev-pro-admin-settings.php:872
+#: includes/admin/views/cev_maintenance_tab.php:135
+msgid "Auto-cleanup unverified records"
+msgstr "Doğrulanmamış kayıtları otomatik olarak temizle"
+
+#: includes/admin/cev-pro-admin-settings.php:934
+#: includes/admin/views/cev_maintenance_tab.php:187
+msgid "Auto-delete unverified user accounts"
+msgstr "Doğrulanmamış kullanıcı hesaplarını otomatik olarak sil"
+
+#: includes/admin/cev-pro-admin-settings.php:878
+msgid ""
+"Automatically delete pending (unverified) records that have been sitting in "
+"the verification log past the retention window below. Verified records are "
+"never deleted. Helps keep the table from growing unbounded under bot traffic "
+"and supports basic GDPR / data-retention compliance out of the box."
+msgstr ""
+"Belirtilen saklama süresini aşan ve doğrulama günlüğünde bekleyen "
+"(doğrulanmamış) kayıtları otomatik olarak silin. Doğrulanmış kayıtlar asla "
+"silinmez. Bu özellik, bot trafiği altında tablonun kontrolsüz bir şekilde "
+"büyümesini önlemeye yardımcı olur ve temel GDPR/veri saklama uyumluluğunu "
+"destekler."
+
+#: includes/customizer/cev-customizer-options.php:644
+#: includes/customizer/cev-customizer-options.php:1143
 msgid "Available Variables"
 msgstr "Mevcut Değişkenler"
 
-#: includes/customizer/cev-customizer-options.php:705
+#: includes/admin/views/cev_analytics_tab.php:196
+msgid "Avg. time to verify"
+msgstr "Ortalama doğrulama süresi"
+
+#: includes/two-factor/class-cev-2fa-login.php:604
+msgid "Back to login"
+msgstr "Giriş sayfasına geri dön"
+
+#: includes/customizer/cev-customizer-options.php:722
 msgid "Background Color"
 msgstr "Arka plan rengi"
 
-#: includes/customizer/cev-customizer-options.php:717
+#: includes/admin/cev-pro-admin-settings.php:555
+msgid "Block disposable / temporary emails"
+msgstr "Tek kullanımlık/geçici e-postaları engelle"
+
+#: includes/admin/cev-pro-admin-settings.php:717
+msgid "Block specific email addresses"
+msgstr "Belirli e-posta adreslerini engelle"
+
+#: includes/admin/cev-pro-admin-settings.php:730
+msgid ""
+"Block specific people by their full email address (exact match). Wildcards "
+"are NOT supported here — use the Disposable \"Additional blocked domains\" "
+"field above for domain-level blocks."
+msgstr ""
+"Belirli kişileri tam e-posta adresleriyle (tam eşleşme) engelleyin. Joker "
+"karakterler burada desteklenmemektedir — alan adı düzeyinde engellemeler "
+"için yukarıdaki \"Ek engellenen alan adları\" alanını kullanın."
+
+#: includes/admin/cev-pro-admin-settings.php:735
+msgid "Blocked email addresses"
+msgstr "Engellenen e-posta adresleri"
+
+#: includes/admin/cev-pro-admin-settings.php:745
+msgid "Blocked email rejection message"
+msgstr "Engellenen e-posta reddi mesajı"
+
+#: includes/customizer/cev-customizer-options.php:734
 msgid "Border Color"
 msgstr "Sınır rengi"
 
-#: includes/admin/views/cev_users_tab.php:61
+#: includes/admin/views/cev_analytics_tab.php:235
+msgid "Breakdown of registered users by verification state."
+msgstr "Kayıtlı kullanıcıların doğrulama durumuna göre dağılımı."
+
+#: includes/admin/views/cev_maintenance_tab.php:261
+msgid ""
+"Bring lapsed sign-ups back. The plugin emails users who never finished "
+"verifying — at the intervals you choose — with a styled reminder and a one-"
+"click link to complete sign-up."
+msgstr ""
+"Kayıtları tamamlanmamış kullanıcıları geri getirin. Eklenti, doğrulama "
+"işlemini tamamlamamış kullanıcılara, sizin belirlediğiniz aralıklarla, şık "
+"bir hatırlatma ve kaydı tamamlamak için tek tıklamalık bir bağlantı içeren "
+"bir e-posta gönderir."
+
+#. %s: link to view the built-in disposable domains list.
+#: includes/admin/cev-pro-admin-settings.php:572
+#, php-format
+msgid "Built-in list contains ~3,000 known disposable email domains. %s"
+msgstr ""
+"Dahili liste yaklaşık 3.000 bilinen tek kullanımlık e-posta alan adını "
+"içeriyor. %s"
+
+#: includes/admin/views/cev_users_tab.php:142
 msgid "Bulk Action"
 msgstr "Toplu İşlem"
 
-#: includes/admin/views/cev_users_tab.php:60
+#: includes/admin/views/cev_users_tab.php:141
 msgid "Bulk action"
 msgstr "Toplu işlem"
 
-#: includes/admin/views/cev_users_tab.php:55
+#: includes/admin/views/cev_users_tab.php:136
 msgid "Bulk actions"
 msgstr "Toplu işlemler"
 
-#: includes/cev-pro-functions.php:618 includes/cev-pro-functions.php:764
-#: includes/cev-pro-enqueue.php:315
+#: includes/cev-pro-enqueue.php:144
+msgid "Bulk send failed."
+msgstr "Toplu gönderim başarısız oldu."
+
+#: includes/cev-pro-enqueue.php:145
+msgid "Bulk send failed. Check your mailer configuration."
+msgstr ""
+"Toplu gönderim başarısız oldu. E-posta gönderici yapılandırmanızı kontrol "
+"edin."
+
+#: includes/customizer/cev-customizer-options.php:1103
+msgid "Button Link"
+msgstr "Düğme Bağlantısı"
+
+#: includes/customizer/cev-customizer-options.php:1089
+#: includes/customizer/cev-customizer-options.php:1092
+msgid "Button Text"
+msgstr "Düğme Metni"
+
+#: includes/two-factor/class-cev-2fa-login.php:395
+#: includes/two-factor/class-cev-2fa-login.php:635
+msgid ""
+"Can't access your authenticator app? Type one of your recovery codes above "
+"instead (10 characters with a dash)."
+msgstr ""
+"Kimlik doğrulama uygulamanıza erişemiyor musunuz? Bunun yerine yukarıdaki "
+"kurtarma kodlarından birini (tire ile başlayan 10 karakter) girin."
+
+#: includes/cev-pro-enqueue.php:162
+#: includes/two-factor/class-cev-2fa-setup.php:434
+msgid "Cancel"
+msgstr "İptal etmek"
+
+#: includes/two-factor/views/setup-card.php:144
+msgid "Cancel setup"
+msgstr "Kurulumu iptal et"
+
+#: includes/cev-pro-functions.php:612 includes/cev-pro-functions.php:882
+#: includes/cev-pro-enqueue.php:441
 #| msgid "Cancle Verification"
 msgid "Cancel Verification"
 msgstr "Doğrulamayı İptal Et"
@@ -237,28 +550,28 @@ msgstr "CAPTCHA doğrulama hatası. Lütfen tekrar deneyin."
 msgid "CAPTCHA verification failed. Please try again."
 msgstr "CAPTCHA doğrulaması başarısız oldu. Lütfen tekrar deneyin."
 
-#: includes/customizer/cev-customizer-options.php:323
-#: includes/customizer/cev-customizer-options.php:679
+#: includes/customizer/cev-customizer-options.php:340
+#: includes/customizer/cev-customizer-options.php:696
 msgid "Center"
 msgstr "Merkez"
 
-#: includes/cev-pro-functions.php:1088
+#: includes/cev-pro-functions.php:1200
 msgid "Change Password"
 msgstr "Şifre değiştir"
 
-#: includes/cev-pro-functions.php:626
+#: includes/cev-pro-functions.php:620
 msgid "Change Password Button"
 msgstr "Şifre Değiştir Butonu"
 
-#: includes/customizer/cev-customizer-options.php:812
+#: includes/customizer/cev-customizer-options.php:829
 msgid "Checkout"
 msgstr "Ödeme"
 
-#: includes/customizer/cev-customizer-options.php:436
+#: includes/customizer/cev-customizer-options.php:453
 msgid "Checkout Email Popup"
 msgstr "Ödeme E-postası Açılır Penceresi"
 
-#: includes/customizer/cev-customizer-options.php:437
+#: includes/customizer/cev-customizer-options.php:454
 msgid "Checkout OTP Popup"
 msgstr "Ödeme İşlemi OTP Açılır Penceresi"
 
@@ -266,46 +579,135 @@ msgstr "Ödeme İşlemi OTP Açılır Penceresi"
 msgid "Checkout verification is disabled."
 msgstr "Ödeme doğrulama devre dışı bırakıldı."
 
-#: includes/admin/cev-pro-admin-settings.php:248
+#: includes/admin/cev-pro-admin-settings.php:473
 #| msgid "Checkout Verification type"
 msgid "Checkout Verification Type"
 msgstr "Ödeme Doğrulaması"
 
-#: includes/cev-pro-hooks.php:254
+#: includes/cev-pro-hooks.php:289
 msgid "Checkout via the Store API is disabled."
 msgstr "Mağaza API'si üzerinden ödeme devre dışı bırakıldı."
 
-#: includes/admin/cev-pro-admin-settings.php:355
+#: includes/admin/cev-pro-admin-settings.php:806
 #| msgid "Choose if you wish to set expiry time to the OTP / link."
 msgid "Choose if you wish to set expiry time to the OTP."
 msgstr ""
 "OTP/bağlantıya son kullanma tarihi ayarlamak isteyip istemediğinizi seçin."
 
+#. 1: number of records deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:236
+#, php-format
+msgid "Cleaned %1$d record older than %2$d days."
+msgid_plural "Cleaned %1$d records older than %2$d days."
+msgstr[0] "Temizlenen %1$d kaydı %2$d günden daha eski."
+msgstr[1] "%2$d günden eski %1$d kayıt temizlendi."
+
+#: includes/cev-pro-enqueue.php:135
+msgid "Cleanup complete."
+msgstr "Temizlik tamamlandı."
+
+#: includes/cev-pro-enqueue.php:136
+msgid "Cleanup failed."
+msgstr "Temizleme işlemi başarısız oldu."
+
+#: includes/admin/views/cev_maintenance_tab.php:158
+msgid "Cleanup has not run yet."
+msgstr "Temizleme işlemi henüz başlatılmadı."
+
+#: includes/cev-pro-maintenance.php:227
+msgid "Cleanup query failed. Check the error log."
+msgstr "Temizleme sorgusu başarısız oldu. Hata günlüğünü kontrol edin."
+
+#: includes/cev-pro-enqueue.php:137
+msgid "Cleanup request failed."
+msgstr "Temizleme isteği başarısız oldu."
+
+#: includes/two-factor/views/setup-card.php:55
+msgid "Click \"Start setup\" below."
+msgstr "Aşağıdaki \"Kurulumu başlat\" seçeneğine tıklayın."
+
 #: includes/signup-verification/views/cev-signup-popup.php:92
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:182
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:185
 msgid "Close popup"
 msgstr "Açılır pencereyi kapat"
 
-#: includes/customizer/cev-customizer-options.php:318
+#: includes/admin/cev-pro-admin-analytics.php:701
+msgid "Code verified"
+msgstr "Kod doğrulandı."
+
+#: templates/emails/cev-reengagement-email.php:40
+#: includes/customizer/cev-customizer-options.php:231
+msgid "Complete sign up"
+msgstr "Kayıt işlemini tamamlayın"
+
+#: includes/admin/cev-pro-admin-settings.php:632
+msgid ""
+"Confirm the email's domain has a mail server before generating an OTP. "
+"Catches typos like gmial.com, fake bot domains, and dead inboxes. Off by "
+"default — DNS lookups can be slow on some hosts."
+msgstr ""
+"OTP oluşturmadan önce e-postanın alan adının bir posta sunucusuna sahip "
+"olduğunu doğrulayın. gmial.com gibi yazım hatalarını, sahte bot alan "
+"adlarını ve kullanılmayan gelen kutularını yakalar. Varsayılan olarak "
+"kapalıdır — bazı sunucularda DNS sorguları yavaş olabilir."
+
+#: includes/customizer/cev-customizer-options.php:335
 msgid "Content Align"
 msgstr "İçerik Hizalama"
 
-#: includes/customizer/cev-customizer-options.php:674
+#: includes/customizer/cev-customizer-options.php:691
 msgid "Content align"
 msgstr "İçerik hizalama"
 
-#: includes/customizer/cev-customizer-options.php:349
-#: includes/customizer/cev-customizer-options.php:690
+#: includes/customizer/cev-customizer-options.php:366
+#: includes/customizer/cev-customizer-options.php:707
 msgid "Content Padding"
 msgstr "İçerik Dolgusu"
 
-#: includes/customizer/cev-customizer-options.php:334
+#: includes/customizer/cev-customizer-options.php:351
 msgid "Content Width"
 msgstr "İçerik Genişliği"
 
-#: includes/customizer/cev-customizer-options.php:659
+#: includes/customizer/cev-customizer-options.php:676
 msgid "Content width"
 msgstr "içerik genişliği"
+
+#: includes/two-factor/class-cev-2fa-setup.php:426
+msgid "Copied to clipboard."
+msgstr "Panoya kopyalandı."
+
+#: includes/two-factor/views/setup-card.php:91
+msgid "Copy key"
+msgstr "Anahtarı kopyala"
+
+#: includes/two-factor/views/setup-card.php:191
+msgid "Copy to clipboard"
+msgstr "Panoya kopyala"
+
+#: includes/cev-pro-maintenance.php:1600
+msgid "Could not resolve current user."
+msgstr "Geçerli kullanıcı çözümlenemedi."
+
+#: includes/cev-pro-enqueue.php:142
+msgid "Could not send reminder."
+msgstr "Hatırlatma gönderilemedi."
+
+#: includes/cev-pro-enqueue.php:143
+msgid "Could not send reminder. Check your mailer configuration."
+msgstr "Hatırlatma gönderilemedi. E-posta gönderici ayarlarınızı kontrol edin."
+
+#: includes/two-factor/class-cev-2fa-setup.php:427
+msgid "Couldn't copy automatically. Select the codes and copy them manually."
+msgstr ""
+"Otomatik kopyalama başarısız oldu. Kodları seçip manuel olarak kopyalayın."
+
+#: includes/admin/views/cev_analytics_tab.php:56
+msgid "Custom range…"
+msgstr "Özel seri…"
+
+#: includes/admin/views/cev_users_tab.php:186
+msgid "Customer"
+msgstr "Müşteri"
 
 #. Name of the plugin
 #: includes/admin/views/page-header.php:21
@@ -313,7 +715,7 @@ msgid "Customer Email Verification"
 msgstr "Müşteri E-posta Doğrulaması"
 
 #. Parent menu slug.
-#: includes/admin/class-wc-customer-email-verification-admin.php:165
+#: includes/admin/class-wc-customer-email-verification-admin.php:180
 msgid "Customer Verification"
 msgstr "Müşteri Doğrulaması"
 
@@ -321,24 +723,58 @@ msgstr "Müşteri Doğrulaması"
 msgid "Customer verification"
 msgstr "Müşteri doğrulama"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:267
-#: includes/admin/class-wc-customer-email-verification-admin.php:273
+#: includes/admin/class-wc-customer-email-verification-admin.php:334
+#: includes/admin/class-wc-customer-email-verification-admin.php:340
 msgid "Customize"
 msgstr "Özelleştirmek"
 
-#: includes/admin/views/cev_users_tab.php:62
-#: includes/admin/views/cev_users_tab.php:99
-#: includes/admin/views/cev_users_tab.php:154
+#: includes/admin/views/cev_maintenance_tab.php:263
+msgid "Customize email →"
+msgstr "E-postayı özelleştir →"
+
+#: includes/admin/views/cev_analytics_tab.php:206
+msgid "Daily activity across the selected period."
+msgstr "Seçilen dönem boyunca günlük aktiviteler."
+
+#: includes/admin/views/cev_analytics_tab.php:50
+msgid "Date range"
+msgstr "Tarih aralığı"
+
+#: includes/cev-pro-enqueue.php:161 includes/admin/views/cev_users_tab.php:143
+#: includes/admin/views/cev_users_tab.php:309
 msgid "Delete"
 msgstr "Silmek"
 
-#. %s: Email address
-#: includes/admin/views/cev_users_tab.php:148
-#, php-format
-msgid "Delete entry for %s"
-msgstr "%s için girişi sil"
+#: includes/admin/cev-pro-admin-settings.php:961
+msgid "Delete after"
+msgstr "Sildikten sonra"
 
-#: includes/customizer/cev-customizer-options.php:236
+#: includes/cev-pro-enqueue.php:182
+msgid "Delete now"
+msgstr "Şimdi sil"
+
+#: includes/admin/cev-pro-admin-settings.php:901
+msgid "Delete pending records after"
+msgstr "Bekleyen kayıtları sildikten sonra"
+
+#: includes/cev-pro-enqueue.php:156
+msgid "Delete selected users?"
+msgstr "Seçilen kullanıcıları sil?"
+
+#: includes/cev-pro-enqueue.php:165
+msgid "Delete this entry?"
+msgstr "Bu kaydı silmek mi istiyorsunuz?"
+
+#. 1: number of users deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:794
+#, php-format
+msgid "Deleted %1$d unverified user account older than %2$d days."
+msgid_plural "Deleted %1$d unverified user accounts older than %2$d days."
+msgstr[0] ""
+"%2$d günden daha eski olan %1$d doğrulanmamış kullanıcı hesabı silindi."
+msgstr[1] "%2$d günden eski, doğrulanmamış %1$d kullanıcı hesabı silindi."
+
+#: includes/customizer/cev-customizer-options.php:253
 msgid "Design"
 msgstr "Tasarım"
 
@@ -349,17 +785,17 @@ msgstr "Tasarım"
 msgid "Didn't receive an email? <strong>%s</strong>"
 msgstr "E-posta almadınız mı? <strong>%s </strong>"
 
-#: includes/customizer/cev-customizer-options.php:167
-#: includes/customizer/cev-customizer-options.php:172
-#: includes/customizer/cev-customizer-options.php:184
+#: includes/customizer/cev-customizer-options.php:174
+#: includes/customizer/cev-customizer-options.php:179
+#: includes/customizer/cev-customizer-options.php:191
 msgid "Didn't receive an email? <strong>{cev_resend_verification}</strong>"
 msgstr "E-posta almadınız mı? <strong>{cev_resend_verification}</strong>"
 
-#: includes/admin/cev-pro-admin-settings.php:336
+#: includes/admin/cev-pro-admin-settings.php:787
 msgid "Disable Resend"
 msgstr "Yeniden Göndermeyi Devre Dışı Bırak"
 
-#: includes/admin/cev-pro-admin-settings.php:294
+#: includes/admin/cev-pro-admin-settings.php:519
 msgid "Disable WooCommerce Store API Checkout"
 msgstr "WooCommerce Mağaza API Ödemesini Devre Dışı Bırak"
 
@@ -380,16 +816,54 @@ msgstr "Azletmek"
 msgid "Dismiss this notice."
 msgstr "Bu bildirimi kapatın."
 
+#: includes/class-cev-email-validation.php:234
+#: includes/admin/cev-pro-admin-settings.php:609
+msgid ""
+"Disposable email addresses aren't allowed. Please use a permanent address."
+msgstr ""
+"Tek kullanımlık e-posta adreslerine izin verilmemektedir. Lütfen kalıcı bir "
+"adres kullanın."
+
+#: includes/admin/cev-pro-admin-settings.php:606
+msgid "Disposable rejection message"
+msgstr "Tek kullanımlık ret mesajı"
+
 #: includes/admin/views/activity_panel.php:46
 #: includes/admin/views/activity_panel.php:51
 msgid "Documentation"
 msgstr "Dokümantasyon"
 
-#: includes/customizer/cev-customizer-options.php:813
+#: includes/admin/cev-pro-admin-settings.php:1199
+msgid "Don't remember — ask for code every login"
+msgstr "Hatırlamıyorsanız, her giriş yaptığınızda kod isteyin."
+
+#: includes/two-factor/views/setup-card.php:194
+msgid "Download as text file"
+msgstr "Metin dosyası olarak indir"
+
+#: includes/two-factor/views/setup-card.php:186
+msgid ""
+"Each code can be used ONCE if you lose access to your authenticator app. "
+"Store them somewhere safe (password manager, printed copy in a drawer). They "
+"will not be shown again."
+msgstr ""
+"Kimlik doğrulama uygulamanıza erişiminizi kaybettiğinizde her kod yalnızca "
+"BİR KEZ kullanılabilir. Bunları güvenli bir yerde saklayın (şifre yöneticisi,"
+" çekmecede basılı bir kopya). Bir daha gösterilmeyeceklerdir."
+
+#: includes/admin/cev-pro-admin-settings.php:1020
+msgid ""
+"Each user gets at most one email per interval, ever. Pick whatever cadence "
+"matches your brand voice."
+msgstr ""
+"Her kullanıcıya, belirli bir aralıkta en fazla bir e-posta gönderilir. Marka "
+"sesinize uygun olan gönderim sıklığını seçin."
+
+#: includes/customizer/cev-customizer-options.php:830
 msgid "Edit Account Email"
 msgstr "Hesap E-postasını Düzenle"
 
-#: includes/admin/views/cev_users_tab.php:97
+#: includes/cev-pro-enqueue.php:209
 msgid "Email"
 msgstr "E-posta"
 
@@ -398,90 +872,110 @@ msgstr "E-posta"
 msgid "Email address"
 msgstr "E"
 
-#: includes/cev-pro-enqueue.php:309
+#: includes/cev-pro-enqueue.php:435
 msgid "Email address is already verified"
 msgstr "E-posta adresi zaten doğrulandı"
 
-#: includes/cev-pro-enqueue.php:307
+#: includes/cev-pro-enqueue.php:433
 msgid "Email address verified"
 msgstr "E-posta adresi doğrulandı"
 
-#: includes/customizer/cev-customizer-options.php:266
-#: includes/customizer/cev-customizer-options.php:975
-#: includes/customizer/cev-customizer-options.php:978
-#: includes/customizer/cev-customizer-options.php:1016
-#: includes/customizer/cev-customizer-options.php:1019
+#: includes/customizer/cev-customizer-options.php:1075
+#: includes/customizer/cev-customizer-options.php:1078
+msgid "Email Body"
+msgstr "E-posta İçeriği"
+
+#: includes/customizer/cev-customizer-options.php:283
+#: includes/customizer/cev-customizer-options.php:993
+#: includes/customizer/cev-customizer-options.php:996
+#: includes/customizer/cev-customizer-options.php:1034
+#: includes/customizer/cev-customizer-options.php:1037
 msgid "Email Content"
 msgstr "E-posta İçeriği"
 
-#: includes/customizer/cev-customizer-options.php:851
-#: includes/customizer/cev-customizer-options.php:854
-#: includes/customizer/cev-customizer-options.php:865
-#: includes/customizer/cev-customizer-options.php:868
-#: includes/customizer/cev-customizer-options.php:920
-#: includes/customizer/cev-customizer-options.php:923
-#: includes/customizer/cev-customizer-options.php:961
-#: includes/customizer/cev-customizer-options.php:964
-#: includes/customizer/cev-customizer-options.php:1002
-#: includes/customizer/cev-customizer-options.php:1005
+#: includes/customizer/cev-customizer-options.php:869
+#: includes/customizer/cev-customizer-options.php:872
+#: includes/customizer/cev-customizer-options.php:883
+#: includes/customizer/cev-customizer-options.php:886
+#: includes/customizer/cev-customizer-options.php:938
+#: includes/customizer/cev-customizer-options.php:941
+#: includes/customizer/cev-customizer-options.php:979
+#: includes/customizer/cev-customizer-options.php:982
+#: includes/customizer/cev-customizer-options.php:1020
+#: includes/customizer/cev-customizer-options.php:1023
+#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:1064
 msgid "Email Heading"
 msgstr "E-posta Başlığı"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:465
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:516
 msgid "Email is already verified in this session."
 msgstr "E-posta bu oturumda zaten doğrulandı."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:468
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:118
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:270
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:347
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
+#: includes/signup-verification/cev-pro-signup-ajax.php:504
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:131
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:291
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:381
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:496
 msgid "Email is already verified."
 msgstr "E-posta zaten doğrulandı."
 
-#: includes/cev-pro-enqueue.php:306
+#: includes/cev-pro-enqueue.php:432
 msgid "Email is Invalid"
 msgstr "E-posta geçersiz"
 
-#: includes/cev-pro-enqueue.php:305
+#: includes/cev-pro-enqueue.php:431
 msgid "Email is required for verification"
 msgstr "Doğrulama için e-posta gereklidir"
 
-#: includes/cev-pro-enqueue.php:163
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:411
+#: includes/cev-pro-enqueue.php:289
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
 msgid "Email is required."
 msgstr "E-posta gereklidir."
 
-#: includes/customizer/cev-customizer-options.php:258
+#: includes/admin/cev-pro-admin-settings.php:997
+msgid ""
+"Email registered users who never finished verifying — at the configured "
+"intervals after sign-up — to bring them back. The email content is fully "
+"customizable through the email customizer."
+msgstr ""
+"Kayıt olduktan sonra belirlenen aralıklarla, doğrulama işlemini tamamlamamış "
+"kayıtlı kullanıcılara e-posta göndererek onları geri getirin. E-posta "
+"içeriği, e-posta özelleştirici aracılığıyla tamamen özelleştirilebilir."
+
+#: includes/customizer/cev-customizer-options.php:275
 msgid "Email Style"
 msgstr "E-posta Stili"
 
-#: includes/customizer/cev-customizer-options.php:825
-#: includes/customizer/cev-customizer-options.php:828
-#: includes/customizer/cev-customizer-options.php:838
-#: includes/customizer/cev-customizer-options.php:841
-#: includes/customizer/cev-customizer-options.php:907
-#: includes/customizer/cev-customizer-options.php:910
-#: includes/customizer/cev-customizer-options.php:948
-#: includes/customizer/cev-customizer-options.php:951
-#: includes/customizer/cev-customizer-options.php:989
-#: includes/customizer/cev-customizer-options.php:992
+#: includes/customizer/cev-customizer-options.php:843
+#: includes/customizer/cev-customizer-options.php:846
+#: includes/customizer/cev-customizer-options.php:856
+#: includes/customizer/cev-customizer-options.php:859
+#: includes/customizer/cev-customizer-options.php:925
+#: includes/customizer/cev-customizer-options.php:928
+#: includes/customizer/cev-customizer-options.php:966
+#: includes/customizer/cev-customizer-options.php:969
+#: includes/customizer/cev-customizer-options.php:1007
+#: includes/customizer/cev-customizer-options.php:1010
+#: includes/customizer/cev-customizer-options.php:1048
+#: includes/customizer/cev-customizer-options.php:1051
 msgid "Email Subject"
 msgstr "E-posta konu"
 
-#: includes/customizer/cev-customizer-options.php:806
+#: includes/customizer/cev-customizer-options.php:823
 msgid "Email Type"
 msgstr "E-posta Türü"
 
 #. Page title.
-#: includes/admin/cev-pro-admin-user.php:404
-#: includes/admin/class-wc-customer-email-verification-admin.php:166
+#: includes/admin/cev-pro-admin-user.php:469
+#: includes/admin/class-wc-customer-email-verification-admin.php:181
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:124
 #| msgid "Email verification"
 msgid "Email Verification"
 msgstr "Eposta Doğrulama"
 
-#: templates/emails/cev-email-verification.php:45
+#: templates/emails/cev-login-authentication.php:47
+#: templates/emails/cev-email-verification.php:44
 #: includes/signup-verification/views/cev-signup-popup.php:101
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:79
 #: includes/customizer/preview/verify_checkout_guest_user.php:78
@@ -491,12 +985,12 @@ msgstr "Eposta Doğrulama"
 msgid "Email verification"
 msgstr "E-posta Doğrulama Bağlantısı"
 
-#: includes/cev-pro-enqueue.php:301
-#: includes/checkout-verification/class-cev-checkout-verification.php:540
+#: includes/cev-pro-enqueue.php:427
+#: includes/checkout-verification/class-cev-checkout-verification.php:546
 msgid "Email verification code"
 msgstr "E-posta doğrulama kodu"
 
-#: includes/admin/views/admin_options_settings.php:43
+#: includes/admin/views/admin_options_settings.php:58
 msgid "Email verification settings"
 msgstr "E-posta doğrulama ayarları"
 
@@ -504,41 +998,74 @@ msgstr "E-posta doğrulama ayarları"
 msgid "Email verification status:"
 msgstr "E-posta doğrulama durumu:"
 
-#: includes/admin/cev-pro-admin-settings.php:388
+#: includes/admin/cev-pro-admin-settings.php:840
 #| msgid "Email verification success message"
 msgid "Email Verification Success Message"
 msgstr "E-posta doğrulama başarılı mesajı"
 
-#: includes/cev-pro-enqueue.php:322
+#: includes/admin/class-wc-customer-email-verification-admin.php:692
+msgid "Email verification success message"
+msgstr "E-posta doğrulama işleminin başarıyla tamamlandığı mesajı"
+
+#: includes/cev-pro-enqueue.php:448
 msgid "Email verified successfully"
 msgstr "E-posta başarıyla doğrulandı"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:229
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:246
 msgid "Email verified successfully."
 msgstr "E-posta başarıyla doğrulandı."
 
-#: includes/admin/cev-pro-admin-settings.php:237
+#: includes/cev-pro-enqueue.php:194
+msgid "Enable"
+msgstr "Olanak vermek"
+
+#: includes/admin/cev-pro-admin-settings.php:1153
+msgid "Enable Authenticator App 2FA"
+msgstr "Kimlik Doğrulama Uygulamasının 2FA'sını Etkinleştirin"
+
+#: includes/cev-pro-enqueue.php:185
+msgid "Enable auto-delete of unverified user accounts?"
+msgstr ""
+"Doğrulanmamış kullanıcı hesaplarının otomatik olarak silinmesini "
+"etkinleştirelim mi?"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:664
+#: includes/admin/cev-pro-admin-settings.php:462
 msgid "Enable Checkout Verification"
 msgstr "Ödeme Doğrulamasını Etkinleştir"
 
-#: includes/admin/cev-pro-admin-settings.php:415
+#: includes/admin/class-wc-customer-email-verification-admin.php:700
+#: includes/admin/cev-pro-admin-settings.php:1043
 msgid "Enable Login Authentication"
 msgstr "Oturum Açma Kimlik Doğrulamasını Etkinleştir"
 
-#: includes/admin/cev-pro-admin-settings.php:219
+#: includes/admin/class-wc-customer-email-verification-admin.php:660
+#: includes/admin/cev-pro-admin-settings.php:444
 msgid "Enable Signup Verification"
 msgstr "Kayıt Doğrulamasını Etkinleştir"
 
-#: includes/admin/cev-pro-admin-settings.php:270
+#: includes/admin/cev-pro-admin-settings.php:495
 msgid "Enable the email verification on the cart page"
 msgstr "Alışveriş sepeti sayfasında e-posta doğrulamayı etkinleştirin"
 
-#: includes/cev-pro-enqueue.php:165
+#: includes/two-factor/class-cev-2fa-setup.php:422
+msgid "Enabling…"
+msgstr "Etkinleştirme…"
+
+#: includes/cev-pro-enqueue.php:291
 msgid "Enter a valid email address."
 msgstr "Geçerli bir e-posta adresi girin."
 
+#: includes/two-factor/class-cev-2fa-setup.php:420
+msgid "Enter the 6-digit code from your app."
+msgstr "Uygulamanızdan aldığınız 6 haneli kodu girin."
+
+#: includes/two-factor/views/setup-card.php:120
+msgid "Enter the 6-digit code your app shows"
+msgstr "Uygulamanızın gösterdiği 6 haneli kodu girin."
+
 #: includes/signup-verification/views/cev-signup-popup.php:116
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:237
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:238
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:95
 #: includes/customizer/preview/preview_cev_popup_page.php:80
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:83
@@ -550,25 +1077,49 @@ msgstr "Doğrulama kodunu girin"
 msgid "Enter your email address"
 msgstr "E-posta adresinizi giriniz"
 
+#: includes/cev-pro-enqueue.php:131
+msgid "Error deleting user."
+msgstr "Kullanıcı silinirken hata oluştu."
+
+#: includes/cev-pro-enqueue.php:130
+msgid "Error deleting users."
+msgstr "Kullanıcılar silinirken hata oluştu."
+
+#: includes/admin/cev-pro-admin-settings.php:595
+msgid "Excluded domains (always allowed)"
+msgstr "Hariç tutulan alan adları (her zaman izin verilir)"
+
+#: includes/admin/views/cev_users_tab.php:162
+msgid "Export CSV"
+msgstr "CSV olarak dışa aktar"
+
+#: includes/admin/views/cev_users_tab.php:159
+msgid "Export verification log to CSV"
+msgstr "Doğrulama günlüğünü CSV dosyasına aktarın"
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:345
+#: includes/admin/cev-pro-admin-user.php:410
 msgid "Failed to delete ID: %d"
 msgstr "Kimlik silme işlemi başarısız oldu: %d"
 
-#: includes/admin/cev-pro-admin-user.php:377
+#: includes/admin/cev-pro-admin-user.php:442
 msgid "Failed to delete log entries."
 msgstr "Günlük kayıtlarını silme işlemi başarısız oldu."
 
-#: includes/admin/cev-pro-admin-user.php:267
+#: includes/admin/cev-pro-admin-user.php:332
 msgid "Failed to delete user log."
 msgstr "Kullanıcı günlüğü silinemedi."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:265
+#: includes/cev-pro-enqueue.php:125
+msgid "Failed to save settings."
+msgstr "Ayarlar kaydedilemedi."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:289
 msgid "Failed to send OTP email. Please try again later."
 msgstr "OTP e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin."
 
 #: includes/class-cev-ajax-response.php:183
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:531
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:582
 msgid "Failed to send verification email. Please try again later."
 msgstr "Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin."
 
@@ -576,25 +1127,45 @@ msgstr "Doğrulama e-postası gönderilemedi. Lütfen daha sonra tekrar deneyin.
 msgid "Filter"
 msgstr "Filtrele"
 
-#: includes/customizer/cev-customizer-options.php:729
+#: includes/customizer/cev-customizer-options.php:228
+msgid "Finish setting up your {site_title} account"
+msgstr "{site_title} hesabınızın kurulumunu tamamlayın."
+
+#: includes/customizer/cev-customizer-options.php:746
 msgid "Font Color"
 msgstr "Yazı rengi"
 
-#: includes/customizer/cev-customizer-options.php:475
-#: includes/customizer/cev-customizer-options.php:478
-#: includes/customizer/cev-customizer-options.php:517
-#: includes/customizer/cev-customizer-options.php:520
-#: includes/customizer/cev-customizer-options.php:559
-#: includes/customizer/cev-customizer-options.php:562
-#: includes/customizer/cev-customizer-options.php:601
-#: includes/customizer/cev-customizer-options.php:604
-#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:492
+#: includes/customizer/cev-customizer-options.php:495
+#: includes/customizer/cev-customizer-options.php:534
+#: includes/customizer/cev-customizer-options.php:537
+#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:579
+#: includes/customizer/cev-customizer-options.php:618
+#: includes/customizer/cev-customizer-options.php:621
+#: includes/customizer/cev-customizer-options.php:1153
 msgid "Footer Content"
 msgstr "Altbilgi İçeriği"
 
-#: includes/admin/views/admin_options_settings.php:66
+#: includes/admin/views/cev_analytics_tab.php:61
+msgid "From date"
+msgstr "Tarihten itibaren"
+
+#: includes/admin/views/admin_options_settings.php:77
 msgid "General Settings"
 msgstr "Genel Ayarlar"
+
+#: includes/two-factor/class-cev-2fa-setup.php:436
+msgid "Generate new codes"
+msgstr "Yeni kodlar oluşturun"
+
+#: includes/two-factor/views/setup-card.php:170
+msgid "Generate new recovery codes"
+msgstr "Yeni kurtarma kodları oluşturun"
+
+#: includes/two-factor/class-cev-2fa-setup.php:424
+msgid "Generating…"
+msgstr "Oluşturuluyor…"
 
 #. %s: Link to Analytics for WooCommerce Subscriptions product page
 #: includes/admin/cev-pro-admin-notice.php:232
@@ -611,38 +1182,34 @@ msgstr ""
 msgid "Get Support"
 msgstr "Destek Alın"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:237
-msgid "Go Pro"
-msgstr "Profesyonel Olun"
-
-#: includes/customizer/cev-customizer-options.php:400
+#: includes/customizer/cev-customizer-options.php:417
 msgid "Header Font Size"
 msgstr "Başlık Yazı Tipi Boyutu"
 
-#: includes/customizer/cev-customizer-options.php:777
+#: includes/customizer/cev-customizer-options.php:794
 msgid "Header font size"
 msgstr "Üstbilgi yazı tipi boyutu"
 
-#: includes/customizer/cev-customizer-options.php:372
+#: includes/customizer/cev-customizer-options.php:389
 msgid "Header Image"
 msgstr "Başlık görüntü"
 
-#: includes/customizer/cev-customizer-options.php:749
+#: includes/customizer/cev-customizer-options.php:766
 msgid "Header image"
 msgstr "Başlık görüntü"
 
-#: includes/customizer/cev-customizer-options.php:447
-#: includes/customizer/cev-customizer-options.php:450
-#: includes/customizer/cev-customizer-options.php:489
-#: includes/customizer/cev-customizer-options.php:492
-#: includes/customizer/cev-customizer-options.php:531
-#: includes/customizer/cev-customizer-options.php:534
-#: includes/customizer/cev-customizer-options.php:573
-#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:464
+#: includes/customizer/cev-customizer-options.php:467
+#: includes/customizer/cev-customizer-options.php:506
+#: includes/customizer/cev-customizer-options.php:509
+#: includes/customizer/cev-customizer-options.php:548
+#: includes/customizer/cev-customizer-options.php:551
+#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:593
 msgid "Header Text"
 msgstr "Başlık metni"
 
-#: includes/customizer/cev-customizer-options.php:189
+#: includes/customizer/cev-customizer-options.php:196
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -697,7 +1264,7 @@ msgstr ""
 "\n"
 "Teşekkürler"
 
-#: includes/customizer/cev-customizer-options.php:207
+#: includes/customizer/cev-customizer-options.php:214
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -707,10 +1274,8 @@ msgstr ""
 #| "We wanted to make sure it was you. Please verify your account using this "
 #| "OTP: <strong>{login_otp}</strong>\n"
 #| "\n"
-#| "If you don't recognize this activity, click the button below to change "
-#| "your password right away.\n"
-#| "\n"
-#| "{cev_change_pw_btn}\n"
+#| "If you don't recognize this activity, please change your password right "
+#| "away.\n"
 #| "\n"
 #| "Thanks"
 msgid ""
@@ -720,7 +1285,9 @@ msgid ""
 "{login_device}\n"
 "\n"
 "We wanted to make sure it was you. Please verify your account using this OTP:"
-" <strong>{login_otp}</strong>\n"
+"\n"
+"\n"
+"{login_otp}\n"
 "\n"
 "If you don't recognize this activity, please change your password right away."
 "\n"
@@ -729,18 +1296,39 @@ msgid ""
 msgstr ""
 "Merhaba {cev_display_name},\n"
 "\n"
-"{login_device} üzerinde {login_browser} hesabından {site_title} hesabınıza "
-"yeni bir giriş yapıldı\n"
+"{site_title} hesabınıza {login_browser} cihazından {login_device} üzerinden "
+"yeni bir giriş yapıldı.\n"
 "\n"
-"Sen olduğundan emin olmak istedik. Lütfen bu OTP'yi kullanarak hesabınızı "
-"doğrulayın: <strong>{login_otp}</strong>\n"
+"Siz olduğunuzdan emin olmak istedik. Lütfen hesabınızı şu OTP koduyla "
+"doğrulayın:\n"
 "\n"
-"Bu etkinliği tanımıyorsanız, şifrenizi hemen değiştirmek için aşağıdaki "
-"düğmeyi tıklayın.\n"
+"{login_otp}\n"
 "\n"
-"{cev_change_pw_btn}\n"
+"Bu etkinliği tanımıyorsanız, lütfen hemen şifrenizi değiştirin.\n"
 "\n"
-"teşekkürler"
+"Teşekkürler"
+
+#: includes/customizer/cev-customizer-options.php:230
+msgid ""
+"Hi {cev_display_name},\n"
+"\n"
+"You started creating an account at {site_title} but never finished verifying "
+"your email. Click the button below to come back and complete your "
+"registration."
+msgstr ""
+"Merhaba {cev_display_name},\n"
+"\n"
+"{site_title} adresinde hesap oluşturmaya başladınız ancak e-postanızı "
+"doğrulamayı tamamlamadınız. Geri dönmek ve kaydınızı tamamlamak için "
+"aşağıdaki düğmeye tıklayın."
+
+#: includes/cev-pro-enqueue.php:212
+msgid "Hide preview"
+msgstr "Önizlemeyi gizle"
+
+#: includes/admin/views/cev_analytics_tab.php:222
+msgid "How many of your signups complete verification."
+msgstr "Kayıt olan kişilerin kaçı doğrulama işlemini tamamlıyor?"
 
 #. URI of the plugin
 msgid "http://woocommerce.com/products/customer-email-verification/"
@@ -750,56 +1338,107 @@ msgstr "http://woocommerce.com/products/customer-email-verification/"
 msgid "https://www.zorem.com"
 msgstr "https://www.zorem.com"
 
-#: includes/customizer/cev-customizer-options.php:385
-#: includes/customizer/cev-customizer-options.php:762
+#: includes/two-factor/views/setup-card.php:197
+msgid "I've saved them"
+msgstr "Onları kurtardım."
+
+#: includes/customizer/cev-customizer-options.php:402
+#: includes/customizer/cev-customizer-options.php:779
 msgid "Image Width"
 msgstr "Resim Genişliği"
 
-#: includes/admin/cev-pro-admin-settings.php:211
+#: includes/two-factor/views/setup-card.php:81
+msgid ""
+"In your authenticator app, choose 'Enter a setup key' (or 'Add manually'), "
+"set type to Time-based, then paste:"
+msgstr ""
+"Kimlik doğrulama uygulamanızda, 'Kurulum anahtarı girin' (veya 'Manuel "
+"olarak ekle') seçeneğini belirleyin, türü Zamana dayalı olarak ayarlayın ve "
+"ardından aşağıdakileri yapıştırın:"
+
+#: includes/two-factor/class-cev-2fa-login.php:306
+msgid ""
+"Incorrect code. Make sure the time on your phone is correct, then try the "
+"latest code your app shows."
+msgstr ""
+"Yanlış kod. Telefonunuzdaki saatin doğru olduğundan emin olun, ardından "
+"uygulamanızın gösterdiği en son kodu deneyin."
+
+#: includes/two-factor/class-cev-2fa-login.php:513
+msgid ""
+"Incorrect code. Make sure your phone's clock is correct, then try the latest "
+"code your app shows."
+msgstr ""
+"Yanlış kod. Telefonunuzun saatinin doğru olduğundan emin olun, ardından "
+"uygulamanızın gösterdiği en son kodu deneyin."
+
+#: includes/admin/cev-pro-admin-settings.php:436
 msgid "Inline"
 msgstr "Çizgide"
 
-#: includes/admin/cev-pro-admin-user.php:864
+#: includes/two-factor/views/setup-card.php:54
+msgid ""
+"Install an authenticator app on your phone (Google Authenticator, Authy, "
+"Microsoft Authenticator, 1Password — any of them work)."
+msgstr ""
+"Telefonunuza bir kimlik doğrulama uygulaması yükleyin (Google Authenticator, "
+"Authy, Microsoft Authenticator, 1Password - herhangi biri işe yarar)."
+
+#: includes/admin/cev-pro-admin-user.php:858
 msgid "Invalid action type."
 msgstr "Geçersiz işlem türü."
 
+#: includes/class-cev-email-validation.php:113
 #: includes/class-cev-ajax-response.php:105
-#: includes/signup-verification/cev-pro-signup-ajax.php:446
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:423
+#: includes/signup-verification/cev-pro-signup-ajax.php:482
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:457
 msgid "Invalid email address."
 msgstr "Geçersiz e-posta adresi."
 
+#: includes/cev-pro-maintenance.php:1736
+msgid "Invalid entries."
+msgstr "Geçersiz girişler."
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:324
+#: includes/admin/cev-pro-admin-user.php:389
 msgid "Invalid ID: %d"
 msgstr "Geçersiz Kimlik: %d"
 
-#: includes/admin/cev-pro-admin-user.php:308
+#: includes/cev-pro-maintenance.php:1666
+msgid "Invalid log entry."
+msgstr "Geçersiz günlük kaydı."
+
+#: includes/admin/cev-pro-admin-user.php:373
 msgid "Invalid or missing IDs."
 msgstr "Geçersiz veya eksik kimlikler."
 
-#: includes/edit-account/class-cev-edit-account-verification.php:163
+#: includes/edit-account/class-cev-edit-account-verification.php:172
 msgid "Invalid PIN Code"
 msgstr "Geçersiz PIN Kodu"
 
-#: includes/admin/cev-pro-admin-user.php:228
+#: includes/customizer/cev-customizer.php:305
+msgid "Invalid preview type."
+msgstr "Geçersiz önizleme türü."
+
+#: includes/admin/cev-pro-admin-user.php:293
 msgid "Invalid request. Missing user ID."
 msgstr "Geçersiz istek. Kullanıcı kimliği eksik."
 
-#: includes/cev-pro-enqueue.php:320
+#: includes/cev-pro-enqueue.php:446
 msgid "Invalid response from server"
 msgstr "Sunucudan geçersiz yanıt"
 
-#: includes/admin/cev-pro-admin-user.php:244
-#: includes/admin/cev-pro-admin-user.php:821
+#: includes/admin/cev-pro-admin-user.php:309
+#: includes/admin/cev-pro-admin-user.php:819
 msgid "Invalid user ID provided."
 msgstr "Geçersiz kullanıcı kimliği sağlandı."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:195
+#: includes/two-factor/class-cev-2fa-ajax.php:247
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:219
 msgid "Invalid user."
 msgstr "Geçersiz kullanıcı."
 
-#: includes/cev-pro-enqueue.php:317
+#: includes/cev-pro-enqueue.php:443
 msgid "Invalid verification code"
 msgstr "Geçersiz doğrulama kodu"
 
@@ -808,54 +1447,127 @@ msgid "Invalid verification code. Please check your email and try again."
 msgstr ""
 "Geçersiz doğrulama kodu. Lütfen e-postanızı kontrol edin ve tekrar deneyin."
 
-#: includes/admin/cev-pro-admin-settings.php:468
+#: includes/admin/views/cev_analytics_tab.php:54
+msgid "Last 30 days"
+msgstr "Son 30 gün"
+
+#: includes/admin/views/cev_analytics_tab.php:53
+msgid "Last 7 days"
+msgstr "Son 7 gün"
+
+#: includes/admin/views/cev_analytics_tab.php:55
+msgid "Last 90 days"
+msgstr "Son 90 gün"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:716
+#: includes/admin/cev-pro-admin-settings.php:1096
 #| msgid "Last login more then"
 msgid "Last login more than"
 msgstr "Son giriş daha sonra"
 
-#: includes/admin/views/cev_users_tab.php:98
+#: includes/admin/class-wc-customer-email-verification-admin.php:720
+msgid "Last Login more than Time"
+msgstr "Son Giriş Zamanından Daha Fazla"
+
+#. 1: time ago, 2: number of records cleaned
+#: includes/admin/views/cev_maintenance_tab.php:151
+#, php-format
+msgid "Last run: %1$s ago — cleaned %2$d records."
+msgstr "Son çalıştırma: %1$s önce — %2$d kayıt temizlendi."
+
+#. 1: time ago, 2: number of users deleted
+#: includes/admin/views/cev_maintenance_tab.php:213
+#, php-format
+msgid "Last run: %1$s ago — deleted %2$d users."
+msgstr "Son çalıştırma: %1$s önce — %2$d kullanıcı silindi."
+
+#. 1: time ago, 2: number of reminders sent
+#: includes/admin/views/cev_maintenance_tab.php:287
+#, php-format
+msgid "Last run: %1$s ago — sent %2$d reminders."
+msgstr "Son çalıştırma: %1$s önce — %2$d hatırlatma gönderildi."
+
+#: includes/admin/views/cev_users_tab.php:187
 msgid "Last Updated"
 msgstr "Son Güncelleme"
 
-#: includes/customizer/cev-customizer-options.php:324
-#: includes/customizer/cev-customizer-options.php:680
+#: includes/customizer/cev-customizer-options.php:341
+#: includes/customizer/cev-customizer-options.php:697
 msgid "Left"
 msgstr "Ayrıldı"
 
-#: includes/admin/cev-pro-admin-settings.php:379
+#: includes/admin/cev-pro-admin-settings.php:1146
+msgid ""
+"Let users add an extra layer of security with an Authenticator App (Google "
+"Authenticator, Authy, Microsoft Authenticator, 1Password, etc.). Setup is "
+"optional — anyone the policy applies to will see a \"Set up 2FA\" card on "
+"their account page, but no one is ever forced to enrol or blocked from "
+"logging in."
+msgstr ""
+"Kullanıcıların bir Kimlik Doğrulama Uygulaması (Google Authenticator, Authy, "
+"Microsoft Authenticator, 1Password vb.) ile ek bir güvenlik katmanı "
+"eklemelerine izin verin. Kurulum isteğe bağlıdır; politikanın geçerli olduğu "
+"herkes hesap sayfasında \"2FA Kurulumu\" kartını görecektir, ancak hiç kimse "
+"kaydolmaya zorlanmaz veya oturum açması engellenmez."
+
+#: includes/admin/cev-pro-admin-settings.php:831
 msgid "Limit the number of resend attempts."
 msgstr "Yeniden gönderme denemelerinin sayısını sınırlayın."
 
-#: includes/cev-pro-hooks.php:124
-#: includes/admin/views/admin_options_settings.php:89
+#: includes/cev-pro-enqueue.php:197
+#: includes/admin/views/cev_analytics_tab.php:157
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+#: includes/admin/cev-pro-admin-settings.php:681
+msgid ""
+"Lock signups to specific domains. Wildcards supported: \"*.acme.com\" "
+"matches every subdomain of acme.com."
+msgstr ""
+"Kayıtları belirli alan adlarıyla sınırlandırın. Joker karakterler "
+"desteklenir: \"*.acme.com\" acme.com'un tüm alt alan adlarıyla eşleşir."
+
+#: includes/cev-pro-maintenance.php:1675
+msgid "Log entry not found."
+msgstr "Günlük kaydı bulunamadı."
+
+#: includes/two-factor/class-cev-2fa-login.php:391
+#: includes/two-factor/class-cev-2fa-login.php:626
+msgid "Log in"
+msgstr "Giriş yapmak"
+
+#: includes/cev-pro-hooks.php:159
+#: includes/admin/views/admin_options_settings.php:96
 msgid "Login Authentication"
 msgstr "Oturum Açma Kimlik Doğrulaması"
 
-#: includes/customizer/cev-customizer-options.php:435
+#: includes/customizer/cev-customizer-options.php:452
 msgid "Login Authentication Popup"
 msgstr "Giriş Kimlik Doğrulama Açılır Penceresi"
 
-#: includes/cev-pro-functions.php:610
+#: includes/cev-pro-functions.php:604
 msgid "Login Browser"
 msgstr "Giriş Tarayıcısı"
 
-#: includes/cev-pro-functions.php:614
+#: includes/cev-pro-functions.php:608
 msgid "Login Device"
 msgstr "Giriş Cihazı"
 
-#: includes/admin/cev-pro-admin-settings.php:450
+#: includes/admin/class-wc-customer-email-verification-admin.php:708
+#: includes/admin/cev-pro-admin-settings.php:1078
 msgid "Login from a new device"
 msgstr "Yeni bir cihazdan giriş yapın"
 
-#: includes/admin/cev-pro-admin-settings.php:459
+#: includes/admin/class-wc-customer-email-verification-admin.php:712
+#: includes/admin/cev-pro-admin-settings.php:1087
 msgid "Login from a new location"
 msgstr "Yeni bir konumdan giriş yapın"
 
-#: includes/cev-pro-functions.php:602
+#: includes/cev-pro-functions.php:596
 msgid "Login IP"
 msgstr "Giriş IP'si"
 
-#: includes/cev-pro-functions.php:622
+#: includes/cev-pro-functions.php:616
 msgid "Login OTP"
 msgstr "Giriş OTP'si"
 
@@ -863,94 +1575,288 @@ msgstr "Giriş OTP'si"
 msgid "Login OTP does not match"
 msgstr "Giriş OTP'si eşleşmiyor"
 
-#: includes/cev-pro-functions.php:606
+#: includes/cev-pro-functions.php:600
 msgid "Login Time"
 msgstr "Giriş Zamanı"
 
-#: includes/customizer/cev-customizer-options.php:461
-#: includes/customizer/cev-customizer-options.php:464
-#: includes/customizer/cev-customizer-options.php:503
-#: includes/customizer/cev-customizer-options.php:506
+#: includes/admin/views/cev_users_tab.php:83
+msgid "Maintenance"
+msgstr "Bakım"
+
+#: includes/admin/cev-pro-admin-settings.php:223
+msgid "Maintenance settings saved."
+msgstr "Bakım ayarları kaydedildi."
+
+#: includes/customizer/cev-customizer-options.php:478
+#: includes/customizer/cev-customizer-options.php:481
+#: includes/customizer/cev-customizer-options.php:520
+#: includes/customizer/cev-customizer-options.php:523
 msgid "Message"
 msgstr "İleti"
 
-#: includes/admin/cev-pro-admin-settings.php:390
+#: includes/admin/cev-pro-admin-settings.php:843
 msgid "Message shown after successful verification."
 msgstr "Başarılı doğrulamadan sonra gösterilen mesaj."
 
-#: includes/admin/views/cev_users_tab.php:111
-#: includes/admin/views/cev_users_tab.php:118
+#: includes/admin/cev-pro-admin-settings.php:610
+msgid ""
+"Message shown to the customer when their email is blocked as disposable."
+msgstr ""
+"E-posta adresi geçici olarak bloke edildiğinde müşteriye gösterilen mesaj."
+
+#: includes/admin/cev-pro-admin-settings.php:650
+msgid ""
+"Message shown to the customer when their email's domain has no mail server "
+"(typo, fake domain, or dead inbox)."
+msgstr ""
+"E-posta adresinin bulunduğu alan adında posta sunucusu olmadığında (yazım "
+"hatası, sahte alan adı veya kullanılmayan gelen kutusu) müşteriye gösterilen "
+"mesaj."
+
+#: includes/admin/cev-pro-admin-settings.php:700
+msgid "Message shown when a customer's email domain is not in the Allowlist."
+msgstr ""
+"Müşterinin e-posta alan adı izin verilenler listesinde olmadığında "
+"gösterilen mesaj."
+
+#: includes/admin/cev-pro-admin-settings.php:749
+msgid "Message shown when a customer's email is on the personal ban list."
+msgstr ""
+"Müşterinin e-posta adresi kişisel yasaklılar listesinde olduğunda gösterilen "
+"mesaj."
+
+#: includes/cev-pro-enqueue.php:153
+msgid "Missing security token. Please reload the page."
+msgstr "Güvenlik belirteci eksik. Lütfen sayfayı yeniden yükleyin."
+
+#: includes/admin/cev-pro-admin-settings.php:646
+msgid "MX rejection message"
+msgstr "MX red mesajı"
+
+#: includes/admin/views/cev_users_tab.php:221
 msgid "N/A"
 msgstr "Yok"
 
-#: includes/cev-pro-enqueue.php:318
+#: includes/cev-pro-enqueue.php:444
 msgid "Network error. Please check your connection and try again."
 msgstr "Ağ hatası. Lütfen bağlantınızı kontrol edip tekrar deneyin."
 
-#: includes/admin/cev-pro-admin-settings.php:323
+#: includes/admin/cev-pro-admin-settings.php:774
 msgid "Never"
 msgstr "Asla"
 
-#: includes/customizer/cev-customizer-options.php:815
+#: includes/customizer/cev-customizer-options.php:832
 msgid "New Login Authentication"
 msgstr "Yeni Oturum Açma Kimlik Doğrulaması"
 
-#: includes/customizer/cev-customizer-options.php:814
+#: includes/customizer/cev-customizer-options.php:831
 msgid "New Login OTP"
 msgstr "Yeni Giriş OTP'si"
 
-#: includes/customizer/cev-customizer-options.php:187
-#: includes/customizer/cev-customizer-options.php:188
-#: includes/customizer/cev-customizer-options.php:205
-#: includes/customizer/cev-customizer-options.php:206
+#: includes/two-factor/class-cev-2fa-ajax.php:214
+msgid "New recovery codes generated. The old codes will no longer work."
+msgstr "Yeni kurtarma kodları oluşturuldu. Eski kodlar artık çalışmayacak."
+
+#: includes/customizer/cev-customizer-options.php:194
+#: includes/customizer/cev-customizer-options.php:195
+#: includes/customizer/cev-customizer-options.php:212
+#: includes/customizer/cev-customizer-options.php:213
 msgid "New sign-in from {login_browser} on {login_device}"
 msgstr "{login_device} üzerinde {login_browser} üzerinden yeni oturum açma"
 
-#: includes/customizer/cev-customizer.php:532
+#: includes/admin/views/cev_analytics_tab.php:260
+msgid "No blocks recorded in this period."
+msgstr "Bu dönemde herhangi bir blokaj kaydedilmedi."
+
+#: includes/customizer/cev-customizer.php:544
 msgid "No data provided."
 msgstr "Veri sağlanmadı."
+
+#: includes/admin/views/cev_maintenance_tab.php:220
+msgid "No eligible users right now."
+msgstr "Şu anda uygun kullanıcı yok."
+
+#: includes/cev-pro-maintenance.php:1729
+msgid "No entries selected."
+msgstr "Hiçbir giriş seçilmedi."
 
 #: includes/login-authentication/class-cev-login-authentication-ajax.php:85
 msgid "No OTP code found. Please request a new code."
 msgstr "OTP kodu bulunamadı. Lütfen yeni bir kod talep edin."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:188
+#: includes/edit-account/cev-pro-edit-account-ajax.php:225
 msgid "No pending email verification found."
 msgstr "Bekleyen e-posta doğrulama işlemi bulunamadı."
 
-#: includes/admin/views/cev_users_tab.php:181
+#: includes/admin/views/cev_analytics_tab.php:242
+msgid "No registered users in this period."
+msgstr "Bu dönemde kayıtlı kullanıcı bulunmamaktadır."
+
+#: includes/admin/views/cev_maintenance_tab.php:294
+msgid "No reminders sent yet."
+msgstr "Henüz hiçbir hatırlatma gönderilmedi."
+
+#: includes/two-factor/class-cev-2fa-manager.php:225
+msgid "No setup in progress. Please scan the QR code first."
+msgstr "Kurulum işlemi devam etmiyor. Lütfen önce QR kodunu tarayın."
+
+#: includes/admin/views/cev_users_tab.php:338
 msgid "No user found!"
 msgstr "Kullanıcı bulunamadı!"
 
-#: includes/admin/views/cev_users_tab.php:177
+#: includes/cev-pro-enqueue.php:200
+msgid "No users currently match your settings."
+msgstr "Şu anda ayarlarınıza uygun kullanıcı bulunmamaktadır."
+
+#: includes/admin/views/cev_users_tab.php:334
 msgid "No users found"
 msgstr "Hiç kullanıcı bulunamadı."
+
+#: includes/cev-pro-enqueue.php:132
+msgid "No users selected for deletion"
+msgstr "Silinmek üzere seçilen kullanıcı yok."
+
+#: includes/admin/views/cev_analytics_tab.php:170
+msgid "No verification activity yet"
+msgstr "Henüz herhangi bir doğrulama işlemi yapılmadı."
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:40
 msgid "Nonce verification failed."
 msgstr "Nonce doğrulaması başarısız oldu."
 
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Not set up"
+msgstr "Kurulum yapılmadı."
+
+#: includes/two-factor/views/setup-card.php:42
+msgid "Off"
+msgstr "Kapalı"
+
+#. %d: number of days
+#: includes/admin/views/cev_maintenance_tab.php:108
+#: includes/admin/views/cev_users_tab.php:110
+msgid "oldest pending: %d day"
+msgid_plural "oldest pending: %d days"
+msgstr[0] "En eski beklemede: %d gün"
+msgstr[1] "En eski beklemede: %d gün"
+
+#: includes/two-factor/views/setup-card.php:41
+msgid "On"
+msgstr "Açık"
+
+#: includes/admin/views/cev_analytics_tab.php:172
+msgid ""
+"Once your first customer signs up or a spam attempt is blocked, charts and "
+"stats will appear here. Try widening the date range — events older than the "
+"selected window won't show."
+msgstr ""
+"İlk müşteriniz kaydolduktan veya bir spam girişimi engellendikten sonra, "
+"grafikler ve istatistikler burada görünecektir. Tarih aralığını genişletmeyi "
+"deneyin; seçilen zaman aralığından daha eski olaylar gösterilmeyecektir."
+
+#: includes/admin/cev-pro-admin-settings.php:599
+msgid ""
+"One domain per line. Always allowed, even if on the built-in or additional "
+"blocked list. Wildcard supported: \"*.acme.com\" excludes every subdomain of "
+"acme.com. Useful for whitelisting corporate domains or fixing false "
+"positives."
+msgstr ""
+"Her satırda bir alan adı. Dahili veya ek engelleme listesinde olsa bile her "
+"zaman izin verilir. Joker karakter desteği: \"*.acme.com\" acme.com'un tüm "
+"alt alan adlarını hariç tutar. Kurumsal alan adlarını beyaz listeye almak "
+"veya yanlış pozitifleri düzeltmek için kullanışlıdır."
+
+#: includes/admin/cev-pro-admin-settings.php:585
+msgid ""
+"One domain per line. Blocked in addition to the built-in list. Wildcard "
+"supported: \"*.ru\" blocks every .ru domain. Lines starting with # are "
+"comments."
+msgstr ""
+"Her satırda bir alan adı. Dahili listeye ek olarak engellenir. Joker "
+"karakter desteklenir: \"*.ru\" tüm .ru alan adlarını engeller. # ile "
+"başlayan satırlar yorumdur."
+
+#: includes/admin/cev-pro-admin-settings.php:690
+msgid ""
+"One domain per line. Leave EMPTY to disable the gate (no restriction). When "
+"non-empty, ONLY listed domains can sign up. Wildcard supported: \"*.acme."
+"com\" matches subdomains. Lines starting with # are comments."
+msgstr ""
+"Her satırda bir alan adı. Kapıyı devre dışı bırakmak için BOŞ bırakın "
+"(kısıtlama yok). Boş bırakılmadığında, SADECE listelenen alan adları kayıt "
+"olabilir. Joker karakter desteklenir: \"*.acme.com\" alt alan adlarıyla "
+"eşleşir. # ile başlayan satırlar yorumdur."
+
+#: includes/admin/cev-pro-admin-settings.php:739
+msgid ""
+"One full email address per line. Exact match only. Useful for permanently "
+"banning specific abusers, scrapers, or customers. Lines starting with # are "
+"comments. Invalid email lines are silently skipped."
+msgstr ""
+"Her satırda yalnızca bir tam e-posta adresi. Sadece tam eşleşme. Belirli "
+"kötüye kullananları, veri hırsızlarını veya müşterileri kalıcı olarak "
+"engellemek için kullanışlıdır. # ile başlayan satırlar yorumdur. Geçersiz e-"
+"posta satırları sessizce atlanır."
+
+#: includes/admin/cev-pro-admin-settings.php:1171
+msgid "Only users with selected roles"
+msgstr "Yalnızca belirli rollere sahip kullanıcılar"
+
+#. %s: Email address
+#: includes/admin/views/cev_users_tab.php:287
+#, php-format
+msgid "Open actions menu for %s"
+msgstr "%s için işlem menüsünü aç"
+
 #: includes/admin/views/activity_panel.php:25
 msgid "Open support menu"
 msgstr "Destek menüsünü açın"
 
+#: includes/two-factor/class-cev-2fa-login.php:372
+#: includes/two-factor/class-cev-2fa-login.php:592
+msgid ""
+"Open your authenticator app and enter the 6-digit code shown for this site."
+msgstr ""
+"Kimlik doğrulama uygulamanızı açın ve bu site için gösterilen 6 haneli kodu "
+"girin."
+
+#: includes/two-factor/views/setup-card.php:70
+msgid "Option A — scan with your phone"
+msgstr "Seçenek A — telefonunuzla tarayın"
+
+#: includes/two-factor/views/setup-card.php:79
+msgid "Option B — copy the key"
+msgstr "Seçenek B — anahtarı kopyala"
+
+#: includes/two-factor/views/setup-card.php:75
+msgid "OR"
+msgstr "VEYA"
+
 #. %d: OTP digit position number
 #: includes/signup-verification/views/cev-signup-popup.php:120
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:241
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:242
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:99
 #: includes/customizer/preview/preview_cev_popup_page.php:84
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:87
 msgid "OTP digit %d"
 msgstr "OTP rakamı %d"
 
-#: includes/admin/cev-pro-admin-settings.php:352
+#: includes/admin/cev-pro-admin-settings.php:803
 #| msgid "OTP expiration"
 msgid "OTP Expiration"
 msgstr "OTP'nin sona ermesi"
 
-#: includes/admin/cev-pro-admin-settings.php:344
+#: includes/admin/class-wc-customer-email-verification-admin.php:680
+msgid "OTP expiration"
+msgstr "OTP süresinin dolması"
+
+#: includes/admin/cev-pro-admin-settings.php:795
 #| msgid "OTP length"
 msgid "OTP Length"
+msgstr "OTP uzunluğu"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:676
+msgid "OTP length"
 msgstr "OTP uzunluğu"
 
 #: includes/signup-verification/views/cev-signup-popup.php:148
@@ -958,28 +1864,102 @@ msgstr "OTP uzunluğu"
 msgid "OTP sent successfully"
 msgstr "Otp Gönderme Başarıyla Gerçekleştirildi"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:215
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:239
 msgid "OTP verification is not required for your account."
 msgstr "Hesabınız için OTP doğrulaması gerekli değildir."
 
-#: includes/customizer/cev-customizer-options.php:294
+#: includes/customizer/cev-customizer-options.php:311
 msgid "Overlay Background Color"
 msgstr "Bindirme Arka Plan Rengi"
 
-#: includes/cev-pro-enqueue.php:162
+#: includes/cev-pro-enqueue.php:288
 msgid "Password is required."
 msgstr "Şifre gereklidir."
+
+#: includes/admin/cev-pro-admin-settings.php:904
+msgid ""
+"Pending records older than this are deleted on the next daily cleanup run. "
+"We recommend 14 days — enough time for a distracted customer to come back "
+"and finish, but not so long that bots pile up."
+msgstr ""
+"Bundan daha eski bekleyen kayıtlar, bir sonraki günlük temizleme işleminde "
+"silinir. 14 gün öneriyoruz; bu süre, dikkati dağılmış bir müşterinin geri "
+"dönüp işlemini tamamlaması için yeterli, ancak botların birikmesine neden "
+"olmayacak kadar kısadır."
+
+#: includes/admin/views/cev_maintenance_tab.php:100
+#: includes/admin/views/cev_users_tab.php:102
+msgid "pending verifications"
+msgstr "doğrulama işlemleri bekleniyor"
+
+#: includes/admin/cev-pro-admin-settings.php:640
+msgid ""
+"Performs a fast DNS lookup to confirm the email's domain has a mail server. "
+"Results are cached for 24 hours per domain so repeat signups don't pay the "
+"lookup cost twice."
+msgstr ""
+"E-posta adresinin bir posta sunucusuna sahip olup olmadığını doğrulamak için "
+"hızlı bir DNS sorgusu gerçekleştirir. Sonuçlar, her alan adı için 24 saat "
+"boyunca önbelleğe alınır, böylece tekrar kayıt olanlar sorgu maliyetini iki "
+"kez ödemez."
+
+#. %s: customer email address.
+#: includes/cev-pro-enqueue.php:167
+#, php-format
+msgid "Permanently delete the verification log entry for <strong>%s</strong>?"
+msgstr ""
+"<strong>%s</strong> için doğrulama günlüğü kaydını kalıcı olarak silmek "
+"istiyor musunuz?"
+
+#: includes/cev-pro-enqueue.php:168
+msgid "Permanently delete this verification log entry?"
+msgstr "Bu doğrulama kaydı girdisini kalıcı olarak silmek ister misiniz?"
+
+#: includes/admin/cev-pro-admin-settings.php:940
+msgid ""
+"Permanently deletes WP user accounts that never verified their email. "
+"DESTRUCTIVE. Has built-in safeguards: verified users, users with orders, "
+"active subscriptions, elevated roles, or recent login activity are never "
+"deleted."
+msgstr ""
+"E-postalarını doğrulamamış WordPress kullanıcı hesaplarını kalıcı olarak "
+"siler. YIKICI. Dahili güvenlik önlemlerine sahiptir: doğrulanmış "
+"kullanıcılar, siparişleri olan kullanıcılar, aktif abonelikleri olanlar, "
+"yüksek yetkilere sahip olanlar veya yakın zamanda giriş yapmış kullanıcılar "
+"asla silinmez."
+
+#: includes/admin/cev-pro-admin-settings.php:723
+msgid ""
+"Personal ban list. Enter exact email addresses to block them permanently. "
+"Useful for scrapers, abusers, or banned customers who keep re-signing up."
+msgstr ""
+"Kişisel engelleme listesi. Kalıcı olarak engellemek istediğiniz e-posta "
+"adreslerini girin. Veri hırsızları, kötüye kullananlar veya tekrar tekrar "
+"kaydolmaya çalışan yasaklı müşteriler için kullanışlıdır."
+
+#: includes/admin/cev-pro-admin-settings.php:1175
+msgid ""
+"Pick which users see the Authenticator-App setup card on their account page. "
+"Setup is OPTIONAL — no user is ever forced to enrol or blocked from logging "
+"in. \"Only users with selected roles\" is useful when you want to offer 2FA "
+"to staff (Administrator / Editor) but keep it hidden from shoppers."
+msgstr ""
+"Hesap sayfalarında Kimlik Doğrulama Uygulaması kurulum kartını hangi "
+"kullanıcıların göreceğini seçin. Kurulum İSTEĞE BAĞLIDIR; hiçbir kullanıcı "
+"kaydolmaya zorlanmaz veya giriş yapması engellenmez. \"Yalnızca seçili "
+"rollere sahip kullanıcılar\" seçeneği, personele (Yönetici / Editör) 2FA "
+"sunmak ancak alışveriş yapanlardan gizli tutmak istediğinizde kullanışlıdır."
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:106
 msgid "Please complete the CAPTCHA."
 msgstr "Lütfen CAPTCHA'yı tamamlayın."
 
-#: includes/cev-pro-enqueue.php:316
+#: includes/cev-pro-enqueue.php:442
 msgid "Please enter the verification code"
 msgstr "Lütfen doğrulama kodunu girin"
 
 #. %s: search WooCommerce plugin link
-#: customer-email-verification.php:223
+#: customer-email-verification.php:269
 #, php-format
 msgid ""
 "Please install and activate %1$sWooCommerce%2$s plugin for the Customer "
@@ -988,13 +1968,13 @@ msgstr ""
 "Müşteri E-posta Doğrulama PRO'nun çalışması için lütfen %1$sWooCommerce%2$s "
 "eklentisini kurun ve etkinleştirin."
 
-#: includes/customizer/cev-customizer-options.php:125
-#: includes/customizer/cev-customizer-options.php:130
-#: includes/customizer/cev-customizer-options.php:135
+#: includes/customizer/cev-customizer-options.php:132
+#: includes/customizer/cev-customizer-options.php:137
+#: includes/customizer/cev-customizer-options.php:142
 msgid "Please Verify Your Email Address on {site_title}"
 msgstr "Lütfen {site_title} adresinde E-posta Adresinizi Doğrulayın"
 
-#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:184
 msgid "Please verify your email address to proceed to checkout."
 msgstr "Ödeme işlemine devam etmek için lütfen e-posta adresinizi doğrulayın."
 
@@ -1003,52 +1983,141 @@ msgstr "Ödeme işlemine devam etmek için lütfen e-posta adresinizi doğrulay�
 msgid "Please verify your email address."
 msgstr "Lütfen email adresini doğrula."
 
-#: includes/cev-pro-enqueue.php:308
+#: includes/cev-pro-enqueue.php:434
 msgid "Please verify your email to enable the Place Order button."
 msgstr ""
 "Sipariş Ver butonunu etkinleştirmek için lütfen e-postanızı doğrulayın."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:253
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:277
 msgid "Please wait a few minutes before requesting another OTP email."
 msgstr "Lütfen başka bir OTP e-postası istemeden önce birkaç dakika bekleyin."
 
-#: includes/admin/cev-pro-admin-settings.php:210
+#: includes/admin/cev-pro-admin-settings.php:435
 msgid "Popup"
 msgstr "Aniden belirmek"
 
-#: includes/customizer/cev-customizer-options.php:251
+#: includes/customizer/cev-customizer-options.php:268
 msgid "Popup Content"
 msgstr "Pop-up İçeriği"
 
-#: includes/customizer/cev-customizer-options.php:364
+#: includes/customizer/cev-customizer-options.php:381
 msgid "Popup Header"
 msgstr "Açılır Başlık"
 
-#: includes/customizer/cev-customizer-options.php:243
+#: includes/customizer/cev-customizer-options.php:260
 msgid "Popup Style"
 msgstr "Açılır Pencere Stili"
 
-#: includes/customizer/cev-customizer-options.php:429
+#: includes/customizer/cev-customizer-options.php:446
 msgid "Popup Type"
 msgstr "Açılır Pencere Türü"
 
-#: includes/customizer/cev-customizer-options.php:811
+#: includes/admin/views/cev_maintenance_tab.php:230
+msgid "Preview affected users"
+msgstr "Önizlemede etkilenen kullanıcılar"
+
+#: includes/cev-pro-enqueue.php:198
+msgid "Preview failed."
+msgstr "Önizleme başarısız oldu."
+
+#: includes/cev-pro-enqueue.php:199
+msgid "Preview request failed."
+msgstr "Önizleme isteği başarısız oldu."
+
+#: includes/customizer/cev-customizer-options.php:833
+msgid "Re-engagement Reminder"
+msgstr "Yeniden Bağlantı Kurma Hatırlatıcısı"
+
+#: templates/emails/cev-reengagement-email.php:76
+msgid "Re-engagement reminder"
+msgstr "Yeniden bağlantı kurma hatırlatıcısı"
+
+#: includes/admin/views/cev_maintenance_tab.php:256
+msgid "Re-engagement reminder emails"
+msgstr "Yeniden etkileşim hatırlatma e-postaları"
+
+#: includes/admin/cev-pro-admin-settings.php:346
+msgid "Re-engagement settings saved."
+msgstr "Yeniden etkileşim ayarları kaydedildi."
+
+#: includes/cev-pro-enqueue.php:193
+msgid ""
+"Recommended: click <strong>Preview affected users</strong> first to see what "
+"would be deleted."
+msgstr ""
+"Önerilen: Silinecekleri görmek için önce <strong>Etkilenen kullanıcıları "
+"önizle</strong> seçeneğine tıklayın."
+
+#: includes/two-factor/views/setup-card.php:157
+msgid "Recovery codes"
+msgstr "Kurtarma kodları"
+
+#: includes/two-factor/class-cev-2fa-setup.php:430
+msgid "recovery-codes.txt"
+msgstr "kurtarma-kodları.txt"
+
+#: includes/cev-pro-enqueue.php:210
+msgid "Registered"
+msgstr "Kayıtlı"
+
+#: includes/customizer/cev-customizer-options.php:828
 msgid "Registration"
 msgstr "Kayıt"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:253
+#: includes/signup-verification/cev-pro-signup-ajax.php:275
 msgid "Registration and verification successful"
 msgstr "Kayıt ve doğrulama başarılı"
 
-#: includes/customizer/cev-customizer-options.php:434
+#: includes/cev-pro-functions.php:624
+msgid "Registration Page URL"
+msgstr "Kayıt Sayfası URL'si"
+
+#: includes/customizer/cev-customizer-options.php:451
 msgid "Registration Popup"
 msgstr "Kayıt Açılır Penceresi"
 
-#: includes/admin/cev-pro-admin-settings.php:278
+#: includes/admin/cev-pro-admin-settings.php:561
+msgid ""
+"Reject signups and guest checkouts using known temporary email services "
+"(mailinator, 10minutemail, tempmail, etc.)."
+msgstr ""
+"Bilinen geçici e-posta servislerini (mailinator, 10minutemail, tempmail, vb.)"
+" kullanan kayıt ve misafir ödeme işlemlerini reddedin."
+
+#: includes/admin/cev-pro-admin-settings.php:1197
+msgid "Remember this device for"
+msgstr "Bu cihazı aklınızda tutun..."
+
+#. %s: recipient email
+#: includes/cev-pro-maintenance.php:1694
+#, php-format
+msgid "Reminder sent to %s."
+msgstr "%s'ye hatırlatma gönderildi."
+
+#: includes/cev-pro-enqueue.php:140
+msgid "Reminder sent."
+msgstr "Hatırlatma gönderildi."
+
+#: includes/cev-pro-enqueue.php:141
+msgid "Reminders sent."
+msgstr "Hatırlatma mesajları gönderildi."
+
+#: includes/two-factor/class-cev-2fa-setup.php:435
+msgid "Replace recovery codes?"
+msgstr "Kurtarma kodlarını değiştirelim mi?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:429
+msgid "Replace your recovery codes? The old codes will stop working."
+msgstr ""
+"Kurtarma kodlarınızı değiştirmek mi istiyorsunuz? Eski kodlar artık "
+"çalışmayacaktır."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:668
+#: includes/admin/cev-pro-admin-settings.php:503
 msgid "Require checkout verification only for free orders"
 msgstr "Yalnızca ücretsiz siparişler için ödeme doğrulamasını zorunlu kılın"
 
-#: includes/admin/cev-pro-admin-settings.php:258
+#: includes/admin/cev-pro-admin-settings.php:483
 msgid ""
 "Require email verification only when Create an account during checkout is "
 "selected"
@@ -1056,98 +2125,363 @@ msgstr ""
 "Yalnızca ödeme sırasında bir hesap oluştur seçeneği belirlendiğinde e-posta "
 "doğrulaması iste"
 
-#: includes/admin/cev-pro-admin-settings.php:426
+#: includes/admin/class-wc-customer-email-verification-admin.php:704
+#: includes/admin/cev-pro-admin-settings.php:1054
 msgid "Require OTP verification for unrecognized login"
 msgstr "Tanınmayan oturum açma için OTP doğrulaması gerektir"
 
-#: includes/admin/cev-pro-admin-settings.php:377
+#: includes/admin/cev-pro-admin-settings.php:828
 #| msgid "Resend limit message"
 msgid "Resend Limit Message"
 msgstr "Sınır mesajını yeniden gönder"
 
-#: includes/cev-pro-enqueue.php:304
-#: includes/edit-account/class-cev-edit-account-verification.php:179
-#: includes/edit-account/class-cev-edit-account-verification.php:181
-#: includes/checkout-verification/class-cev-checkout-verification.php:543
+#: includes/admin/class-wc-customer-email-verification-admin.php:688
+msgid "Resend limit message"
+msgstr "Sınır mesajını yeniden gönder"
+
+#: includes/cev-pro-enqueue.php:430
+#: includes/edit-account/class-cev-edit-account-verification.php:188
+#: includes/edit-account/class-cev-edit-account-verification.php:190
+#: includes/checkout-verification/class-cev-checkout-verification.php:549
 #: includes/login-authentication/views/popup-template.php:158
 msgid "Resend verification code"
 msgstr "Doğrulama kodunu yeniden gönder"
 
 #: includes/admin/views/login-form-resend-link.php:17
 #: includes/login-authentication/views/login-form-resend-link.php:17
-#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Resend verification email"
 msgstr "Doğrulama e-postasını tekrar gönder"
 
-#: includes/admin/views/admin_options_settings.php:117
+#: includes/two-factor/class-cev-2fa-setup.php:440
+msgid "Reset 2FA"
+msgstr "İki faktörlü kimlik doğrulamasını sıfırla"
+
+#: includes/two-factor/class-cev-2fa-setup.php:296
+msgid "Reset 2FA for this user"
+msgstr "Bu kullanıcı için 2FA'yı sıfırla"
+
+#: includes/two-factor/class-cev-2fa-setup.php:439
+msgid "Reset this user's 2FA?"
+msgstr "Bu kullanıcının iki faktörlü kimlik doğrulamasını sıfırla?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:294
+msgid ""
+"Reset this user's two-factor authentication? They'll be able to log in with "
+"just their password and re-enrol."
+msgstr ""
+"Bu kullanıcının iki faktörlü kimlik doğrulamasını sıfırlasanız, sadece "
+"şifresiyle giriş yapıp yeniden kayıt olabilirler."
+
+#: includes/two-factor/class-cev-2fa-setup.php:425
+msgid "Resetting…"
+msgstr "Sıfırlanıyor…"
+
+#: includes/admin/cev-pro-admin-settings.php:668
+msgid "Restrict signups to specific domains (B2B mode)"
+msgstr "Kayıtları belirli alan adlarıyla sınırlandır (B2B modu)"
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:208
+msgid "Retention window: %d days."
+msgstr "Saklama süresi: %d gün."
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:202
+msgid ""
+"Retention window: %d days. All recent / staff / paying customers are safely "
+"excluded."
+msgstr ""
+"Müşteri tutma süresi: %d gün. Son dönemdeki tüm müşteriler / personel / "
+"ödeme yapan müşteriler güvenli bir şekilde hariç tutulmuştur."
+
+#: includes/cev-pro-enqueue.php:211
+msgid "Role"
+msgstr "Rol"
+
+#: includes/admin/cev-pro-admin-settings.php:1182
+msgid "Roles"
+msgstr "Roller"
+
+#: includes/admin/views/cev_maintenance_tab.php:168
+msgid "Run cleanup now"
+msgstr "Şimdi temizleme işlemini çalıştırın."
+
+#: includes/cev-pro-enqueue.php:146
+msgid "Run failed."
+msgstr "Çalıştırma başarısız oldu."
+
+#: includes/cev-pro-enqueue.php:147
+msgid "Run failed. Check your mailer configuration."
+msgstr ""
+"Çalıştırma başarısız oldu. E-posta gönderici yapılandırmanızı kontrol edin."
+
+#: includes/admin/views/cev_maintenance_tab.php:237
+#: includes/admin/views/cev_maintenance_tab.php:311
+msgid "Run now"
+msgstr "Şimdi çalıştır"
+
+#: includes/cev-pro-enqueue.php:180
+msgid "Run user cleanup now?"
+msgstr "Kullanıcı temizliğini şimdi çalıştırayım mı?"
+
+#: includes/two-factor/views/setup-card.php:165
+msgid "Running low — generate a new set and store them somewhere safe."
+msgstr ""
+"Azalma ihtimali var — yeni bir set oluşturun ve güvenli bir yerde saklayın."
+
+#: includes/admin/cev-pro-admin-settings.php:886
+msgid ""
+"Runs once per day in the background. Only PENDING records are deleted — "
+"verified records stay forever as proof of verification."
+msgstr ""
+"Günde bir kez arka planda çalışır. Yalnızca BEKLEYEN kayıtlar silinir; "
+"doğrulanmış kayıtlar doğrulama kanıtı olarak sonsuza kadar kalır."
+
+#: includes/cev-pro-enqueue.php:187
+msgid "Safeguards (always applied):"
+msgstr "Güvenlik önlemleri (her zaman uygulanır):"
+
+#: includes/admin/views/cev_maintenance_tab.php:329
+#: includes/admin/views/admin_options_settings.php:44
 msgid "Save"
 msgstr "Kaydetmek"
 
-#: includes/admin/views/admin_options_settings.php:115
-msgid "Save all settings"
-msgstr "Tüm ayarları kaydet"
+#: includes/admin/views/cev_maintenance_tab.php:329
+msgid "Save all maintenance settings"
+msgstr "Tüm bakım ayarlarını kaydedin."
+
+#: includes/two-factor/views/setup-card.php:184
+msgid "Save your recovery codes"
+msgstr "Kurtarma kodlarınızı kaydedin."
+
+#: includes/two-factor/views/setup-card.php:56
+msgid "Scan the QR code with your app, then type the 6-digit code it shows."
+msgstr ""
+"QR kodunu uygulamanızla tarayın, ardından ekranda gösterilen 6 haneli kodu "
+"girin."
+
+#: includes/cev-pro-maintenance.php:213 includes/cev-pro-maintenance.php:778
+#: includes/cev-pro-maintenance.php:823 includes/cev-pro-maintenance.php:1558
+#: includes/cev-pro-maintenance.php:1595 includes/cev-pro-maintenance.php:1661
+#: includes/cev-pro-maintenance.php:1725
+#: includes/admin/cev-pro-admin-analytics.php:84
+#: includes/two-factor/class-cev-2fa-ajax.php:73
+#: includes/two-factor/class-cev-2fa-ajax.php:128
+#: includes/two-factor/class-cev-2fa-ajax.php:169
+#: includes/two-factor/class-cev-2fa-ajax.php:193
+#: includes/two-factor/class-cev-2fa-ajax.php:233
+msgid "Security check failed."
+msgstr "Güvenlik kontrolü başarısız oldu."
+
+#: includes/two-factor/class-cev-2fa-login.php:482
+msgid "Security check failed. Please refresh and try again."
+msgstr ""
+"Güvenlik kontrolü başarısız oldu. Lütfen sayfayı yenileyip tekrar deneyin."
 
 #: includes/class-cev-ajax-response.php:86
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 "Güvenlik kontrolü başarısız oldu. Lütfen sayfayı yenileyip tekrar deneyin."
 
-#: includes/customizer/cev-customizer-options.php:287
-#: includes/customizer/cev-customizer-options.php:652
+#: includes/admin/cev-pro-admin-user.php:229
+msgid "Security check failed. Please reload the page and try again."
+msgstr ""
+"Güvenlik kontrolü başarısız oldu. Lütfen sayfayı yeniden yükleyin ve tekrar "
+"deneyin."
+
+#: includes/customizer/cev-customizer-options.php:304
+#: includes/customizer/cev-customizer-options.php:669
 msgid "Select"
 msgstr "Seçiniz"
 
-#: includes/admin/views/cev_users_tab.php:89
-#: includes/admin/views/cev_users_tab.php:94
+#: includes/admin/views/cev_users_tab.php:178
+#: includes/admin/views/cev_users_tab.php:183
 msgid "Select all entries"
 msgstr "Tüm girişleri seç"
 
-#: includes/admin/views/cev_users_tab.php:58
+#: includes/admin/views/cev_users_tab.php:139
 msgid "Select bulk action"
 msgstr "Toplu işlem seçin"
 
 #. %s: Email address
-#: includes/admin/views/cev_users_tab.php:127
+#: includes/admin/views/cev_users_tab.php:239
 #, php-format
 msgid "Select entry for %s"
 msgstr "%s için girişi seçin"
 
-#: includes/admin/views/cev_users_tab.php:135
+#: includes/admin/views/cev_users_tab.php:247
 msgid "Select this entry"
 msgstr "Bu girişi seçin"
 
-#: includes/checkout-verification/class-cev-checkout-verification.php:418
+#: includes/cev-pro-enqueue.php:177
+msgid "Send"
+msgstr "Göndermek"
+
+#: includes/admin/views/cev_users_tab.php:144
+msgid "Send re-engagement reminder"
+msgstr "Yeniden etkileşim hatırlatıcısı gönder"
+
+#: includes/admin/cev-pro-admin-settings.php:991
+msgid "Send re-engagement reminder emails"
+msgstr "Yeniden etkileşim hatırlatma e-postaları gönderin"
+
+#: includes/cev-pro-enqueue.php:171
+msgid "Send re-engagement reminder?"
+msgstr "Yeniden etkileşim hatırlatıcısı gönderilsin mi?"
+
+#: includes/admin/views/cev_users_tab.php:300
+msgid "Send reminder"
+msgstr "Hatırlatıcı gönder"
+
+#: includes/admin/cev-pro-admin-settings.php:1010
+msgid "Send reminder at"
+msgstr "Hatırlatıcıyı şu adresten gönder:"
+
+#: includes/admin/views/cev_maintenance_tab.php:304
+msgid "Send test"
+msgstr "Test gönder"
+
+#. %d: number of selected users (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:175
+msgid ""
+"Send the customizer-defined reminder email to <strong>%d</strong> users."
+msgstr ""
+"Kullanıcı tarafından tanımlanan hatırlatma e-postasını <strong>%d</strong> "
+"kullanıcıya gönderin."
+
+#. 1: number of users, 2: noun (user/users)
+#: includes/cev-pro-enqueue.php:173
+msgid "Send the customizer-defined reminder email to <strong>1</strong> user."
+msgstr ""
+"Kullanıcı tarafından tanımlanan hatırlatma e-postasını <strong>1</strong> "
+"kullanıcıya gönder."
+
+#: includes/checkout-verification/class-cev-checkout-verification.php:424
 msgid "Send Verification Code"
 msgstr "Doğrulama Kodunu Gönder"
 
-#: includes/admin/cev-pro-admin-user.php:720
-msgid "Send verification email"
-msgstr "doğrulama e-postası gönder"
+#. 1: sent count, 2: skipped count
+#: includes/cev-pro-maintenance.php:1772
+#, php-format
+msgid "Sent %1$d reminders, skipped %2$d."
+msgstr "%1$d hatırlatma gönderildi, %2$d'si atlandı."
 
-#: includes/cev-pro-enqueue.php:319
+#. %d: number of reminders sent
+#: includes/cev-pro-maintenance.php:1567
+msgid "Sent %d re-engagement reminder."
+msgid_plural "Sent %d re-engagement reminders."
+msgstr[0] "%d adet yeniden etkileşim hatırlatması gönderildi."
+msgstr[1] "%d adet yeniden etkileşim hatırlatıcısı gönderildi."
+
+#: includes/cev-pro-enqueue.php:445
 msgid "Server error. Please try again later."
 msgstr "Sunucu hatası. Lütfen daha sonra tekrar deneyin."
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:240
-#: includes/admin/class-wc-customer-email-verification-admin.php:257
-#: includes/admin/class-wc-customer-email-verification-admin.php:261
+#: includes/two-factor/class-cev-2fa-login.php:249
+#: includes/two-factor/class-cev-2fa-login.php:270
+msgid "Session expired"
+msgstr "Oturumun süresi doldu."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:289
+#: includes/admin/class-wc-customer-email-verification-admin.php:324
+#: includes/admin/class-wc-customer-email-verification-admin.php:328
 msgid "Settings"
 msgstr "Ayarlar"
 
-#: includes/admin/cev-pro-admin-settings.php:776
-#: includes/customizer/cev-customizer.php:569
+#: includes/admin/cev-pro-admin-settings.php:1599
+msgid "Settings handler is not available."
+msgstr "Ayarlar işleyicisi kullanılamıyor."
+
+#: includes/admin/cev-pro-admin-settings.php:1528
+#: includes/customizer/cev-customizer.php:581
 msgid "Settings saved successfully."
 msgstr "Ayarlar başarıyla kaydedildi."
 
-#: includes/cev-pro-functions.php:569 includes/cev-pro-functions.php:594
+#: includes/admin/cev-pro-admin-settings.php:1667
+msgid "Settings saved."
+msgstr "Ayarlar kaydedildi."
+
+#: includes/two-factor/views/setup-card.php:89
+msgid "Setup key"
+msgstr "Kurulum anahtarı"
+
+#: includes/admin/cev-pro-admin-settings.php:1168
+msgid "Show 2FA option to"
+msgstr "2FA seçeneğini göster"
+
+#: includes/class-cev-email-validation.php:429
+#: includes/admin/cev-pro-admin-settings.php:699
+msgid ""
+"Sign-ups are restricted to specific company domains. Please contact us for "
+"access."
+msgstr ""
+"Kayıtlar belirli şirket alan adlarıyla sınırlıdır. Erişim için lütfen "
+"bizimle iletişime geçin."
+
+#: includes/admin/views/cev_analytics_tab.php:205
+msgid "Signups vs verified vs blocked"
+msgstr "Kayıt olanlar, doğrulanmış kullanıcılar ve engellenmiş kullanıcılar"
+
+#: includes/cev-pro-functions.php:563 includes/cev-pro-functions.php:588
 msgid "Site Title"
 msgstr "Site Başlığı"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:402
-#: includes/admin/class-wc-customer-email-verification-admin.php:406
-#: includes/admin/cev-pro-admin-settings.php:955
-#: includes/admin/cev-pro-admin-settings.php:959
-#: includes/customizer/cev-customizer-options.php:126
+#: includes/admin/class-wc-customer-email-verification-admin.php:696
+msgid "Skip email verification for the selected user roles"
+msgstr "Seçilen kullanıcı rolleri için e-posta doğrulamasını atla"
+
+#: includes/admin/cev-pro-admin-settings.php:948
+msgid ""
+"Skip rules (always applied): verified users, users with any orders, active "
+"subscriptions, non-customer roles, or login activity in the last 30 days are "
+"never deleted."
+msgstr ""
+"Atlama kuralları (her zaman uygulanır): Doğrulanmış kullanıcılar, herhangi "
+"bir siparişi olan kullanıcılar, aktif abonelikleri olanlar, müşteri olmayan "
+"rollere sahip olanlar veya son 30 gün içinde giriş etkinliği olan "
+"kullanıcılar asla silinmez."
+
+#: includes/two-factor/class-cev-2fa-setup.php:431
+msgid "Something went wrong. Please try again."
+msgstr "Bir sorun oluştu. Lütfen tekrar deneyin."
+
+#: includes/admin/views/cev_analytics_tab.php:191
+msgid "Spam blocked"
+msgstr "Spam engellendi"
+
+#: includes/admin/views/admin_options_settings.php:148
+msgid "Spam Protection"
+msgstr "Spam Koruması"
+
+#: includes/two-factor/views/setup-card.php:59
+msgid "Start setup"
+msgstr "Kurulumu başlat"
+
+#. %s: admin email address
+#: includes/cev-pro-maintenance.php:1627
+#, php-format
+msgid "Test email sent to %s."
+msgstr "Test e-postası %s adresine gönderildi."
+
+#: includes/cev-pro-enqueue.php:148
+msgid "Test email sent."
+msgstr "Test e-postası gönderildi."
+
+#: includes/cev-pro-enqueue.php:149
+msgid "Test send failed."
+msgstr "Test gönderimi başarısız oldu."
+
+#: includes/cev-pro-enqueue.php:150
+msgid "Test send failed. Check your mailer configuration."
+msgstr ""
+"Test gönderimi başarısız oldu. E-posta gönderici yapılandırmanızı kontrol "
+"edin."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:557
+#: includes/admin/class-wc-customer-email-verification-admin.php:561
+#: includes/admin/cev-pro-admin-settings.php:1853
+#: includes/admin/cev-pro-admin-settings.php:1857
+#: includes/customizer/cev-customizer-options.php:133
 msgid ""
 "Thank you for signing up for {site_title}, to activate your account, we need "
 "to verify your email address.<p>Your verification code: <strong>"
@@ -1156,6 +2490,19 @@ msgstr ""
 "{site_title} sitesine kaydolduğunuz için teşekkür ederiz, hesabınızı "
 "etkinleştirmek için e-posta adresinizi doğrulamamız gerekiyor.<p>Doğrulama "
 "kodunuz: <strong>{cev_user_verification_pin</strong></p>"
+
+#: includes/two-factor/class-cev-2fa-manager.php:233
+msgid ""
+"That code is incorrect. Make sure your phone's clock is set to \"Network "
+"time\" and try the next code."
+msgstr ""
+"Bu kod yanlış. Telefonunuzun saatinin \"Ağ saati\" olarak ayarlandığından "
+"emin olun ve bir sonraki kodu deneyin."
+
+#: includes/two-factor/class-cev-2fa-login.php:305
+#: includes/two-factor/class-cev-2fa-login.php:512
+msgid "That recovery code is not valid (or has already been used)."
+msgstr "Bu kurtarma kodu geçerli değil (veya daha önce kullanılmış)."
 
 #. Description of the plugin
 msgid ""
@@ -1169,16 +2516,76 @@ msgstr ""
 "doğrulamalarını isteyerek kayıt ve spam siparişlerini azaltmalarına yardımcı "
 "olur."
 
+#: includes/admin/cev-pro-admin-settings.php:1187
+msgid ""
+"The roles the policy above applies to. Default selection is Administrator + "
+"Editor (matches the legacy behaviour)."
+msgstr ""
+"Yukarıdaki politikanın geçerli olduğu roller. Varsayılan seçim Yönetici + "
+"Editör'dür (eski davranışla eşleşir)."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:265
+msgid ""
+"The user's two-factor authentication has been reset. They can log in with "
+"their password and re-enrol."
+msgstr ""
+"Kullanıcının iki faktörlü kimlik doğrulaması sıfırlandı. Kullanıcı "
+"şifresiyle giriş yapıp yeniden kayıt olabilir."
+
 #: includes/class-cev-ajax-response.php:196
 msgid "The verification code has expired. Please request a new code."
 msgstr "Doğrulama kodunun süresi doldu. Lütfen yeni bir kod talep edin."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:203
+#: includes/cev-pro-enqueue.php:160
+msgid "This action cannot be undone."
+msgstr "Bu işlem geri alınamaz."
+
+#: includes/class-cev-email-validation.php:362
+#: includes/admin/cev-pro-admin-settings.php:748
+msgid "This email address is not allowed at our store."
+msgstr "Bu e-posta adresi mağazamızda kullanılamaz."
+
+#: includes/signup-verification/cev-pro-signup-ajax.php:220
 msgid "This email has already been verified."
 msgstr "Bu e-posta zaten doğrulandı."
 
-#: includes/customizer/cev-customizer-options.php:131
-#: includes/customizer/cev-customizer-options.php:136
+#: includes/two-factor/class-cev-2fa-setup.php:300
+msgid "This user hasn't enrolled an authenticator app yet."
+msgstr "Bu kullanıcı henüz bir kimlik doğrulama uygulaması kaydetmedi."
+
+#. %d: number of selected entries (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:159
+msgid ""
+"This will permanently delete <strong>%d</strong> verification log entries."
+msgstr ""
+"Bu işlem, <strong>%d</strong> doğrulama günlüğü girdisini kalıcı olarak "
+"silecektir."
+
+#: includes/cev-pro-enqueue.php:157
+msgid "This will permanently delete <strong>1</strong> verification log entry."
+msgstr ""
+"Bu işlem, <strong>1</strong> doğrulama günlüğü kaydını kalıcı olarak "
+"silecektir."
+
+#: includes/cev-pro-enqueue.php:181
+msgid ""
+"This will permanently delete unverified user accounts that pass all the "
+"safeguard checks (orders, subscriptions, roles, recent login)."
+msgstr ""
+"Bu işlem, tüm güvenlik kontrollerinden (siparişler, abonelikler, roller, son "
+"girişler) geçen ancak doğrulanmamış kullanıcı hesaplarını kalıcı olarak "
+"silecektir."
+
+#: includes/cev-pro-enqueue.php:186
+msgid ""
+"This will permanently delete WP user accounts that never verified their "
+"email after the retention window."
+msgstr ""
+"Bu işlem, saklama süresi dolduktan sonra e-postalarını doğrulamayan "
+"WordPress kullanıcı hesaplarını kalıcı olarak silecektir."
+
+#: includes/customizer/cev-customizer-options.php:138
+#: includes/customizer/cev-customizer-options.php:143
 msgid ""
 "To complete your order on {site_title}, please confirm your email address. "
 "This ensures we have the right email in case we need to contact you.<p>Your "
@@ -1189,11 +2596,16 @@ msgstr ""
 "posta adresine sahip olmamızı sağlar.<p>Doğrulama kodunuz: "
 "{cev_user_verification_pin}</p>"
 
-#: includes/cev-pro-enqueue.php:151 includes/class-cev-ajax-response.php:136
-#: includes/admin/cev-pro-admin-settings.php:380
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:497
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:228
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:172
+#: includes/admin/views/cev_analytics_tab.php:63
+msgid "To date"
+msgstr "Bugüne kadar"
+
+#: includes/cev-pro-enqueue.php:277 includes/class-cev-ajax-response.php:136
+#: includes/admin/class-wc-customer-email-verification-admin.php:689
+#: includes/admin/cev-pro-admin-settings.php:832
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:548
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:252
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:175
 #: includes/customizer/preview/verify_checkout_guest_user.php:116
 #| msgid "Too many attempts, please contact us</a> for further assistance"
 msgid "Too many attempts, please contact us for further assistance"
@@ -1205,8 +2617,16 @@ msgid "Too many incorrect attempts. Please request a new verification code."
 msgstr ""
 "Çok fazla hatalı deneme yapıldı. Lütfen yeni bir doğrulama kodu isteyin."
 
-#: includes/cev-pro-functions.php:598 includes/cev-pro-functions.php:881
-#: includes/cev-pro-functions.php:890 includes/cev-pro-functions.php:897
+#: includes/admin/views/cev_analytics_tab.php:252
+msgid "Top blocked domains"
+msgstr "En çok engellenen alan adları"
+
+#: includes/admin/views/cev_analytics_tab.php:181
+msgid "Total signups"
+msgstr "Toplam kayıtlar"
+
+#: includes/cev-pro-functions.php:592 includes/cev-pro-functions.php:999
+#: includes/cev-pro-functions.php:1008 includes/cev-pro-functions.php:1015
 msgid "Try Again"
 msgstr "Tekrar deneyin"
 
@@ -1216,17 +2636,85 @@ msgstr "Tekrar deneyin"
 msgid "Try again"
 msgstr "Tekrar deneyin"
 
+#: includes/two-factor/class-cev-2fa-setup.php:438
+msgid "Turn it off"
+msgstr "Kapatın"
+
+#: includes/two-factor/views/setup-card.php:176
+msgid "Turn off two-factor authentication"
+msgstr "İki faktörlü kimlik doğrulamayı devre dışı bırakın"
+
+#: includes/two-factor/class-cev-2fa-setup.php:437
+msgid "Turn off two-factor authentication?"
+msgstr "İki faktörlü kimlik doğrulamayı kapat?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:428
+msgid "Turn off two-factor authentication? You can re-enable it later."
+msgstr ""
+"İki faktörlü kimlik doğrulamayı devre dışı mı bıraktınız? Daha sonra tekrar "
+"etkinleştirebilirsiniz."
+
+#: includes/two-factor/class-cev-2fa-setup.php:423
+msgid "Turning off…"
+msgstr "Kapatılıyor…"
+
+#: includes/two-factor/class-cev-2fa-setup.php:108
+msgid "Two-Factor Auth"
+msgstr "İki Faktörlü Kimlik Doğrulama"
+
+#: includes/two-factor/class-cev-2fa-login.php:359
+#: includes/two-factor/class-cev-2fa-login.php:590
+#: includes/two-factor/class-cev-2fa-setup.php:138
+#: includes/two-factor/class-cev-2fa-setup.php:272
+#: includes/admin/views/admin_options_settings.php:115
+#: includes/two-factor/views/setup-card.php:33
+msgid "Two-Factor Authentication"
+msgstr "İki Faktörlü Kimlik Doğrulama"
+
+#: includes/two-factor/class-cev-2fa-ajax.php:181
+msgid "Two-factor authentication has been turned off for your account."
+msgstr "Hesabınız için iki faktörlü kimlik doğrulama devre dışı bırakıldı."
+
+#: includes/two-factor/views/setup-card.php:153
+msgid ""
+"Two-factor authentication is active on your account. You'll be asked for a 6-"
+"digit code from your authenticator app every time you log in."
+msgstr ""
+"Hesabınızda iki faktörlü kimlik doğrulama etkinleştirilmiştir. Her giriş "
+"yaptığınızda kimlik doğrulama uygulamanızdan 6 haneli bir kod istenecektir."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:86
+msgid ""
+"Two-factor authentication is already enabled. Disable it first to set up a "
+"new device."
+msgstr ""
+"İki faktörlü kimlik doğrulama zaten etkinleştirilmiş durumda. Yeni bir cihaz "
+"kurmak için önce bunu devre dışı bırakın."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:151
+msgid ""
+"Two-factor authentication is now active. Save the recovery codes below — "
+"they're your only way back in if you lose your phone."
+msgstr ""
+"İki faktörlü kimlik doğrulama artık aktif. Aşağıdaki kurtarma kodlarını "
+"kaydedin; telefonunuzu kaybetmeniz durumunda tekrar giriş yapmanızın tek "
+"yolu bunlar."
+
 #: includes/admin/views/user/user-profile-fields.php:78
 msgid "Un-verify email"
 msgstr "E-postayı doğrulamayı kaldır"
 
-#: includes/admin/cev-pro-admin-settings.php:442
+#: includes/admin/cev-pro-admin-settings.php:1590
+msgid "Unknown settings section."
+msgstr "Bilinmeyen ayarlar bölümü."
+
+#: includes/admin/cev-pro-admin-settings.php:1070
 msgid "Unrecognized Login Conditions:"
 msgstr "Tanınmayan Giriş Koşulları:"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:236
-#: includes/admin/class-wc-customer-email-verification-admin.php:279
-#: includes/admin/class-wc-customer-email-verification-admin.php:283
+#: includes/admin/class-wc-customer-email-verification-admin.php:285
+#: includes/admin/class-wc-customer-email-verification-admin.php:347
+#: includes/admin/class-wc-customer-email-verification-admin.php:351
 msgid "Unverified Users"
 msgstr "Doğrulanmamış Kullanıcılar"
 
@@ -1235,109 +2723,159 @@ msgstr "Doğrulanmamış Kullanıcılar"
 msgid "Unverify"
 msgstr "Doğrulamayı iptal et"
 
-#: includes/cev-pro-functions.php:582
+#: includes/cev-pro-enqueue.php:129
+msgid "User deleted successfully."
+msgstr "Kullanıcı başarıyla silindi."
+
+#: includes/cev-pro-functions.php:576
 msgid "User display name"
 msgstr "Kullanıcı görünen adı"
 
-#: includes/cev-pro-functions.php:586
+#: includes/cev-pro-functions.php:580
 msgid "User email"
 msgstr "Kullanıcı e-postası"
 
-#: includes/admin/cev-pro-admin-user.php:261
+#: includes/admin/views/cev_users_tab.php:78
+msgid "User List"
+msgstr "Kullanıcı Listesi"
+
+#: includes/admin/cev-pro-admin-user.php:326
 msgid "User log deleted successfully."
 msgstr "Kullanıcı günlüğü başarıyla silindi."
 
-#: includes/admin/views/cev_users_tab.php:84
+#: includes/admin/views/cev_users_tab.php:173
 msgid "User log entries"
 msgstr "Kullanıcı günlük kayıtları"
 
-#: includes/cev-pro-functions.php:578
+#: includes/cev-pro-functions.php:572
 msgid "User login"
 msgstr "Kullanıcı Girişi"
 
-#: includes/admin/cev-pro-admin-user.php:841
+#: includes/admin/cev-pro-admin-user.php:839
 msgid "User not found."
 msgstr "Kullanıcı bulunamadı."
 
-#: includes/admin/cev-pro-admin-user.php:891
+#: includes/admin/cev-pro-admin-user.php:890
 msgid "User unverified successfully."
 msgstr "Kullanıcı doğrulama işlemi başarıyla tamamlandı."
 
-#: includes/admin/cev-pro-admin-user.php:1004
+#: includes/admin/cev-pro-admin-user.php:1009
 msgid "User unverified."
 msgstr "Kullanıcı doğrulanmadı."
 
-#: includes/admin/cev-pro-admin-user.php:913
-#: includes/admin/cev-pro-admin-user.php:994
+#: includes/admin/cev-pro-admin-user.php:946
+#: includes/admin/cev-pro-admin-user.php:999
 msgid "User verified successfully."
 msgstr "Kullanıcı başarıyla doğrulandı."
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:484
+#: includes/admin/cev-pro-admin-settings.php:284
+msgid "User-cleanup settings saved."
+msgstr "Kullanıcı temizleme ayarları kaydedildi."
+
+#: includes/cev-pro-enqueue.php:128
+msgid "Users deleted successfully."
+msgstr "Kullanıcılar başarıyla silindi."
+
+#: includes/cev-pro-enqueue.php:176
+msgid ""
+"Users who already verified, have orders, or were active recently are skipped "
+"automatically."
+msgstr ""
+"Doğrulama işlemini zaten yapmış, siparişi olan veya yakın zamanda aktif "
+"olmuş kullanıcılar otomatik olarak atlanır."
+
+#: includes/cev-pro-enqueue.php:190
+msgid "Users with active subscriptions are never deleted"
+msgstr "Aktif aboneliği olan kullanıcılar asla silinmez."
+
+#: includes/cev-pro-enqueue.php:189
+msgid "Users with any orders are never deleted"
+msgstr "Sipariş vermiş olan kullanıcılar asla silinmez."
+
+#: includes/cev-pro-enqueue.php:191
+msgid "Users with elevated roles (admin, editor, etc.) are never deleted"
+msgstr ""
+"Yüksek yetkiye sahip kullanıcılar (yönetici, editör vb.) asla silinmez."
+
+#: includes/cev-pro-enqueue.php:192
+msgid "Users with login activity in the last 30 days are never deleted"
+msgstr "Son 30 gün içinde giriş yapmış olan kullanıcılar asla silinmez."
+
+#: includes/admin/cev-pro-admin-settings.php:626
+msgid "Validate email domain (MX check)"
+msgstr "E-posta alan adını doğrulayın (MX kontrolü)."
+
+#: includes/admin/views/cev_analytics_tab.php:45
+msgid "Verification analytics"
+msgstr "Doğrulama analizi"
+
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:535
 msgid "Verification code already sent. Please check your email."
 msgstr "Doğrulama kodu zaten gönderildi. Lütfen e-postanızı kontrol edin."
 
-#: includes/cev-pro-enqueue.php:302
-#: includes/checkout-verification/class-cev-checkout-verification.php:541
+#: includes/cev-pro-enqueue.php:428
+#: includes/checkout-verification/class-cev-checkout-verification.php:547
 #: includes/login-authentication/views/preview-popup.php:95
 msgid "Verification code does not match"
 msgstr "Doğrulama kodu eşleşmiyor"
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:208
+#: includes/edit-account/cev-pro-edit-account-ajax.php:245
 msgid "Verification code has been resent to your email."
 msgstr "Doğrulama kodu e-postanıza tekrar gönderildi."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:123
+#: includes/signup-verification/cev-pro-signup-ajax.php:136
 msgid "Verification email has been sent."
 msgstr "Doğrulama e-postası gönderildi."
 
-#: includes/admin/cev-pro-admin-settings.php:368
+#: includes/admin/cev-pro-admin-settings.php:819
 #| msgid "Verification email resend limit"
 msgid "Verification Email Resend Limit"
 msgstr "Doğrulama e-postası yeniden gönderme sınırı"
 
-#: includes/cev-pro-enqueue.php:171
-#: includes/signup-verification/cev-pro-signup-ajax.php:388
+#: includes/admin/class-wc-customer-email-verification-admin.php:684
+msgid "Verification email resend limit"
+msgstr "Doğrulama e-postası yeniden gönderme sınırı"
+
+#: includes/admin/cev-pro-admin-analytics.php:696
+msgid "Verification email sent"
+msgstr "Doğrulama e-postası gönderildi"
+
+#: includes/cev-pro-enqueue.php:297
+#: includes/signup-verification/cev-pro-signup-ajax.php:424
 msgid "Verification email sent successfully"
 msgstr "Doğrulama e-postası başarıyla gönderildi."
 
-#: includes/admin/cev-pro-admin-user.php:931
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:147
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:301
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:373
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:523
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:160
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:322
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:407
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:574
 msgid "Verification email sent successfully."
 msgstr "Doğrulama e-postası başarıyla gönderildi."
 
-#. %s: Number of users to whom verification emails were sent
-#: includes/admin/views/user/bulk-action-notices.php:48
-#, php-format
-#| msgid "Varification email sent to %s user."
-#| msgid_plural "Varification email sent to %s users."
-msgid "Verification email sent to %s user."
-msgid_plural "Verification email sent to %s users."
-msgstr[0] "%s kullanıcısına doğrulama e-postası gönderildi."
-msgstr[1] "%s kullanıcısına doğrulama e-postası gönderildi."
+#: includes/admin/views/cev_analytics_tab.php:221
+msgid "Verification funnel"
+msgstr "Doğrulama hunisi"
 
-#: includes/admin/cev-pro-admin-user.php:984
-msgid "Verification email successfully sent."
-msgstr "Doğrulama e-postası başarıyla gönderildi."
-
-#: includes/customizer/cev-customizer-options.php:879
-#: includes/customizer/cev-customizer-options.php:882
-#: includes/customizer/cev-customizer-options.php:893
-#: includes/customizer/cev-customizer-options.php:896
-#: includes/customizer/cev-customizer-options.php:934
-#: includes/customizer/cev-customizer-options.php:937
+#: includes/customizer/cev-customizer-options.php:897
+#: includes/customizer/cev-customizer-options.php:900
+#: includes/customizer/cev-customizer-options.php:911
+#: includes/customizer/cev-customizer-options.php:914
+#: includes/customizer/cev-customizer-options.php:952
+#: includes/customizer/cev-customizer-options.php:955
 msgid "Verification Message"
 msgstr "Doğrulama Mesajı"
 
-#: includes/cev-pro-functions.php:565 includes/cev-pro-functions.php:590
+#: includes/cev-pro-functions.php:559 includes/cev-pro-functions.php:584
 msgid "Verification Pin"
 msgstr "Doğrulama Pimi"
 
 #: includes/class-cev-ajax-response.php:198
 msgid "Verification session expired. Please request a new code."
 msgstr "Doğrulama oturumu sona erdi. Lütfen yeni bir kod talep edin."
+
+#: includes/admin/views/cev_analytics_tab.php:234
+msgid "Verification status"
+msgstr "Doğrulama durumu"
 
 #. %s: Number of users whose verification status was updated
 #: includes/admin/views/user/bulk-action-notices.php:23
@@ -1349,35 +2887,48 @@ msgid_plural "Verification status updated for %s users."
 msgstr[0] "%s kullanıcısı için Doğrulama Durumu güncellendi."
 msgstr[1] "%s kullanıcıları için Doğrulama Durumu güncellendi."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:672
+msgid "Verification type"
+msgstr "Doğrulama türü"
+
+#: includes/admin/views/cev_analytics_tab.php:186
 #: includes/admin/views/user/verification-status-column.php:23
 #: includes/admin/views/user/user-profile-fields.php:41
 msgid "Verified"
 msgstr "Doğrulandı"
 
-#: includes/cev-pro-enqueue.php:303
-#: includes/edit-account/class-cev-edit-account-verification.php:171
-#: includes/edit-account/class-cev-edit-account-verification.php:173
-#: includes/checkout-verification/class-cev-checkout-verification.php:542
+#: includes/cev-pro-enqueue.php:188
+msgid "Verified users are never deleted"
+msgstr "Doğrulanmış kullanıcılar asla silinmez."
+
+#: includes/cev-pro-enqueue.php:429
+#: includes/edit-account/class-cev-edit-account-verification.php:180
+#: includes/edit-account/class-cev-edit-account-verification.php:182
+#: includes/checkout-verification/class-cev-checkout-verification.php:548
 #: includes/signup-verification/views/cev-signup-popup.php:143
 msgid "Verify"
 msgstr "Doğrulayın"
 
-#: includes/customizer/cev-customizer-options.php:173
-#: includes/customizer/cev-customizer-options.php:179
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:261
+#: includes/two-factor/views/setup-card.php:136
+msgid "Verify and enable"
+msgstr "Doğrula ve etkinleştir"
+
+#: includes/customizer/cev-customizer-options.php:180
+#: includes/customizer/cev-customizer-options.php:186
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:262
 #: includes/login-authentication/views/popup-template.php:141
 #: includes/login-authentication/views/preview-popup.php:103
 msgid "Verify Code"
 msgstr "Doğrulama kodu"
 
-#: includes/admin/views/user/user-profile-fields.php:64
+#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Verify email manually"
 msgstr "E-postayı manuel olarak doğrulayın"
 
-#: includes/customizer/cev-customizer-options.php:165
-#: includes/customizer/cev-customizer-options.php:170
-#: includes/customizer/cev-customizer-options.php:176
-#: includes/customizer/cev-customizer-options.php:182
+#: includes/customizer/cev-customizer-options.php:172
+#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:189
 #: includes/signup-verification/views/cev-signup-popup.php:41
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:55
 #: includes/login-authentication/views/popup-template.php:53
@@ -1393,33 +2944,46 @@ msgstr "Siz olduğunuzu doğrulayın."
 msgid "Verify OTP code"
 msgstr "OTP kodunu doğrulayın"
 
-#: includes/admin/cev-pro-admin-user.php:719
+#: includes/admin/cev-pro-admin-user.php:744
 msgid "Verify users email"
 msgstr "Kullanıcıların e-postasını doğrula"
 
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:77
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:165
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:168
 #: includes/customizer/preview/verify_checkout_guest_user.php:47
 #: includes/customizer/preview/verify_checkout_guest_user.php:110
 msgid "Verify Your Email"
 msgstr "Eposta adresinizi doğrulayın"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:153
-#: includes/customizer/cev-customizer-options.php:124
-#: includes/customizer/cev-customizer-options.php:129
+#: includes/edit-account/class-cev-edit-account-verification.php:162
+#: includes/customizer/cev-customizer-options.php:131
+#: includes/customizer/cev-customizer-options.php:136
 msgid "Verify Your Email Address"
 msgstr "Email adresinizi doğrulayın"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:125
+#: includes/two-factor/class-cev-2fa-setup.php:421
+msgid "Verifying…"
+msgstr "Doğrulanıyor…"
+
+#: includes/admin/cev-pro-admin-settings.php:573
+msgid "View built-in list ↗"
+msgstr "Dahili listeyi görüntüle ↗"
+
+#: includes/class-cev-email-validation.php:299
+#: includes/admin/cev-pro-admin-settings.php:649
+msgid "We couldn't deliver mail to that domain. Please check the address."
+msgstr "Bu alan adına posta gönderilemedi. Lütfen adresi kontrol edin."
+
+#: includes/edit-account/class-cev-edit-account-verification.php:134
 msgid "We have sent a verification email, please verify your email address."
 msgstr "Doğrulama e-postası gönderdik, lütfen e-posta adresinizi doğrulayın."
 
-#: includes/cev-pro-enqueue.php:300
+#: includes/cev-pro-enqueue.php:426
 msgid "We sent a verification code to your email"
 msgstr "E-postanıza bir doğrulama kodu gönderdik"
 
-#: includes/customizer/cev-customizer-options.php:166
-#: includes/customizer/cev-customizer-options.php:171
+#: includes/customizer/cev-customizer-options.php:173
+#: includes/customizer/cev-customizer-options.php:178
 msgid ""
 "We sent verification code to  {customer_email}. To verify your email address,"
 " please check your inbox and enter the code below."
@@ -1439,7 +3003,7 @@ msgstr ""
 "Doğrulama kodunu <strong>%s </strong> adresine gönderdik. E-posta adresinizi "
 "doğrulamak için lütfen gelen kutunuzu kontrol edin ve aşağıdaki kodu girin."
 
-#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:190
 #: includes/signup-verification/views/cev-signup-popup.php:47
 #: includes/customizer/preview/preview_cev_popup_page.php:58
 #| msgid ""
@@ -1452,31 +3016,107 @@ msgstr ""
 "<span>%s</span> adresine doğrulama kodu gönderdik. E-posta adresinizi "
 "doğrulamak için lütfen gelen kutunuzu kontrol edin ve aşağıdaki kodu girin."
 
-#: includes/customizer/cev-customizer-options.php:306
+#: includes/admin/cev-pro-admin-settings.php:674
+msgid ""
+"When enabled with a non-empty Allowlist, ONLY the listed domains can sign up."
+" Perfect for B2B / wholesale stores limiting signups to partner companies. "
+"Leave the Allowlist empty to disable the gate without flipping the toggle."
+msgstr ""
+"Boş olmayan bir İzin Listesi ile etkinleştirildiğinde, YALNIZCA listelenen "
+"alan adları kaydolabilir. Kayıtları ortak şirketlerle sınırlayan B2B / "
+"toptan satış mağazaları için mükemmeldir. Geçiş düğmesini çevirmeden "
+"kısıtlamayı devre dışı bırakmak için İzin Listesini boş bırakın."
+
+#: includes/admin/views/cev_analytics_tab.php:253
+msgid "Where the spam is coming from."
+msgstr "Spam e-postaların nereden geldiği."
+
+#: includes/customizer/cev-customizer-options.php:323
 msgid "Widget Background Color"
 msgstr "Widget Arka Plan Rengi"
 
-#: includes/customizer/cev-customizer-options.php:545
-#: includes/customizer/cev-customizer-options.php:548
-#: includes/customizer/cev-customizer-options.php:587
-#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:562
+#: includes/customizer/cev-customizer-options.php:565
+#: includes/customizer/cev-customizer-options.php:604
+#: includes/customizer/cev-customizer-options.php:607
 msgid "Widget Content"
 msgstr "Widget İçeriği"
 
-#: includes/customizer/cev-customizer-options.php:741
+#: includes/customizer/cev-customizer-options.php:758
 msgid "Widget Header"
 msgstr "Widget Başlığı"
 
-#: includes/cev-pro-enqueue.php:167 includes/cev-pro-enqueue.php:294
-#: includes/cev-pro-enqueue.php:314
+#: includes/cev-pro-maintenance.php:1639 includes/cev-pro-maintenance.php:1705
+msgid "wp_mail() returned false."
+msgstr "wp_mail() false döndürdü."
+
+#: includes/cev-pro-enqueue.php:293 includes/cev-pro-enqueue.php:420
+#: includes/cev-pro-enqueue.php:440
 msgid "You can resend the code in"
 msgstr "Kodu tekrar gönderebilirsiniz"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:184
+#: includes/admin/cev-pro-admin-user.php:219
+msgid "You do not have permission to export the verification log."
+msgstr "Doğrulama günlüğünü dışa aktarma izniniz yok."
+
+#: includes/cev-pro-maintenance.php:818
+msgid "You do not have permission to preview unverified users."
+msgstr "Doğrulanmamış kullanıcıları önizleme izniniz yok."
+
+#: includes/cev-pro-maintenance.php:205
+msgid "You do not have permission to run cleanup."
+msgstr "Temizleme işlemini çalıştırma izniniz yok."
+
+#: includes/cev-pro-maintenance.php:1553
+msgid "You do not have permission to run re-engagement."
+msgstr "Yeniden etkileşim başlatma izniniz yok."
+
+#: includes/cev-pro-maintenance.php:773
+msgid "You do not have permission to run user cleanup."
+msgstr "Kullanıcı temizleme işlemini çalıştırma izniniz yok."
+
+#: includes/cev-pro-maintenance.php:1590
+msgid "You do not have permission to send a test email."
+msgstr "Test e-postası gönderme izniniz yok."
+
+#: includes/cev-pro-maintenance.php:1656 includes/cev-pro-maintenance.php:1720
+msgid "You do not have permission to send reminders."
+msgstr "Hatırlatma gönderme izniniz yok."
+
+#: includes/admin/cev-pro-admin-settings.php:173
+msgid "You do not have permission to update maintenance settings."
+msgstr "Bakım ayarlarını güncelleme izniniz yok."
+
+#: includes/admin/cev-pro-admin-settings.php:313
+msgid "You do not have permission to update re-engagement settings."
+msgstr "Yeniden etkileşim ayarlarını güncelleme izniniz yok."
+
+#: includes/admin/cev-pro-admin-settings.php:1570
+msgid "You do not have permission to update settings."
+msgstr "Ayarları güncelleme izniniz yok."
+
+#: includes/admin/cev-pro-admin-settings.php:252
+msgid "You do not have permission to update user-cleanup settings."
+msgstr "Kullanıcı temizleme ayarlarını güncelleme izniniz yok."
+
+#: includes/admin/cev-pro-admin-analytics.php:88
+msgid "You do not have permission."
+msgstr "İzniniz yok."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:255
+msgid "You don't have permission to edit this user."
+msgstr "Bu kullanıcıyı düzenleme izniniz yok."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:239
+msgid "You don't have permission to reset other users' 2FA."
+msgstr ""
+"Diğer kullanıcıların iki faktörlü kimlik doğrulamasını sıfırlama izniniz yok."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:208
 msgid "You must be logged in to resend OTP."
 msgstr "OTP'yi yeniden göndermek için giriş yapmanız gerekmektedir."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:168
+#: includes/edit-account/cev-pro-edit-account-ajax.php:205
 msgid "You must be logged in to resend verification code."
 msgstr "Doğrulama kodunu yeniden göndermek için giriş yapmanız gerekmektedir."
 
@@ -1488,20 +3128,56 @@ msgstr "E-postanızı doğrulamak için giriş yapmanız gerekmektedir."
 msgid "You must be logged in to verify your OTP."
 msgstr "OTP'nizi doğrulamak için giriş yapmanız gerekmektedir."
 
-#: includes/customizer/cev-customizer-options.php:134
+#: includes/two-factor/class-cev-2fa-ajax.php:78
+#: includes/two-factor/class-cev-2fa-ajax.php:133
+#: includes/two-factor/class-cev-2fa-ajax.php:174
+#: includes/two-factor/class-cev-2fa-ajax.php:198
+msgid "You must be logged in."
+msgstr "Giriş yapmanız gerekiyor."
+
+#: includes/two-factor/class-cev-2fa-manager.php:372
+msgid "You must complete 2FA setup before regenerating recovery codes."
+msgstr ""
+"Kurtarma kodlarını yeniden oluşturmadan önce 2FA kurulumunu tamamlamanız "
+"gerekir."
+
+#: includes/customizer/cev-customizer-options.php:141
 msgid "You recently changed the email address {site_title}"
 msgstr "Kısa süre önce {site_title} e-posta adresini değiştirdiniz"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:150
+#: includes/customizer/cev-customizer-options.php:229
+msgid "You're almost there!"
+msgstr "Neredeyse başardınız!"
+
+#: includes/two-factor/class-cev-2fa-login.php:452
+msgid "Your 2FA session expired. Please log in again."
+msgstr ""
+"İki faktörlü kimlik doğrulama oturumunuzun süresi doldu. Lütfen tekrar giriş "
+"yapın."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:174
 msgid "Your Email is verified!"
 msgstr "E-postanız doğrulandı!"
 
-#: includes/cev-pro-enqueue.php:148
-#: includes/admin/cev-pro-admin-settings.php:391
-#: includes/edit-account/cev-pro-edit-account-ajax.php:135
-#: includes/edit-account/class-cev-edit-account-verification.php:504
+#: includes/cev-pro-enqueue.php:274
+#: includes/admin/class-wc-customer-email-verification-admin.php:693
+#: includes/admin/cev-pro-admin-settings.php:844
+#: includes/edit-account/cev-pro-edit-account-ajax.php:172
+#: includes/edit-account/class-cev-edit-account-verification.php:517
 msgid "Your email is verified!"
 msgstr "E-postanız doğrulandı!"
+
+#: includes/cev-pro-enqueue.php:124
+msgid "Your Settings have been successfully saved."
+msgstr "Ayarlarınız başarıyla kaydedildi."
+
+#: includes/two-factor/class-cev-2fa-login.php:248
+#: includes/two-factor/class-cev-2fa-login.php:269
+msgid ""
+"Your two-factor authentication session has expired. Please log in again."
+msgstr ""
+"İki faktörlü kimlik doğrulama oturumunuzun süresi doldu. Lütfen tekrar giriş "
+"yapın."
 
 #. Author of the plugin
 msgid "zorem"

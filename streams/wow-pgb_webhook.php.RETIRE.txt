@@ -1,0 +1,12 @@
+# Retirement instruction
+
+Do not execute this legacy webhook after v13 becomes active.
+
+Keep the file archived for the migration window. It should not be used as the primary payment completion path.
+
+The v13 completion path is:
+
+WooCommerce payment -> `woocommerce_payment_complete`
+                     -> PGB Manager
+                     -> PGB addons/integrations
+                     -> direct WoWonder DB fulfillment

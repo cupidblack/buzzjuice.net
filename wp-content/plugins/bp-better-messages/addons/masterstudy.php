@@ -342,14 +342,14 @@ if ( ! class_exists( 'Better_Messages_MasterStudy' ) ) {
             $button_bottom = Better_Messages()->hooks->get_mobile_popup_bottom() + $bar_height;
             ?>
             <style id="bm-masterstudy-mobile-styles">
-            body.bp-messages-mobile .masterstudy-account-mobile-menu { display: none !important; }
+            body.bm-mobile .masterstudy-account-mobile-menu { display: none !important; }
             @media (max-width: 1279.98px) {
-                body:has(.masterstudy-account-mobile-menu):not(.bp-messages-mobile) .Toastify__toast-container--bottom-center,
-                body:has(.masterstudy-account-mobile-menu):not(.bp-messages-mobile) .Toastify__toast-container--bottom-left,
-                body:has(.masterstudy-account-mobile-menu):not(.bp-messages-mobile) .Toastify__toast-container--bottom-right {
-                    bottom: <?php echo $toast_bottom; ?>px;
+                body:has(.masterstudy-account-mobile-menu):not(.bm-mobile) .bm-toast-container--bottom-center,
+                body:has(.masterstudy-account-mobile-menu):not(.bm-mobile) .bm-toast-container--bottom-left,
+                body:has(.masterstudy-account-mobile-menu):not(.bm-mobile) .bm-toast-container--bottom-right {
+                    bottom: <?php echo $toast_bottom; ?>px !important;
                 }
-                body:has(.masterstudy-account-mobile-menu):not(.bp-messages-mobile) #bp-better-messages-mini-mobile-open {
+                body:has(.masterstudy-account-mobile-menu):not(.bm-mobile) #bm-mini-mobile-open {
                     bottom: <?php echo $button_bottom; ?>px !important;
                     z-index: 1000000000;
                 }
@@ -393,6 +393,7 @@ if ( ! class_exists( 'Better_Messages_MasterStudy' ) ) {
             if ( ! $course_id ) return false;
 
             $members = $this->get_course_members( $course_id );
+            $members = Better_Messages()->moderation->without_banned( (int) $thread_id, (array) $members );
 
             global $wpdb;
             $array       = array();
@@ -474,7 +475,7 @@ if ( ! class_exists( 'Better_Messages_MasterStudy' ) ) {
                 $courses[] = array(
                     'course_id' => $course_id,
                     'name'      => get_the_title( $course_id ),
-                    'image'     => $image ? $image : '',
+                    'image'     => $image ? $image : $this->get_default_course_image_html(),
                     'url'       => get_permalink( $course_id ),
                     'thread_id' => $thread_id,
                     'messages'  => 1,
@@ -714,6 +715,19 @@ if ( ! class_exists( 'Better_Messages_MasterStudy' ) ) {
         }
 
         public function get_course_thread_id( $course_id, $create = true )
+        {
+            $thread_id = $this->find_or_create_course_thread( $course_id, false );
+
+            if ( $thread_id || ! $create ) {
+                return $thread_id;
+            }
+
+            return Better_Messages()->functions->with_lock( 'masterstudy_course_thread|' . (int) $course_id, function () use ( $course_id ) {
+                return $this->find_or_create_course_thread( $course_id, true );
+            } );
+        }
+
+        private function find_or_create_course_thread( $course_id, $create )
         {
             global $wpdb;
 

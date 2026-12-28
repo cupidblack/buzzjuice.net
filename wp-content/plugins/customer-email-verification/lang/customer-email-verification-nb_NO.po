@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: Customer Verification pro\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2021-05-27 04:49+0000\n"
-"PO-Revision-Date: 2026-03-24 06:04+0000\n"
+"PO-Revision-Date: 2026-05-18 06:05+0000\n"
 "Last-Translator: Yash\n"
 "Language-Team: Norwegian (Bokmål)\n"
 "Language: nb_NO\n"
@@ -15,23 +15,57 @@ msgstr ""
 "X-Loco-Version: 2.8.0; wp-6.8.2; php-8.3.25\n"
 "X-Domain: customer-email-verification-pro"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/customizer/cev-customizer-options.php:185
 #| msgid "Login now"
 msgid " Login now"
 msgstr "Logg inn nå"
 
 #. %1$d: Success count, %2$d: Failure count
-#: includes/admin/cev-pro-admin-user.php:371
+#: includes/admin/cev-pro-admin-user.php:436
 #, php-format
 msgid "%1$d deleted, %2$d failed."
 msgstr "%1$d slettet, %2$d mislyktes."
 
 #. %d: Number of deleted entries
-#: includes/admin/cev-pro-admin-user.php:364
+#: includes/admin/cev-pro-admin-user.php:429
 msgid "%d log entry deleted successfully."
 msgid_plural "%d log entries deleted successfully."
 msgstr[0] "%d loggoppføring slettet."
 msgstr[1] "%d loggoppføringer er slettet."
+
+#. %d: remaining recovery codes.
+#. %d: number of recovery codes the user has left.
+#: includes/two-factor/class-cev-2fa-setup.php:286
+#: includes/two-factor/views/setup-card.php:161
+msgid "%d recovery code remaining."
+msgid_plural "%d recovery codes remaining."
+msgstr[0] "%d gjenopprettingskode gjenstår."
+msgstr[1] "%d gjenopprettingskoder igjen."
+
+#. %d: reminders sent in last 30 days
+#: includes/admin/views/cev_maintenance_tab.php:279
+msgid "%d reminder sent in the last 30 days."
+msgid_plural "%d reminders sent in the last 30 days."
+msgstr[0] "%d påminnelse sendt i løpet av de siste 30 dagene."
+msgstr[1] "%d påminnelser sendt de siste 30 dagene."
+
+#. %d: number of users currently eligible for deletion
+#: includes/admin/views/cev_maintenance_tab.php:205
+msgid "%d user currently eligible for deletion."
+msgid_plural "%d users currently eligible for deletion."
+msgstr[0] "%d bruker er for øyeblikket kvalifisert for sletting."
+msgstr[1] "%d brukere er for øyeblikket kvalifisert for sletting."
+
+#. %d: number of users that would be deleted (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:206
+msgid "%d users would be deleted on the next run."
+msgstr "%d brukere ville bli slettet ved neste kjøring."
+
+#. %s: human-readable time difference (e.g. "3 hours")
+#: includes/admin/views/cev_users_tab.php:228
+#, php-format
+msgid "%s ago"
+msgstr "%s siden"
 
 #. %s: Field name
 #: includes/class-cev-ajax-response.php:121
@@ -39,48 +73,97 @@ msgstr[1] "%d loggoppføringer er slettet."
 msgid "%s is required."
 msgstr "%s er obligatorisk."
 
-#: includes/admin/cev-pro-admin-settings.php:327
+#: includes/admin/cev-pro-admin-settings.php:891
+#: includes/admin/cev-pro-admin-settings.php:1200
+msgid "1 day"
+msgstr "1 dag"
+
+#: includes/admin/cev-pro-admin-settings.php:778
 #| msgid "1 Hours"
 msgid "1 Hour"
 msgstr "1 timer"
 
-#: includes/admin/cev-pro-admin-settings.php:324
+#: includes/admin/cev-pro-admin-settings.php:1012
+msgid "1 hour after sign-up"
+msgstr "1 time etter påmelding"
+
+#. %d: number of users that would be deleted.
+#: includes/cev-pro-enqueue.php:204
+msgid "1 user would be deleted on the next run."
+msgstr "1 bruker ville bli slettet ved neste kjøring."
+
+#: includes/admin/cev-pro-admin-settings.php:775
 msgid "10 min"
 msgstr "10 min"
 
-#: includes/admin/cev-pro-admin-settings.php:471
+#: includes/admin/cev-pro-admin-settings.php:1203
+msgid "14 days"
+msgstr "14 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:894
+msgid "14 days (recommended)"
+msgstr "14 dager (anbefalt)"
+
+#: includes/admin/cev-pro-admin-settings.php:1099
 msgid "15 Days"
 msgstr "15 dager"
 
-#: includes/admin/cev-pro-admin-settings.php:325
+#: includes/admin/cev-pro-admin-settings.php:776
 msgid "15 min"
 msgstr "15 min"
 
-#: includes/admin/cev-pro-admin-settings.php:328
+#: includes/admin/cev-pro-admin-settings.php:956
+msgid "180 days"
+msgstr "180 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:779
 msgid "24 Hours"
 msgstr "24 timer"
 
-#: includes/admin/cev-pro-admin-settings.php:472
+#: includes/admin/cev-pro-admin-settings.php:1013
+msgid "24 hours after sign-up"
+msgstr "24 timer etter registrering"
+
+#: includes/admin/cev-pro-admin-settings.php:892
+#: includes/admin/cev-pro-admin-settings.php:1201
+msgid "3 days"
+msgstr "3 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:1014
+msgid "3 days after sign-up"
+msgstr "3 dager etter påmelding"
+
+#: includes/admin/cev-pro-admin-settings.php:1100
 msgid "30 Days"
 msgstr "30 dager"
 
-#: includes/admin/cev-pro-admin-settings.php:326
+#: includes/admin/cev-pro-admin-settings.php:895
+#: includes/admin/cev-pro-admin-settings.php:953
+#: includes/admin/cev-pro-admin-settings.php:1204
+msgid "30 days"
+msgstr "30 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:777
 msgid "30 min"
 msgstr "30 min"
 
-#: includes/admin/cev-pro-admin-settings.php:317
+#: includes/admin/cev-pro-admin-settings.php:957
+msgid "365 days"
+msgstr "365 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:768
 #| msgid "4-digits"
 msgid "4-digit"
 msgstr "4-sifre"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:151
+#: includes/edit-account/class-cev-edit-account-verification.php:160
 #: includes/login-authentication/views/popup-template.php:83
 #: includes/login-authentication/views/preview-popup.php:72
 #| msgid "4-digits code"
 msgid "4-digit code"
 msgstr "4-sifret kode"
 
-#: includes/admin/cev-pro-admin-settings.php:318
+#: includes/admin/cev-pro-admin-settings.php:769
 #| msgid "6-digits"
 msgid "6-digit"
 msgstr "6-sifre"
@@ -89,16 +172,45 @@ msgstr "6-sifre"
 msgid "6-digit code"
 msgstr "6-sifret kode"
 
-#: includes/admin/cev-pro-admin-settings.php:473
+#: includes/two-factor/views/setup-card.php:133
+msgid "6-digit verification code"
+msgstr "6-sifret bekreftelseskode"
+
+#: includes/admin/cev-pro-admin-settings.php:1101
 msgid "60 Days"
 msgstr "60 dager"
 
-#: includes/admin/cev-pro-admin-settings.php:329
+#: includes/admin/cev-pro-admin-settings.php:896
+#: includes/admin/cev-pro-admin-settings.php:954
+msgid "60 days"
+msgstr "60 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:893
+msgid "7 days"
+msgstr "7 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:1202
+msgid "7 days (recommended)"
+msgstr "7 dager (anbefalt)"
+
+#: includes/admin/cev-pro-admin-settings.php:1015
+msgid "7 days after sign-up"
+msgstr "7 dager etter påmelding"
+
+#: includes/admin/cev-pro-admin-settings.php:780
 msgid "72 Hours"
 msgstr "72 timer"
 
+#: includes/admin/cev-pro-admin-settings.php:897
+msgid "90 days"
+msgstr "90 dager"
+
+#: includes/admin/cev-pro-admin-settings.php:955
+msgid "90 days (recommended)"
+msgstr "90 dager (anbefalt)"
+
 #. %1$s: Recipient email address, %2$s: Verification PIN code
-#: includes/edit-account/class-cev-edit-account-verification.php:353
+#: includes/edit-account/class-cev-edit-account-verification.php:362
 #, php-format
 msgid ""
 "<p> Please confirm <strong>%1$s</strong> as your new email address. The "
@@ -109,47 +221,114 @@ msgstr ""
 "Endringen trer ikke i kraft før du bekrefter denne e-postadressen.</p><p> "
 "Din bekreftelseskode: <strong>%2$s</strong> </p>"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:281
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:305
 msgid "A new login OTP email has been sent."
 msgstr "En ny engangskode for pålogging er sendt."
 
-#: includes/login-authentication/class-cev-login-authentication.php:834
+#: includes/login-authentication/class-cev-login-authentication.php:846
 msgid "A new login OTP email is sent."
 msgstr "En ny OTP-e-post for pålogging sendes."
 
-#: includes/admin/cev-pro-admin-user.php:830
+#: includes/admin/cev-pro-admin-settings.php:1004
+msgid ""
+"A reminder is sent at most once per interval per user, capped at 50 sends "
+"per cron run. Customize the email subject, heading, body and CTA button via "
+"the email customizer."
+msgstr ""
+"En påminnelse sendes maksimalt én gang per intervall per bruker, med en "
+"grense på 50 sendinger per cron-kjøring. Tilpass e-postens emne, overskrift, "
+"brødtekst og CTA-knapp via e-posttilpasningsverktøyet."
+
+#: includes/two-factor/views/setup-card.php:102
+msgid "Account"
+msgstr "Konto"
+
+#: includes/admin/cev-pro-admin-settings.php:964
+msgid ""
+"Account-age threshold for deletion. Minimum is 30 days (enforced server-side)"
+". 90 days is recommended — long enough for genuine customers to verify late, "
+"short enough to keep the user table clean."
+msgstr ""
+"Aldersgrense for sletting av konto. Minimum er 30 dager (håndhevet på "
+"serversiden). 90 dager anbefales – lenge nok til at ekte kunder kan bekrefte "
+"sent, kort nok til å holde brukertabellen ren."
+
+#: includes/admin/cev-pro-admin-user.php:828
 msgid "Action type is required."
 msgstr "Handlingstype er obligatorisk."
 
-#: includes/admin/cev-pro-admin-user.php:405
+#: includes/admin/cev-pro-admin-user.php:470
+#: includes/admin/views/cev_users_tab.php:188
 msgid "Actions"
 msgstr "Handlinger"
 
-#: includes/customizer/cev-customizer-options.php:1069
-#: includes/customizer/cev-customizer-options.php:1083
-#: includes/customizer/cev-customizer-options.php:1097
-#: includes/customizer/cev-customizer-options.php:1111
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Active"
+msgstr "Aktiv"
+
+#: includes/two-factor/views/setup-card.php:35
+msgid "Add a 6-digit code from your authenticator app to every login."
+msgstr ""
+"Legg til en 6-sifret kode fra autentiseringsappen din ved hver pålogging."
+
+#: includes/customizer/cev-customizer-options.php:1161
+#: includes/customizer/cev-customizer-options.php:1175
+#: includes/customizer/cev-customizer-options.php:1189
+#: includes/customizer/cev-customizer-options.php:1203
+#: includes/customizer/cev-customizer-options.php:1217
 msgid "Addition Footer Content"
 msgstr "Tilleggsbunntekstinnhold"
+
+#: includes/admin/cev-pro-admin-settings.php:581
+msgid "Additional blocked domains"
+msgstr "Ytterligere blokkerte domener"
 
 #: includes/admin/views/user/user-profile-fields.php:48
 msgid "Admin"
 msgstr "Admin"
 
-#: includes/admin/cev-pro-admin-settings.php:334
+#: includes/admin/cev-pro-admin-settings.php:1207
+msgid ""
+"After a successful 2FA verification, skip the 6-digit code prompt on the "
+"same browser/device for this many days. The user will be asked for a code "
+"again on the first login after this period elapses, or any time they sign in "
+"from a different browser/device."
+msgstr ""
+"Etter en vellykket 2FA-verifisering, hopp over den 6-sifrede "
+"kodeforespørselen på samme nettleser/enhet i så mange dager. Brukeren vil "
+"bli bedt om en kode igjen ved første pålogging etter at denne perioden er "
+"utløpt, eller hver gang de logger på fra en annen nettleser/enhet."
+
+#: includes/admin/cev-pro-admin-settings.php:1170
+msgid "All users"
+msgstr "Alle brukere"
+
+#: includes/admin/cev-pro-admin-settings.php:1172
+msgid "All users EXCEPT selected roles"
+msgstr "Alle brukere UNNTAK av valgte roller"
+
+#: includes/admin/cev-pro-admin-settings.php:785
 msgid "Allow 1 Attempt"
 msgstr "Tillat 1 forsøk"
 
-#: includes/admin/cev-pro-admin-settings.php:335
+#: includes/admin/cev-pro-admin-settings.php:786
 #| msgid "Allow 3 Attempt"
 msgid "Allow 3 Attempts"
 msgstr "Tillat 3 forsøk"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/admin/cev-pro-admin-settings.php:686
+msgid "Allowed domains (only these can sign up)"
+msgstr "Tillatte domener (bare disse kan registrere seg)"
+
+#: includes/admin/cev-pro-admin-settings.php:696
+msgid "Allowlist rejection message"
+msgstr "Melding om avvisning av tillatelsesliste"
+
+#: includes/customizer/cev-customizer-options.php:185
 msgid "Already have an account?"
 msgstr "Har du allerede en konto?"
 
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:155
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:158
 #: includes/customizer/preview/verify_checkout_guest_user.php:101
 msgid "Already have verification code?"
 msgstr "Har du allerede bekreftelseskode?"
@@ -158,7 +337,7 @@ msgstr "Har du allerede bekreftelseskode?"
 msgid "An account is already registered with your email address."
 msgstr "En konto er allerede registrert med e-postadressen din."
 
-#: includes/cev-pro-enqueue.php:164
+#: includes/cev-pro-enqueue.php:290
 msgid ""
 "An account with this email address already exists. Please use a different "
 "email or log in to your existing account."
@@ -166,7 +345,7 @@ msgstr ""
 "Det finnes allerede en konto med denne e-postadressen. Bruk en annen e-"
 "postadresse eller logg på din eksisterende konto."
 
-#: includes/cev-pro-enqueue.php:321
+#: includes/cev-pro-enqueue.php:447
 msgid "An error occurred while verifying. Please try again."
 msgstr "Det oppsto en feil under verifiseringen. Prøv på nytt."
 
@@ -174,49 +353,177 @@ msgstr "Det oppsto en feil under verifiseringen. Prøv på nytt."
 msgid "An unexpected error occurred. Please try again later."
 msgstr "Det oppsto en uventet feil. Prøv igjen senere."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:359
+#: includes/admin/class-wc-customer-email-verification-admin.php:363
+msgid "Analytics"
+msgstr "Analyse"
+
 #: includes/admin/cev-pro-admin-notice.php:233
 msgid "Analytics for WooCommerce Subscriptions"
 msgstr "Analyse for WooCommerce-abonnementer"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:333
+#: includes/signup-verification/cev-pro-signup-ajax.php:369
 msgid "Another request is processing. Please wait a moment and try again."
 msgstr "En annen forespørsel behandles. Vent litt og prøv på nytt."
 
-#: includes/admin/views/cev_users_tab.php:69
+#: includes/admin/views/cev_analytics_tab.php:65
+#: includes/admin/views/cev_users_tab.php:152
 msgid "Apply"
 msgstr "Søke"
 
-#: includes/admin/views/cev_users_tab.php:67
+#: includes/admin/views/cev_users_tab.php:149
 msgid "Apply bulk action"
 msgstr "Bruk massehandling"
 
-#: includes/customizer/cev-customizer-options.php:627
-#: includes/customizer/cev-customizer-options.php:1051
+#: includes/two-factor/class-cev-2fa-login.php:375
+#: includes/two-factor/class-cev-2fa-login.php:610
+msgid "Authentication code"
+msgstr "Autentiseringskode"
+
+#: includes/two-factor/class-cev-2fa-setup.php:274
+msgid "Authenticator-app status for this user."
+msgstr "Status for Autentiseringsapp for denne brukeren."
+
+#: includes/admin/cev-pro-admin-settings.php:872
+#: includes/admin/views/cev_maintenance_tab.php:135
+msgid "Auto-cleanup unverified records"
+msgstr "Automatisk opprydding av ubekreftede poster"
+
+#: includes/admin/cev-pro-admin-settings.php:934
+#: includes/admin/views/cev_maintenance_tab.php:187
+msgid "Auto-delete unverified user accounts"
+msgstr "Slett ubekreftede brukerkontoer automatisk"
+
+#: includes/admin/cev-pro-admin-settings.php:878
+msgid ""
+"Automatically delete pending (unverified) records that have been sitting in "
+"the verification log past the retention window below. Verified records are "
+"never deleted. Helps keep the table from growing unbounded under bot traffic "
+"and supports basic GDPR / data-retention compliance out of the box."
+msgstr ""
+"Slett automatisk ventende (ubekreftede) poster som har ligget i "
+"bekreftelsesloggen etter oppbevaringsvinduet nedenfor. Bekreftede poster "
+"slettes aldri. Bidrar til å forhindre at tabellen vokser ubegrenset under "
+"bottrafikk og støtter grunnleggende GDPR-/dataoppbevaringssamsvar "
+"umiddelbart."
+
+#: includes/customizer/cev-customizer-options.php:644
+#: includes/customizer/cev-customizer-options.php:1143
 msgid "Available Variables"
 msgstr "Tilgjengelige variabler"
 
-#: includes/customizer/cev-customizer-options.php:705
+#: includes/admin/views/cev_analytics_tab.php:196
+msgid "Avg. time to verify"
+msgstr "Gjennomsnittlig tid for verifisering"
+
+#: includes/two-factor/class-cev-2fa-login.php:604
+msgid "Back to login"
+msgstr "Tilbake til innlogging"
+
+#: includes/customizer/cev-customizer-options.php:722
 msgid "Background Color"
 msgstr "Bakgrunnsfarge"
 
-#: includes/customizer/cev-customizer-options.php:717
+#: includes/admin/cev-pro-admin-settings.php:555
+msgid "Block disposable / temporary emails"
+msgstr "Blokker engangs-/midlertidige e-poster"
+
+#: includes/admin/cev-pro-admin-settings.php:717
+msgid "Block specific email addresses"
+msgstr "Blokker bestemte e-postadresser"
+
+#: includes/admin/cev-pro-admin-settings.php:730
+msgid ""
+"Block specific people by their full email address (exact match). Wildcards "
+"are NOT supported here — use the Disposable \"Additional blocked domains\" "
+"field above for domain-level blocks."
+msgstr ""
+"Blokker bestemte personer med deres fullstendige e-postadresse (nøyaktig "
+"samsvar). Jokertegn støttes IKKE her – bruk feltet «Ytterligere blokkerte "
+"domener» ovenfor for blokkeringer på domenenivå."
+
+#: includes/admin/cev-pro-admin-settings.php:735
+msgid "Blocked email addresses"
+msgstr "Blokkerte e-postadresser"
+
+#: includes/admin/cev-pro-admin-settings.php:745
+msgid "Blocked email rejection message"
+msgstr "Avvisningsmelding for blokkert e-post"
+
+#: includes/customizer/cev-customizer-options.php:734
 msgid "Border Color"
 msgstr "Grensefarge"
 
-#: includes/admin/views/cev_users_tab.php:61
+#: includes/admin/views/cev_analytics_tab.php:235
+msgid "Breakdown of registered users by verification state."
+msgstr "Fordeling av registrerte brukere etter verifiseringsstatus."
+
+#: includes/admin/views/cev_maintenance_tab.php:261
+msgid ""
+"Bring lapsed sign-ups back. The plugin emails users who never finished "
+"verifying — at the intervals you choose — with a styled reminder and a one-"
+"click link to complete sign-up."
+msgstr ""
+"Få tilbake utløpte registreringer. Plugin-modulen sender brukere som aldri "
+"har fullført bekreftelsen – med intervallene du velger – en stilig "
+"påminnelse og en ett-klikkslenke for å fullføre registreringen."
+
+#. %s: link to view the built-in disposable domains list.
+#: includes/admin/cev-pro-admin-settings.php:572
+#, php-format
+msgid "Built-in list contains ~3,000 known disposable email domains. %s"
+msgstr "Den innebygde listen inneholder ~3000 kjente engangs-e-postdomener. %s"
+
+#: includes/admin/views/cev_users_tab.php:142
 msgid "Bulk Action"
 msgstr "Massehandling"
 
-#: includes/admin/views/cev_users_tab.php:60
+#: includes/admin/views/cev_users_tab.php:141
 msgid "Bulk action"
 msgstr "Massehandling"
 
-#: includes/admin/views/cev_users_tab.php:55
+#: includes/admin/views/cev_users_tab.php:136
 msgid "Bulk actions"
 msgstr "Massehandlinger"
 
-#: includes/cev-pro-functions.php:618 includes/cev-pro-functions.php:764
-#: includes/cev-pro-enqueue.php:315
+#: includes/cev-pro-enqueue.php:144
+msgid "Bulk send failed."
+msgstr "Massesending mislyktes."
+
+#: includes/cev-pro-enqueue.php:145
+msgid "Bulk send failed. Check your mailer configuration."
+msgstr ""
+"Massesending mislyktes. Sjekk konfigurasjonen av e-postprogrammet ditt."
+
+#: includes/customizer/cev-customizer-options.php:1103
+msgid "Button Link"
+msgstr "Knapplenke"
+
+#: includes/customizer/cev-customizer-options.php:1089
+#: includes/customizer/cev-customizer-options.php:1092
+msgid "Button Text"
+msgstr "Knappetekst"
+
+#: includes/two-factor/class-cev-2fa-login.php:395
+#: includes/two-factor/class-cev-2fa-login.php:635
+msgid ""
+"Can't access your authenticator app? Type one of your recovery codes above "
+"instead (10 characters with a dash)."
+msgstr ""
+"Får du ikke tilgang til autentiseringsappen din? Skriv inn en av "
+"gjenopprettingskodene ovenfor i stedet (10 tegn med bindestrek)."
+
+#: includes/cev-pro-enqueue.php:162
+#: includes/two-factor/class-cev-2fa-setup.php:434
+msgid "Cancel"
+msgstr "Kansellere"
+
+#: includes/two-factor/views/setup-card.php:144
+msgid "Cancel setup"
+msgstr "Avbryt oppsettet"
+
+#: includes/cev-pro-functions.php:612 includes/cev-pro-functions.php:882
+#: includes/cev-pro-enqueue.php:441
 #| msgid "Cancle Verification"
 msgid "Cancel Verification"
 msgstr "Avbryt bekreftelse"
@@ -236,28 +543,28 @@ msgstr "CAPTCHA-verifiseringsfeil. Prøv på nytt."
 msgid "CAPTCHA verification failed. Please try again."
 msgstr "CAPTCHA-verifisering mislyktes. Prøv på nytt."
 
-#: includes/customizer/cev-customizer-options.php:323
-#: includes/customizer/cev-customizer-options.php:679
+#: includes/customizer/cev-customizer-options.php:340
+#: includes/customizer/cev-customizer-options.php:696
 msgid "Center"
 msgstr "Senter"
 
-#: includes/cev-pro-functions.php:1088
+#: includes/cev-pro-functions.php:1200
 msgid "Change Password"
 msgstr "Bytt passord"
 
-#: includes/cev-pro-functions.php:626
+#: includes/cev-pro-functions.php:620
 msgid "Change Password Button"
 msgstr "Endre passord-knapp"
 
-#: includes/customizer/cev-customizer-options.php:812
+#: includes/customizer/cev-customizer-options.php:829
 msgid "Checkout"
 msgstr "Sjekk ut"
 
-#: includes/customizer/cev-customizer-options.php:436
+#: includes/customizer/cev-customizer-options.php:453
 msgid "Checkout Email Popup"
 msgstr "Popup-e-post for kassen"
 
-#: includes/customizer/cev-customizer-options.php:437
+#: includes/customizer/cev-customizer-options.php:454
 msgid "Checkout OTP Popup"
 msgstr "Kasse-engangskode-popup"
 
@@ -265,45 +572,133 @@ msgstr "Kasse-engangskode-popup"
 msgid "Checkout verification is disabled."
 msgstr "Betalingsverifisering er deaktivert."
 
-#: includes/admin/cev-pro-admin-settings.php:248
+#: includes/admin/cev-pro-admin-settings.php:473
 #| msgid "Checkout Verification type"
 msgid "Checkout Verification Type"
 msgstr "Checkout-verifisering"
 
-#: includes/cev-pro-hooks.php:254
+#: includes/cev-pro-hooks.php:289
 msgid "Checkout via the Store API is disabled."
 msgstr "Betaling via Store API er deaktivert."
 
-#: includes/admin/cev-pro-admin-settings.php:355
+#: includes/admin/cev-pro-admin-settings.php:806
 #| msgid "Choose if you wish to set expiry time to the OTP / link."
 msgid "Choose if you wish to set expiry time to the OTP."
 msgstr "Velg om du vil angi utløpstid for engangskoden/lenken."
 
+#. 1: number of records deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:236
+#, php-format
+msgid "Cleaned %1$d record older than %2$d days."
+msgid_plural "Cleaned %1$d records older than %2$d days."
+msgstr[0] "Ryddet %1$d oppføring eldre enn %2$d dager."
+msgstr[1] "Ryddet %1$d poster eldre enn %2$d dager."
+
+#: includes/cev-pro-enqueue.php:135
+msgid "Cleanup complete."
+msgstr "Opprydding fullført."
+
+#: includes/cev-pro-enqueue.php:136
+msgid "Cleanup failed."
+msgstr "Opprydding mislyktes."
+
+#: includes/admin/views/cev_maintenance_tab.php:158
+msgid "Cleanup has not run yet."
+msgstr "Opprydding har ikke pågått ennå."
+
+#: includes/cev-pro-maintenance.php:227
+msgid "Cleanup query failed. Check the error log."
+msgstr "Oppryddingsforespørselen mislyktes. Sjekk feilloggen."
+
+#: includes/cev-pro-enqueue.php:137
+msgid "Cleanup request failed."
+msgstr "Oppryddingsforespørselen mislyktes."
+
+#: includes/two-factor/views/setup-card.php:55
+msgid "Click \"Start setup\" below."
+msgstr "Klikk på «Start oppsettet» nedenfor."
+
 #: includes/signup-verification/views/cev-signup-popup.php:92
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:182
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:185
 msgid "Close popup"
 msgstr "Lukk popup-vinduet"
 
-#: includes/customizer/cev-customizer-options.php:318
+#: includes/admin/cev-pro-admin-analytics.php:701
+msgid "Code verified"
+msgstr "Koden bekreftet"
+
+#: templates/emails/cev-reengagement-email.php:40
+#: includes/customizer/cev-customizer-options.php:231
+msgid "Complete sign up"
+msgstr "Fullfør registreringen"
+
+#: includes/admin/cev-pro-admin-settings.php:632
+msgid ""
+"Confirm the email's domain has a mail server before generating an OTP. "
+"Catches typos like gmial.com, fake bot domains, and dead inboxes. Off by "
+"default — DNS lookups can be slow on some hosts."
+msgstr ""
+"Bekreft at e-postdomenet har en e-postserver før du genererer en engangskode."
+" Fanger opp skrivefeil som gmial.com, falske botdomener og døde innbokser. "
+"Av som standard – DNS-oppslag kan være trege på enkelte verter."
+
+#: includes/customizer/cev-customizer-options.php:335
 msgid "Content Align"
 msgstr "Innholdsjustering"
 
-#: includes/customizer/cev-customizer-options.php:674
+#: includes/customizer/cev-customizer-options.php:691
 msgid "Content align"
 msgstr "Innhold justeres"
 
-#: includes/customizer/cev-customizer-options.php:349
-#: includes/customizer/cev-customizer-options.php:690
+#: includes/customizer/cev-customizer-options.php:366
+#: includes/customizer/cev-customizer-options.php:707
 msgid "Content Padding"
 msgstr "Innholdspolstring"
 
-#: includes/customizer/cev-customizer-options.php:334
+#: includes/customizer/cev-customizer-options.php:351
 msgid "Content Width"
 msgstr "Innholdsbredde"
 
-#: includes/customizer/cev-customizer-options.php:659
+#: includes/customizer/cev-customizer-options.php:676
 msgid "Content width"
 msgstr "Innholdsbredde"
+
+#: includes/two-factor/class-cev-2fa-setup.php:426
+msgid "Copied to clipboard."
+msgstr "Kopiert til utklippstavlen."
+
+#: includes/two-factor/views/setup-card.php:91
+msgid "Copy key"
+msgstr "Kopier nøkkel"
+
+#: includes/two-factor/views/setup-card.php:191
+msgid "Copy to clipboard"
+msgstr "Kopier til utklippstavlen"
+
+#: includes/cev-pro-maintenance.php:1600
+msgid "Could not resolve current user."
+msgstr "Kunne ikke løse gjeldende bruker."
+
+#: includes/cev-pro-enqueue.php:142
+msgid "Could not send reminder."
+msgstr "Kunne ikke sende påminnelsen."
+
+#: includes/cev-pro-enqueue.php:143
+msgid "Could not send reminder. Check your mailer configuration."
+msgstr ""
+"Kunne ikke sende påminnelsen. Sjekk konfigurasjonen av e-postprogrammet ditt."
+
+#: includes/two-factor/class-cev-2fa-setup.php:427
+msgid "Couldn't copy automatically. Select the codes and copy them manually."
+msgstr "Kunne ikke kopiere automatisk. Velg kodene og kopier dem manuelt."
+
+#: includes/admin/views/cev_analytics_tab.php:56
+msgid "Custom range…"
+msgstr "Tilpasset utvalg…"
+
+#: includes/admin/views/cev_users_tab.php:186
+msgid "Customer"
+msgstr "Kunde"
 
 #. Name of the plugin
 #: includes/admin/views/page-header.php:21
@@ -311,7 +706,7 @@ msgid "Customer Email Verification"
 msgstr "Kundes e-postbekreftelse"
 
 #. Parent menu slug.
-#: includes/admin/class-wc-customer-email-verification-admin.php:165
+#: includes/admin/class-wc-customer-email-verification-admin.php:180
 msgid "Customer Verification"
 msgstr "Kundeverifisering"
 
@@ -319,24 +714,57 @@ msgstr "Kundeverifisering"
 msgid "Customer verification"
 msgstr "Kundebekreftelse"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:267
-#: includes/admin/class-wc-customer-email-verification-admin.php:273
+#: includes/admin/class-wc-customer-email-verification-admin.php:334
+#: includes/admin/class-wc-customer-email-verification-admin.php:340
 msgid "Customize"
 msgstr "Tilpass"
 
-#: includes/admin/views/cev_users_tab.php:62
-#: includes/admin/views/cev_users_tab.php:99
-#: includes/admin/views/cev_users_tab.php:154
+#: includes/admin/views/cev_maintenance_tab.php:263
+msgid "Customize email →"
+msgstr "Tilpass e-post →"
+
+#: includes/admin/views/cev_analytics_tab.php:206
+msgid "Daily activity across the selected period."
+msgstr "Daglig aktivitet i den valgte perioden."
+
+#: includes/admin/views/cev_analytics_tab.php:50
+msgid "Date range"
+msgstr "Datoperiode"
+
+#: includes/cev-pro-enqueue.php:161 includes/admin/views/cev_users_tab.php:143
+#: includes/admin/views/cev_users_tab.php:309
 msgid "Delete"
 msgstr "Slett"
 
-#. %s: Email address
-#: includes/admin/views/cev_users_tab.php:148
-#, php-format
-msgid "Delete entry for %s"
-msgstr "Slett oppføring for %s"
+#: includes/admin/cev-pro-admin-settings.php:961
+msgid "Delete after"
+msgstr "Slett etter"
 
-#: includes/customizer/cev-customizer-options.php:236
+#: includes/cev-pro-enqueue.php:182
+msgid "Delete now"
+msgstr "Slett nå"
+
+#: includes/admin/cev-pro-admin-settings.php:901
+msgid "Delete pending records after"
+msgstr "Slett ventende poster etter"
+
+#: includes/cev-pro-enqueue.php:156
+msgid "Delete selected users?"
+msgstr "Slette valgte brukere?"
+
+#: includes/cev-pro-enqueue.php:165
+msgid "Delete this entry?"
+msgstr "Slette denne oppføringen?"
+
+#. 1: number of users deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:794
+#, php-format
+msgid "Deleted %1$d unverified user account older than %2$d days."
+msgid_plural "Deleted %1$d unverified user accounts older than %2$d days."
+msgstr[0] "Slettet %1$d ubekreftet brukerkonto som er eldre enn %2$d dager."
+msgstr[1] "Slettet %1$d ubekreftede brukerkontoer som er eldre enn %2$d dager."
+
+#: includes/customizer/cev-customizer-options.php:253
 msgid "Design"
 msgstr "Design"
 
@@ -347,17 +775,17 @@ msgstr "Design"
 msgid "Didn't receive an email? <strong>%s</strong>"
 msgstr "Fikk du ikke en e-post? <strong>%s </strong>"
 
-#: includes/customizer/cev-customizer-options.php:167
-#: includes/customizer/cev-customizer-options.php:172
-#: includes/customizer/cev-customizer-options.php:184
+#: includes/customizer/cev-customizer-options.php:174
+#: includes/customizer/cev-customizer-options.php:179
+#: includes/customizer/cev-customizer-options.php:191
 msgid "Didn't receive an email? <strong>{cev_resend_verification}</strong>"
 msgstr "Fikk du ikke en e-post? <strong> {cev_resend_verification} </strong>"
 
-#: includes/admin/cev-pro-admin-settings.php:336
+#: includes/admin/cev-pro-admin-settings.php:787
 msgid "Disable Resend"
 msgstr "Deaktiver send på nytt"
 
-#: includes/admin/cev-pro-admin-settings.php:294
+#: includes/admin/cev-pro-admin-settings.php:519
 msgid "Disable WooCommerce Store API Checkout"
 msgstr "Deaktiver WooCommerce Store API-betaling"
 
@@ -377,16 +805,53 @@ msgstr "Avskjedige"
 msgid "Dismiss this notice."
 msgstr "Avvis denne meldingen."
 
+#: includes/class-cev-email-validation.php:234
+#: includes/admin/cev-pro-admin-settings.php:609
+msgid ""
+"Disposable email addresses aren't allowed. Please use a permanent address."
+msgstr ""
+"Engangs-e-postadresser er ikke tillatt. Vennligst bruk en permanent adresse."
+
+#: includes/admin/cev-pro-admin-settings.php:606
+msgid "Disposable rejection message"
+msgstr "Engangs avvisningsmelding"
+
 #: includes/admin/views/activity_panel.php:46
 #: includes/admin/views/activity_panel.php:51
 msgid "Documentation"
 msgstr "Dokumentasjon"
 
-#: includes/customizer/cev-customizer-options.php:813
+#: includes/admin/cev-pro-admin-settings.php:1199
+msgid "Don't remember — ask for code every login"
+msgstr "Husker ikke – be om kode hver gang du logger inn"
+
+#: includes/two-factor/views/setup-card.php:194
+msgid "Download as text file"
+msgstr "Last ned som tekstfil"
+
+#: includes/two-factor/views/setup-card.php:186
+msgid ""
+"Each code can be used ONCE if you lose access to your authenticator app. "
+"Store them somewhere safe (password manager, printed copy in a drawer). They "
+"will not be shown again."
+msgstr ""
+"Hver kode kan brukes ÉN GANG hvis du mister tilgangen til "
+"autentiseringsappen din. Oppbevar dem et trygt sted (passordbehandler, "
+"utskrevet kopi i en skuff). De vil ikke vises igjen."
+
+#: includes/admin/cev-pro-admin-settings.php:1020
+msgid ""
+"Each user gets at most one email per interval, ever. Pick whatever cadence "
+"matches your brand voice."
+msgstr ""
+"Hver bruker mottar maksimalt én e-post per intervall. Velg den kadensen som "
+"samsvarer med merkevarens stemme."
+
+#: includes/customizer/cev-customizer-options.php:830
 msgid "Edit Account Email"
 msgstr "Rediger konto-e-postadresse"
 
-#: includes/admin/views/cev_users_tab.php:97
+#: includes/cev-pro-enqueue.php:209
 msgid "Email"
 msgstr "E-post"
 
@@ -395,90 +860,110 @@ msgstr "E-post"
 msgid "Email address"
 msgstr "Epostadresse"
 
-#: includes/cev-pro-enqueue.php:309
+#: includes/cev-pro-enqueue.php:435
 msgid "Email address is already verified"
 msgstr "E-postadressen er allerede bekreftet"
 
-#: includes/cev-pro-enqueue.php:307
+#: includes/cev-pro-enqueue.php:433
 msgid "Email address verified"
 msgstr "E-postadresse bekreftet"
 
-#: includes/customizer/cev-customizer-options.php:266
-#: includes/customizer/cev-customizer-options.php:975
-#: includes/customizer/cev-customizer-options.php:978
-#: includes/customizer/cev-customizer-options.php:1016
-#: includes/customizer/cev-customizer-options.php:1019
+#: includes/customizer/cev-customizer-options.php:1075
+#: includes/customizer/cev-customizer-options.php:1078
+msgid "Email Body"
+msgstr "E-postens brødtekst"
+
+#: includes/customizer/cev-customizer-options.php:283
+#: includes/customizer/cev-customizer-options.php:993
+#: includes/customizer/cev-customizer-options.php:996
+#: includes/customizer/cev-customizer-options.php:1034
+#: includes/customizer/cev-customizer-options.php:1037
 msgid "Email Content"
 msgstr "E-postinnhold"
 
-#: includes/customizer/cev-customizer-options.php:851
-#: includes/customizer/cev-customizer-options.php:854
-#: includes/customizer/cev-customizer-options.php:865
-#: includes/customizer/cev-customizer-options.php:868
-#: includes/customizer/cev-customizer-options.php:920
-#: includes/customizer/cev-customizer-options.php:923
-#: includes/customizer/cev-customizer-options.php:961
-#: includes/customizer/cev-customizer-options.php:964
-#: includes/customizer/cev-customizer-options.php:1002
-#: includes/customizer/cev-customizer-options.php:1005
+#: includes/customizer/cev-customizer-options.php:869
+#: includes/customizer/cev-customizer-options.php:872
+#: includes/customizer/cev-customizer-options.php:883
+#: includes/customizer/cev-customizer-options.php:886
+#: includes/customizer/cev-customizer-options.php:938
+#: includes/customizer/cev-customizer-options.php:941
+#: includes/customizer/cev-customizer-options.php:979
+#: includes/customizer/cev-customizer-options.php:982
+#: includes/customizer/cev-customizer-options.php:1020
+#: includes/customizer/cev-customizer-options.php:1023
+#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:1064
 msgid "Email Heading"
 msgstr "E-postoverskrift"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:465
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:516
 msgid "Email is already verified in this session."
 msgstr "E-postadressen er allerede bekreftet i denne økten."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:468
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:118
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:270
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:347
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
+#: includes/signup-verification/cev-pro-signup-ajax.php:504
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:131
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:291
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:381
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:496
 msgid "Email is already verified."
 msgstr "E-postadressen er allerede bekreftet."
 
-#: includes/cev-pro-enqueue.php:306
+#: includes/cev-pro-enqueue.php:432
 msgid "Email is Invalid"
 msgstr "E-postadressen er ugyldig"
 
-#: includes/cev-pro-enqueue.php:305
+#: includes/cev-pro-enqueue.php:431
 msgid "Email is required for verification"
 msgstr "E-postadresse kreves for bekreftelse"
 
-#: includes/cev-pro-enqueue.php:163
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:411
+#: includes/cev-pro-enqueue.php:289
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
 msgid "Email is required."
 msgstr "E-post er påkrevd."
 
-#: includes/customizer/cev-customizer-options.php:258
+#: includes/admin/cev-pro-admin-settings.php:997
+msgid ""
+"Email registered users who never finished verifying — at the configured "
+"intervals after sign-up — to bring them back. The email content is fully "
+"customizable through the email customizer."
+msgstr ""
+"Send e-post til registrerte brukere som aldri har fullført verifiseringen – "
+"med de konfigurerte intervallene etter registrering – for å få dem tilbake. "
+"E-postinnholdet kan tilpasses fullt ut gjennom e-posttilpasningsverktøyet."
+
+#: includes/customizer/cev-customizer-options.php:275
 msgid "Email Style"
 msgstr "E-poststil"
 
-#: includes/customizer/cev-customizer-options.php:825
-#: includes/customizer/cev-customizer-options.php:828
-#: includes/customizer/cev-customizer-options.php:838
-#: includes/customizer/cev-customizer-options.php:841
-#: includes/customizer/cev-customizer-options.php:907
-#: includes/customizer/cev-customizer-options.php:910
-#: includes/customizer/cev-customizer-options.php:948
-#: includes/customizer/cev-customizer-options.php:951
-#: includes/customizer/cev-customizer-options.php:989
-#: includes/customizer/cev-customizer-options.php:992
+#: includes/customizer/cev-customizer-options.php:843
+#: includes/customizer/cev-customizer-options.php:846
+#: includes/customizer/cev-customizer-options.php:856
+#: includes/customizer/cev-customizer-options.php:859
+#: includes/customizer/cev-customizer-options.php:925
+#: includes/customizer/cev-customizer-options.php:928
+#: includes/customizer/cev-customizer-options.php:966
+#: includes/customizer/cev-customizer-options.php:969
+#: includes/customizer/cev-customizer-options.php:1007
+#: includes/customizer/cev-customizer-options.php:1010
+#: includes/customizer/cev-customizer-options.php:1048
+#: includes/customizer/cev-customizer-options.php:1051
 msgid "Email Subject"
 msgstr "E-post Emne"
 
-#: includes/customizer/cev-customizer-options.php:806
+#: includes/customizer/cev-customizer-options.php:823
 msgid "Email Type"
 msgstr "E-posttype"
 
 #. Page title.
-#: includes/admin/cev-pro-admin-user.php:404
-#: includes/admin/class-wc-customer-email-verification-admin.php:166
+#: includes/admin/cev-pro-admin-user.php:469
+#: includes/admin/class-wc-customer-email-verification-admin.php:181
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:124
 #| msgid "Email verification"
 msgid "Email Verification"
 msgstr "Epostbekreftelse"
 
-#: templates/emails/cev-email-verification.php:45
+#: templates/emails/cev-login-authentication.php:47
+#: templates/emails/cev-email-verification.php:44
 #: includes/signup-verification/views/cev-signup-popup.php:101
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:79
 #: includes/customizer/preview/verify_checkout_guest_user.php:78
@@ -488,12 +973,12 @@ msgstr "Epostbekreftelse"
 msgid "Email verification"
 msgstr "Link til bekreftelse av e-post"
 
-#: includes/cev-pro-enqueue.php:301
-#: includes/checkout-verification/class-cev-checkout-verification.php:540
+#: includes/cev-pro-enqueue.php:427
+#: includes/checkout-verification/class-cev-checkout-verification.php:546
 msgid "Email verification code"
 msgstr "E-postbekreftelseskode"
 
-#: includes/admin/views/admin_options_settings.php:43
+#: includes/admin/views/admin_options_settings.php:58
 msgid "Email verification settings"
 msgstr "Innstillinger for bekreftelse av e-post"
 
@@ -501,41 +986,72 @@ msgstr "Innstillinger for bekreftelse av e-post"
 msgid "Email verification status:"
 msgstr "Bekreftelsesstatus for e-post:"
 
-#: includes/admin/cev-pro-admin-settings.php:388
+#: includes/admin/cev-pro-admin-settings.php:840
 #| msgid "Email verification success message"
 msgid "Email Verification Success Message"
 msgstr "Melding om bekreftelse av e-post"
 
-#: includes/cev-pro-enqueue.php:322
+#: includes/admin/class-wc-customer-email-verification-admin.php:692
+msgid "Email verification success message"
+msgstr "Melding om vellykket e-postbekreftelse"
+
+#: includes/cev-pro-enqueue.php:448
 msgid "Email verified successfully"
 msgstr "E-postadressen er bekreftet"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:229
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:246
 msgid "Email verified successfully."
 msgstr "E-postadressen er bekreftet."
 
-#: includes/admin/cev-pro-admin-settings.php:237
+#: includes/cev-pro-enqueue.php:194
+msgid "Enable"
+msgstr "Aktiver"
+
+#: includes/admin/cev-pro-admin-settings.php:1153
+msgid "Enable Authenticator App 2FA"
+msgstr "Aktiver Authenticator-appen 2FA"
+
+#: includes/cev-pro-enqueue.php:185
+msgid "Enable auto-delete of unverified user accounts?"
+msgstr "Aktiver automatisk sletting av ubekreftede brukerkontoer?"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:664
+#: includes/admin/cev-pro-admin-settings.php:462
 msgid "Enable Checkout Verification"
 msgstr "Aktiver Checkout Verification"
 
-#: includes/admin/cev-pro-admin-settings.php:415
+#: includes/admin/class-wc-customer-email-verification-admin.php:700
+#: includes/admin/cev-pro-admin-settings.php:1043
 msgid "Enable Login Authentication"
 msgstr "Aktiver påloggingsautentisering"
 
-#: includes/admin/cev-pro-admin-settings.php:219
+#: includes/admin/class-wc-customer-email-verification-admin.php:660
+#: includes/admin/cev-pro-admin-settings.php:444
 msgid "Enable Signup Verification"
 msgstr "Aktiver registreringsbekreftelse"
 
-#: includes/admin/cev-pro-admin-settings.php:270
+#: includes/admin/cev-pro-admin-settings.php:495
 msgid "Enable the email verification on the cart page"
 msgstr "Aktiver e-postbekreftelse på handlevognen"
 
-#: includes/cev-pro-enqueue.php:165
+#: includes/two-factor/class-cev-2fa-setup.php:422
+msgid "Enabling…"
+msgstr "Aktiverer…"
+
+#: includes/cev-pro-enqueue.php:291
 msgid "Enter a valid email address."
 msgstr "Skriv inn en gyldig e-postadresse."
 
+#: includes/two-factor/class-cev-2fa-setup.php:420
+msgid "Enter the 6-digit code from your app."
+msgstr "Skriv inn den 6-sifrede koden fra appen din."
+
+#: includes/two-factor/views/setup-card.php:120
+msgid "Enter the 6-digit code your app shows"
+msgstr "Skriv inn den 6-sifrede koden som appen din viser"
+
 #: includes/signup-verification/views/cev-signup-popup.php:116
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:237
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:238
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:95
 #: includes/customizer/preview/preview_cev_popup_page.php:80
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:83
@@ -547,25 +1063,49 @@ msgstr "Skriv inn bekreftelseskoden"
 msgid "Enter your email address"
 msgstr "Skriv inn din epostadresse"
 
+#: includes/cev-pro-enqueue.php:131
+msgid "Error deleting user."
+msgstr "Feil ved sletting av bruker."
+
+#: includes/cev-pro-enqueue.php:130
+msgid "Error deleting users."
+msgstr "Feil ved sletting av brukere."
+
+#: includes/admin/cev-pro-admin-settings.php:595
+msgid "Excluded domains (always allowed)"
+msgstr "Ekskluderte domener (alltid tillatt)"
+
+#: includes/admin/views/cev_users_tab.php:162
+msgid "Export CSV"
+msgstr "Eksporter CSV"
+
+#: includes/admin/views/cev_users_tab.php:159
+msgid "Export verification log to CSV"
+msgstr "Eksporter verifiseringslogg til CSV"
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:345
+#: includes/admin/cev-pro-admin-user.php:410
 msgid "Failed to delete ID: %d"
 msgstr "Kunne ikke slette ID: %d"
 
-#: includes/admin/cev-pro-admin-user.php:377
+#: includes/admin/cev-pro-admin-user.php:442
 msgid "Failed to delete log entries."
 msgstr "Kunne ikke slette loggoppføringene."
 
-#: includes/admin/cev-pro-admin-user.php:267
+#: includes/admin/cev-pro-admin-user.php:332
 msgid "Failed to delete user log."
 msgstr "Kunne ikke slette brukerloggen."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:265
+#: includes/cev-pro-enqueue.php:125
+msgid "Failed to save settings."
+msgstr "Kunne ikke lagre innstillingene."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:289
 msgid "Failed to send OTP email. Please try again later."
 msgstr "Kunne ikke sende engangskode-e-post. Prøv på nytt senere."
 
 #: includes/class-cev-ajax-response.php:183
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:531
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:582
 msgid "Failed to send verification email. Please try again later."
 msgstr "Kunne ikke sende bekreftelses-e-posten. Prøv på nytt senere."
 
@@ -573,25 +1113,45 @@ msgstr "Kunne ikke sende bekreftelses-e-posten. Prøv på nytt senere."
 msgid "Filter"
 msgstr "Filter"
 
-#: includes/customizer/cev-customizer-options.php:729
+#: includes/customizer/cev-customizer-options.php:228
+msgid "Finish setting up your {site_title} account"
+msgstr "Fullfør oppsettet av {site_title}-kontoen din"
+
+#: includes/customizer/cev-customizer-options.php:746
 msgid "Font Color"
 msgstr "Skriftfarge"
 
-#: includes/customizer/cev-customizer-options.php:475
-#: includes/customizer/cev-customizer-options.php:478
-#: includes/customizer/cev-customizer-options.php:517
-#: includes/customizer/cev-customizer-options.php:520
-#: includes/customizer/cev-customizer-options.php:559
-#: includes/customizer/cev-customizer-options.php:562
-#: includes/customizer/cev-customizer-options.php:601
-#: includes/customizer/cev-customizer-options.php:604
-#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:492
+#: includes/customizer/cev-customizer-options.php:495
+#: includes/customizer/cev-customizer-options.php:534
+#: includes/customizer/cev-customizer-options.php:537
+#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:579
+#: includes/customizer/cev-customizer-options.php:618
+#: includes/customizer/cev-customizer-options.php:621
+#: includes/customizer/cev-customizer-options.php:1153
 msgid "Footer Content"
 msgstr "Bunntekstinnhold"
 
-#: includes/admin/views/admin_options_settings.php:66
+#: includes/admin/views/cev_analytics_tab.php:61
+msgid "From date"
+msgstr "Fra dato"
+
+#: includes/admin/views/admin_options_settings.php:77
 msgid "General Settings"
 msgstr "Generelle innstillinger"
+
+#: includes/two-factor/class-cev-2fa-setup.php:436
+msgid "Generate new codes"
+msgstr "Generer nye koder"
+
+#: includes/two-factor/views/setup-card.php:170
+msgid "Generate new recovery codes"
+msgstr "Generer nye gjenopprettingskoder"
+
+#: includes/two-factor/class-cev-2fa-setup.php:424
+msgid "Generating…"
+msgstr "Genererer…"
 
 #. %s: Link to Analytics for WooCommerce Subscriptions product page
 #: includes/admin/cev-pro-admin-notice.php:232
@@ -608,38 +1168,34 @@ msgstr ""
 msgid "Get Support"
 msgstr "Få støtte"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:237
-msgid "Go Pro"
-msgstr "Bli proff"
-
-#: includes/customizer/cev-customizer-options.php:400
+#: includes/customizer/cev-customizer-options.php:417
 msgid "Header Font Size"
 msgstr "Skriftstørrelse på topptekst"
 
-#: includes/customizer/cev-customizer-options.php:777
+#: includes/customizer/cev-customizer-options.php:794
 msgid "Header font size"
 msgstr "Topptekststørrelse"
 
-#: includes/customizer/cev-customizer-options.php:372
+#: includes/customizer/cev-customizer-options.php:389
 msgid "Header Image"
 msgstr "Overskriftsbilde"
 
-#: includes/customizer/cev-customizer-options.php:749
+#: includes/customizer/cev-customizer-options.php:766
 msgid "Header image"
 msgstr "Topptekstbilde"
 
-#: includes/customizer/cev-customizer-options.php:447
-#: includes/customizer/cev-customizer-options.php:450
-#: includes/customizer/cev-customizer-options.php:489
-#: includes/customizer/cev-customizer-options.php:492
-#: includes/customizer/cev-customizer-options.php:531
-#: includes/customizer/cev-customizer-options.php:534
-#: includes/customizer/cev-customizer-options.php:573
-#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:464
+#: includes/customizer/cev-customizer-options.php:467
+#: includes/customizer/cev-customizer-options.php:506
+#: includes/customizer/cev-customizer-options.php:509
+#: includes/customizer/cev-customizer-options.php:548
+#: includes/customizer/cev-customizer-options.php:551
+#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:593
 msgid "Header Text"
 msgstr "Overskriftstekst"
 
-#: includes/customizer/cev-customizer-options.php:189
+#: includes/customizer/cev-customizer-options.php:196
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -694,7 +1250,7 @@ msgstr ""
 "\n"
 "Takk"
 
-#: includes/customizer/cev-customizer-options.php:207
+#: includes/customizer/cev-customizer-options.php:214
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -704,10 +1260,8 @@ msgstr ""
 #| "We wanted to make sure it was you. Please verify your account using this "
 #| "OTP: <strong>{login_otp}</strong>\n"
 #| "\n"
-#| "If you don't recognize this activity, click the button below to change "
-#| "your password right away.\n"
-#| "\n"
-#| "{cev_change_pw_btn}\n"
+#| "If you don't recognize this activity, please change your password right "
+#| "away.\n"
 #| "\n"
 #| "Thanks"
 msgid ""
@@ -717,27 +1271,51 @@ msgid ""
 "{login_device}\n"
 "\n"
 "We wanted to make sure it was you. Please verify your account using this OTP:"
-" <strong>{login_otp}</strong>\n"
+"\n"
+"\n"
+"{login_otp}\n"
 "\n"
 "If you don't recognize this activity, please change your password right away."
 "\n"
 "\n"
 "Thanks"
 msgstr ""
-"Hei, {cev_display_name}\n"
+"Hei {cev_display_name},\n"
 "\n"
-"Det ble en ny pålogging til {site_title}-kontoen din fra {login_browser} på "
+"Det var en ny pålogging til {site_title}-kontoen din fra {login_browser} på "
 "{login_device}\n"
 "\n"
-"Vi ville forsikre oss om at det var deg. Bekreft kontoen din ved å bruke "
-"denne engangskoden: <strong>{login_otp}</strong>\n"
+"Vi ville forsikre oss om at det var deg. Vennligst bekreft kontoen din ved "
+"hjelp av denne engangskoden:\n"
 "\n"
-"Hvis du ikke gjenkjenner denne aktiviteten, klikk på knappen nedenfor for å "
-"endre passordet ditt med en gang.\n"
+"{login_otp}\n"
 "\n"
-"{cev_change_pw_btn}\n"
+"Hvis du ikke gjenkjenner denne aktiviteten, må du endre passordet ditt med "
+"en gang.\n"
 "\n"
 "Takk"
+
+#: includes/customizer/cev-customizer-options.php:230
+msgid ""
+"Hi {cev_display_name},\n"
+"\n"
+"You started creating an account at {site_title} but never finished verifying "
+"your email. Click the button below to come back and complete your "
+"registration."
+msgstr ""
+"Hei {cev_display_name},\n"
+"\n"
+"Du begynte å opprette en konto på {site_title}, men fullførte aldri "
+"bekreftelsen av e-postadressen din. Klikk på knappen nedenfor for å komme "
+"tilbake og fullføre registreringen."
+
+#: includes/cev-pro-enqueue.php:212
+msgid "Hide preview"
+msgstr "Skjul forhåndsvisning"
+
+#: includes/admin/views/cev_analytics_tab.php:222
+msgid "How many of your signups complete verification."
+msgstr "Hvor mange av registreringene dine fullfører bekreftelse."
 
 #. URI of the plugin
 msgid "http://woocommerce.com/products/customer-email-verification/"
@@ -747,56 +1325,107 @@ msgstr "http://woocommerce.com/products/customer-email-verification/"
 msgid "https://www.zorem.com"
 msgstr "https://www.zorem.com"
 
-#: includes/customizer/cev-customizer-options.php:385
-#: includes/customizer/cev-customizer-options.php:762
+#: includes/two-factor/views/setup-card.php:197
+msgid "I've saved them"
+msgstr "Jeg har reddet dem"
+
+#: includes/customizer/cev-customizer-options.php:402
+#: includes/customizer/cev-customizer-options.php:779
 msgid "Image Width"
 msgstr "Bildebredde"
 
-#: includes/admin/cev-pro-admin-settings.php:211
+#: includes/two-factor/views/setup-card.php:81
+msgid ""
+"In your authenticator app, choose 'Enter a setup key' (or 'Add manually'), "
+"set type to Time-based, then paste:"
+msgstr ""
+"I autentiseringsappen din velger du «Skriv inn en konfigurasjonsnøkkel» "
+"(eller «Legg til manuelt»), angir typen til Tidsbasert, og limer deretter "
+"inn:"
+
+#: includes/two-factor/class-cev-2fa-login.php:306
+msgid ""
+"Incorrect code. Make sure the time on your phone is correct, then try the "
+"latest code your app shows."
+msgstr ""
+"Feil kode. Sørg for at tiden på telefonen din er riktig, og prøv deretter "
+"den nyeste koden som appen din viser."
+
+#: includes/two-factor/class-cev-2fa-login.php:513
+msgid ""
+"Incorrect code. Make sure your phone's clock is correct, then try the latest "
+"code your app shows."
+msgstr ""
+"Feil kode. Sørg for at klokken på telefonen din er riktig, og prøv deretter "
+"den nyeste koden som appen din viser."
+
+#: includes/admin/cev-pro-admin-settings.php:436
 msgid "Inline"
 msgstr "På linje"
 
-#: includes/admin/cev-pro-admin-user.php:864
+#: includes/two-factor/views/setup-card.php:54
+msgid ""
+"Install an authenticator app on your phone (Google Authenticator, Authy, "
+"Microsoft Authenticator, 1Password — any of them work)."
+msgstr ""
+"Installer en autentiseringsapp på telefonen din (Google Authenticator, Authy,"
+" Microsoft Authenticator, 1Password – alle av dem fungerer)."
+
+#: includes/admin/cev-pro-admin-user.php:858
 msgid "Invalid action type."
 msgstr "Ugyldig handlingstype."
 
+#: includes/class-cev-email-validation.php:113
 #: includes/class-cev-ajax-response.php:105
-#: includes/signup-verification/cev-pro-signup-ajax.php:446
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:423
+#: includes/signup-verification/cev-pro-signup-ajax.php:482
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:457
 msgid "Invalid email address."
 msgstr "Ugyldig e-postadresse."
 
+#: includes/cev-pro-maintenance.php:1736
+msgid "Invalid entries."
+msgstr "Ugyldige oppføringer."
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:324
+#: includes/admin/cev-pro-admin-user.php:389
 msgid "Invalid ID: %d"
 msgstr "Ugyldig ID: %d"
 
-#: includes/admin/cev-pro-admin-user.php:308
+#: includes/cev-pro-maintenance.php:1666
+msgid "Invalid log entry."
+msgstr "Ugyldig loggoppføring."
+
+#: includes/admin/cev-pro-admin-user.php:373
 msgid "Invalid or missing IDs."
 msgstr "Ugyldige eller manglende ID-er."
 
-#: includes/edit-account/class-cev-edit-account-verification.php:163
+#: includes/edit-account/class-cev-edit-account-verification.php:172
 msgid "Invalid PIN Code"
 msgstr "Ugyldig PIN-kode"
 
-#: includes/admin/cev-pro-admin-user.php:228
+#: includes/customizer/cev-customizer.php:305
+msgid "Invalid preview type."
+msgstr "Ugyldig forhåndsvisningstype."
+
+#: includes/admin/cev-pro-admin-user.php:293
 msgid "Invalid request. Missing user ID."
 msgstr "Ugyldig forespørsel. Mangler bruker-ID."
 
-#: includes/cev-pro-enqueue.php:320
+#: includes/cev-pro-enqueue.php:446
 msgid "Invalid response from server"
 msgstr "Ugyldig svar fra serveren"
 
-#: includes/admin/cev-pro-admin-user.php:244
-#: includes/admin/cev-pro-admin-user.php:821
+#: includes/admin/cev-pro-admin-user.php:309
+#: includes/admin/cev-pro-admin-user.php:819
 msgid "Invalid user ID provided."
 msgstr "Ugyldig bruker-ID er oppgitt."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:195
+#: includes/two-factor/class-cev-2fa-ajax.php:247
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:219
 msgid "Invalid user."
 msgstr "Ugyldig bruker."
 
-#: includes/cev-pro-enqueue.php:317
+#: includes/cev-pro-enqueue.php:443
 msgid "Invalid verification code"
 msgstr "Ugyldig bekreftelseskode"
 
@@ -804,54 +1433,127 @@ msgstr "Ugyldig bekreftelseskode"
 msgid "Invalid verification code. Please check your email and try again."
 msgstr "Ugyldig bekreftelseskode. Sjekk e-posten din og prøv på nytt."
 
-#: includes/admin/cev-pro-admin-settings.php:468
+#: includes/admin/views/cev_analytics_tab.php:54
+msgid "Last 30 days"
+msgstr "Siste 30 dager"
+
+#: includes/admin/views/cev_analytics_tab.php:53
+msgid "Last 7 days"
+msgstr "Siste 7 dager"
+
+#: includes/admin/views/cev_analytics_tab.php:55
+msgid "Last 90 days"
+msgstr "Siste 90 dager"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:716
+#: includes/admin/cev-pro-admin-settings.php:1096
 #| msgid "Last login more then"
 msgid "Last login more than"
 msgstr "Siste pålogging mer da"
 
-#: includes/admin/views/cev_users_tab.php:98
+#: includes/admin/class-wc-customer-email-verification-admin.php:720
+msgid "Last Login more than Time"
+msgstr "Siste innlogging mer enn tid"
+
+#. 1: time ago, 2: number of records cleaned
+#: includes/admin/views/cev_maintenance_tab.php:151
+#, php-format
+msgid "Last run: %1$s ago — cleaned %2$d records."
+msgstr "Siste kjøring: for %1$s siden — renset %2$d poster."
+
+#. 1: time ago, 2: number of users deleted
+#: includes/admin/views/cev_maintenance_tab.php:213
+#, php-format
+msgid "Last run: %1$s ago — deleted %2$d users."
+msgstr "Siste kjøring: for %1$s siden — slettet %2$d brukere."
+
+#. 1: time ago, 2: number of reminders sent
+#: includes/admin/views/cev_maintenance_tab.php:287
+#, php-format
+msgid "Last run: %1$s ago — sent %2$d reminders."
+msgstr "Siste kjøring: for %1$s siden — sendte %2$d påminnelser."
+
+#: includes/admin/views/cev_users_tab.php:187
 msgid "Last Updated"
 msgstr "Sist oppdatert"
 
-#: includes/customizer/cev-customizer-options.php:324
-#: includes/customizer/cev-customizer-options.php:680
+#: includes/customizer/cev-customizer-options.php:341
+#: includes/customizer/cev-customizer-options.php:697
 msgid "Left"
 msgstr "Venstre"
 
-#: includes/admin/cev-pro-admin-settings.php:379
+#: includes/admin/cev-pro-admin-settings.php:1146
+msgid ""
+"Let users add an extra layer of security with an Authenticator App (Google "
+"Authenticator, Authy, Microsoft Authenticator, 1Password, etc.). Setup is "
+"optional — anyone the policy applies to will see a \"Set up 2FA\" card on "
+"their account page, but no one is ever forced to enrol or blocked from "
+"logging in."
+msgstr ""
+"La brukere legge til et ekstra sikkerhetslag med en Authenticator-app "
+"(Google Authenticator, Authy, Microsoft Authenticator, 1Password osv.). "
+"Oppsett er valgfritt – alle som policyen gjelder for vil se et «Konfigurer "
+"2FA»-kort på kontosiden sin, men ingen blir noen gang tvunget til å "
+"registrere seg eller blokkert fra å logge inn."
+
+#: includes/admin/cev-pro-admin-settings.php:831
 msgid "Limit the number of resend attempts."
 msgstr "Begrens antall forsøk på å sende på nytt."
 
-#: includes/cev-pro-hooks.php:124
-#: includes/admin/views/admin_options_settings.php:89
+#: includes/cev-pro-enqueue.php:197
+#: includes/admin/views/cev_analytics_tab.php:157
+msgid "Loading…"
+msgstr "Laster inn…"
+
+#: includes/admin/cev-pro-admin-settings.php:681
+msgid ""
+"Lock signups to specific domains. Wildcards supported: \"*.acme.com\" "
+"matches every subdomain of acme.com."
+msgstr ""
+"Lås registreringer til bestemte domener. Jokertegn støttes: «*.acme.com» "
+"samsvarer med alle underdomener av acme.com."
+
+#: includes/cev-pro-maintenance.php:1675
+msgid "Log entry not found."
+msgstr "Loggoppføringen ble ikke funnet."
+
+#: includes/two-factor/class-cev-2fa-login.php:391
+#: includes/two-factor/class-cev-2fa-login.php:626
+msgid "Log in"
+msgstr "Logg inn"
+
+#: includes/cev-pro-hooks.php:159
+#: includes/admin/views/admin_options_settings.php:96
 msgid "Login Authentication"
 msgstr "Påloggingsautentisering"
 
-#: includes/customizer/cev-customizer-options.php:435
+#: includes/customizer/cev-customizer-options.php:452
 msgid "Login Authentication Popup"
 msgstr "Popup for påloggingsautentisering"
 
-#: includes/cev-pro-functions.php:610
+#: includes/cev-pro-functions.php:604
 msgid "Login Browser"
 msgstr "Logg inn nettleser"
 
-#: includes/cev-pro-functions.php:614
+#: includes/cev-pro-functions.php:608
 msgid "Login Device"
 msgstr "Påloggingsenhet"
 
-#: includes/admin/cev-pro-admin-settings.php:450
+#: includes/admin/class-wc-customer-email-verification-admin.php:708
+#: includes/admin/cev-pro-admin-settings.php:1078
 msgid "Login from a new device"
 msgstr "Logg på fra en ny enhet"
 
-#: includes/admin/cev-pro-admin-settings.php:459
+#: includes/admin/class-wc-customer-email-verification-admin.php:712
+#: includes/admin/cev-pro-admin-settings.php:1087
 msgid "Login from a new location"
 msgstr "Logg på fra et nytt sted"
 
-#: includes/cev-pro-functions.php:602
+#: includes/cev-pro-functions.php:596
 msgid "Login IP"
 msgstr "Logg inn IP"
 
-#: includes/cev-pro-functions.php:622
+#: includes/cev-pro-functions.php:616
 msgid "Login OTP"
 msgstr "Engangskode for pålogging"
 
@@ -859,123 +1561,386 @@ msgstr "Engangskode for pålogging"
 msgid "Login OTP does not match"
 msgstr "Innlogging OTP stemmer ikke overens"
 
-#: includes/cev-pro-functions.php:606
+#: includes/cev-pro-functions.php:600
 msgid "Login Time"
 msgstr "Påloggingstid"
 
-#: includes/customizer/cev-customizer-options.php:461
-#: includes/customizer/cev-customizer-options.php:464
-#: includes/customizer/cev-customizer-options.php:503
-#: includes/customizer/cev-customizer-options.php:506
+#: includes/admin/views/cev_users_tab.php:83
+msgid "Maintenance"
+msgstr "Vedlikehold"
+
+#: includes/admin/cev-pro-admin-settings.php:223
+msgid "Maintenance settings saved."
+msgstr "Vedlikeholdsinnstillinger lagret."
+
+#: includes/customizer/cev-customizer-options.php:478
+#: includes/customizer/cev-customizer-options.php:481
+#: includes/customizer/cev-customizer-options.php:520
+#: includes/customizer/cev-customizer-options.php:523
 msgid "Message"
 msgstr "Beskjed"
 
-#: includes/admin/cev-pro-admin-settings.php:390
+#: includes/admin/cev-pro-admin-settings.php:843
 msgid "Message shown after successful verification."
 msgstr "Melding vist etter vellykket verifisering."
 
-#: includes/admin/views/cev_users_tab.php:111
-#: includes/admin/views/cev_users_tab.php:118
+#: includes/admin/cev-pro-admin-settings.php:610
+msgid ""
+"Message shown to the customer when their email is blocked as disposable."
+msgstr ""
+"Melding som vises til kunden når e-posten deres er blokkert som engangsbruk."
+
+#: includes/admin/cev-pro-admin-settings.php:650
+msgid ""
+"Message shown to the customer when their email's domain has no mail server "
+"(typo, fake domain, or dead inbox)."
+msgstr ""
+"Melding som vises til kunden når e-postdomenet deres ikke har noen e-"
+"postserver (skrivefeil, falskt domene eller død innboks)."
+
+#: includes/admin/cev-pro-admin-settings.php:700
+msgid "Message shown when a customer's email domain is not in the Allowlist."
+msgstr ""
+"Melding som vises når en kundes e-postdomene ikke er på tillatelseslisten."
+
+#: includes/admin/cev-pro-admin-settings.php:749
+msgid "Message shown when a customer's email is on the personal ban list."
+msgstr ""
+"Melding som vises når en kundes e-postadresse er på den personlige "
+"utestengelseslisten."
+
+#: includes/cev-pro-enqueue.php:153
+msgid "Missing security token. Please reload the page."
+msgstr "Mangler sikkerhetstoken. Last inn siden på nytt."
+
+#: includes/admin/cev-pro-admin-settings.php:646
+msgid "MX rejection message"
+msgstr "MX-avvisningsmelding"
+
+#: includes/admin/views/cev_users_tab.php:221
 msgid "N/A"
 msgstr "Ikke aktuelt"
 
-#: includes/cev-pro-enqueue.php:318
+#: includes/cev-pro-enqueue.php:444
 msgid "Network error. Please check your connection and try again."
 msgstr "Nettverksfeil. Sjekk tilkoblingen og prøv på nytt."
 
-#: includes/admin/cev-pro-admin-settings.php:323
+#: includes/admin/cev-pro-admin-settings.php:774
 msgid "Never"
 msgstr "Aldri"
 
-#: includes/customizer/cev-customizer-options.php:815
+#: includes/customizer/cev-customizer-options.php:832
 msgid "New Login Authentication"
 msgstr "Ny påloggingsautentisering"
 
-#: includes/customizer/cev-customizer-options.php:814
+#: includes/customizer/cev-customizer-options.php:831
 msgid "New Login OTP"
 msgstr "Ny pålogging OTP"
 
-#: includes/customizer/cev-customizer-options.php:187
-#: includes/customizer/cev-customizer-options.php:188
-#: includes/customizer/cev-customizer-options.php:205
-#: includes/customizer/cev-customizer-options.php:206
+#: includes/two-factor/class-cev-2fa-ajax.php:214
+msgid "New recovery codes generated. The old codes will no longer work."
+msgstr ""
+"Nye gjenopprettingskoder generert. De gamle kodene vil ikke lenger fungere."
+
+#: includes/customizer/cev-customizer-options.php:194
+#: includes/customizer/cev-customizer-options.php:195
+#: includes/customizer/cev-customizer-options.php:212
+#: includes/customizer/cev-customizer-options.php:213
 msgid "New sign-in from {login_browser} on {login_device}"
 msgstr "Ny pålogging fra {login_browser} på {login_device}"
 
-#: includes/customizer/cev-customizer.php:532
+#: includes/admin/views/cev_analytics_tab.php:260
+msgid "No blocks recorded in this period."
+msgstr "Ingen blokkeringer registrert i denne perioden."
+
+#: includes/customizer/cev-customizer.php:544
 msgid "No data provided."
 msgstr "Ingen data oppgitt."
+
+#: includes/admin/views/cev_maintenance_tab.php:220
+msgid "No eligible users right now."
+msgstr "Ingen kvalifiserte brukere akkurat nå."
+
+#: includes/cev-pro-maintenance.php:1729
+msgid "No entries selected."
+msgstr "Ingen oppføringer er valgt."
 
 #: includes/login-authentication/class-cev-login-authentication-ajax.php:85
 msgid "No OTP code found. Please request a new code."
 msgstr "Ingen engangskode funnet. Vennligst be om en ny kode."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:188
+#: includes/edit-account/cev-pro-edit-account-ajax.php:225
 msgid "No pending email verification found."
 msgstr "Ingen ventende e-postbekreftelse funnet."
 
-#: includes/admin/views/cev_users_tab.php:181
+#: includes/admin/views/cev_analytics_tab.php:242
+msgid "No registered users in this period."
+msgstr "Ingen registrerte brukere i denne perioden."
+
+#: includes/admin/views/cev_maintenance_tab.php:294
+msgid "No reminders sent yet."
+msgstr "Ingen påminnelser sendt ennå."
+
+#: includes/two-factor/class-cev-2fa-manager.php:225
+msgid "No setup in progress. Please scan the QR code first."
+msgstr "Ingen oppsett pågår. Vennligst skann QR-koden først."
+
+#: includes/admin/views/cev_users_tab.php:338
 msgid "No user found!"
 msgstr "Ingen bruker funnet!"
 
-#: includes/admin/views/cev_users_tab.php:177
+#: includes/cev-pro-enqueue.php:200
+msgid "No users currently match your settings."
+msgstr "Ingen brukere samsvarer for øyeblikket med innstillingene dine."
+
+#: includes/admin/views/cev_users_tab.php:334
 msgid "No users found"
 msgstr "Ingen brukere funnet"
+
+#: includes/cev-pro-enqueue.php:132
+msgid "No users selected for deletion"
+msgstr "Ingen brukere er valgt for sletting"
+
+#: includes/admin/views/cev_analytics_tab.php:170
+msgid "No verification activity yet"
+msgstr "Ingen verifiseringsaktivitet ennå"
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:40
 msgid "Nonce verification failed."
 msgstr "Ikke-verifisering mislyktes."
 
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Not set up"
+msgstr "Ikke satt opp"
+
+#: includes/two-factor/views/setup-card.php:42
+msgid "Off"
+msgstr "Av"
+
+#. %d: number of days
+#: includes/admin/views/cev_maintenance_tab.php:108
+#: includes/admin/views/cev_users_tab.php:110
+msgid "oldest pending: %d day"
+msgid_plural "oldest pending: %d days"
+msgstr[0] "eldste ventende: %d dag"
+msgstr[1] "eldste ventende: %d dager"
+
+#: includes/two-factor/views/setup-card.php:41
+msgid "On"
+msgstr "På"
+
+#: includes/admin/views/cev_analytics_tab.php:172
+msgid ""
+"Once your first customer signs up or a spam attempt is blocked, charts and "
+"stats will appear here. Try widening the date range — events older than the "
+"selected window won't show."
+msgstr ""
+"Når den første kunden din registrerer seg eller et spamforsøk blokkeres, "
+"vises diagrammer og statistikk her. Prøv å utvide datoperioden – hendelser "
+"som er eldre enn det valgte vinduet vises ikke."
+
+#: includes/admin/cev-pro-admin-settings.php:599
+msgid ""
+"One domain per line. Always allowed, even if on the built-in or additional "
+"blocked list. Wildcard supported: \"*.acme.com\" excludes every subdomain of "
+"acme.com. Useful for whitelisting corporate domains or fixing false "
+"positives."
+msgstr ""
+"Ett domene per linje. Alltid tillatt, selv om det er på den innebygde eller "
+"ekstra blokkerte listen. Jokertegn støttes: \"*.acme.com\" ekskluderer alle "
+"underdomener av acme.com. Nyttig for å hvitliste bedriftsdomener eller fikse "
+"falske positiver."
+
+#: includes/admin/cev-pro-admin-settings.php:585
+msgid ""
+"One domain per line. Blocked in addition to the built-in list. Wildcard "
+"supported: \"*.ru\" blocks every .ru domain. Lines starting with # are "
+"comments."
+msgstr ""
+"Ett domene per linje. Blokkert i tillegg til den innebygde listen. Jokertegn "
+"støttes: \"*.ru\" blokkerer alle .ru-domener. Linjer som starter med # er "
+"kommentarer."
+
+#: includes/admin/cev-pro-admin-settings.php:690
+msgid ""
+"One domain per line. Leave EMPTY to disable the gate (no restriction). When "
+"non-empty, ONLY listed domains can sign up. Wildcard supported: \"*.acme."
+"com\" matches subdomains. Lines starting with # are comments."
+msgstr ""
+"Ett domene per linje. La feltet stå TOM for å deaktivere porten (ingen "
+"begrensning). Når det ikke er tomt, kan KUN listede domener registrere seg. "
+"Jokertegn støttes: \"*.acme.com\" samsvarer med underdomener. Linjer som "
+"starter med # er kommentarer."
+
+#: includes/admin/cev-pro-admin-settings.php:739
+msgid ""
+"One full email address per line. Exact match only. Useful for permanently "
+"banning specific abusers, scrapers, or customers. Lines starting with # are "
+"comments. Invalid email lines are silently skipped."
+msgstr ""
+"Én fullstendig e-postadresse per linje. Kun nøyaktig treff. Nyttig for "
+"permanent utestengning av spesifikke misbrukere, skrapere eller kunder. "
+"Linjer som starter med # er kommentarer. Ugyldige e-postadresselinjer hoppes "
+"stille over."
+
+#: includes/admin/cev-pro-admin-settings.php:1171
+msgid "Only users with selected roles"
+msgstr "Bare brukere med valgte roller"
+
+#. %s: Email address
+#: includes/admin/views/cev_users_tab.php:287
+#, php-format
+msgid "Open actions menu for %s"
+msgstr "Åpne handlingsmenyen for %s"
+
 #: includes/admin/views/activity_panel.php:25
 msgid "Open support menu"
 msgstr "Åpne støttemenyen"
 
+#: includes/two-factor/class-cev-2fa-login.php:372
+#: includes/two-factor/class-cev-2fa-login.php:592
+msgid ""
+"Open your authenticator app and enter the 6-digit code shown for this site."
+msgstr ""
+"Åpne autentiseringsappen din og skriv inn den 6-sifrede koden som vises for "
+"dette nettstedet."
+
+#: includes/two-factor/views/setup-card.php:70
+msgid "Option A — scan with your phone"
+msgstr "Alternativ A – skann med telefonen din"
+
+#: includes/two-factor/views/setup-card.php:79
+msgid "Option B — copy the key"
+msgstr "Alternativ B – kopier nøkkelen"
+
+#: includes/two-factor/views/setup-card.php:75
+msgid "OR"
+msgstr "ELLER"
+
 #. %d: OTP digit position number
 #: includes/signup-verification/views/cev-signup-popup.php:120
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:241
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:242
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:99
 #: includes/customizer/preview/preview_cev_popup_page.php:84
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:87
 msgid "OTP digit %d"
 msgstr "Engangskode siffer %d"
 
-#: includes/admin/cev-pro-admin-settings.php:352
+#: includes/admin/cev-pro-admin-settings.php:803
 #| msgid "OTP expiration"
 msgid "OTP Expiration"
 msgstr "OTP-utløp"
 
-#: includes/admin/cev-pro-admin-settings.php:344
+#: includes/admin/class-wc-customer-email-verification-admin.php:680
+msgid "OTP expiration"
+msgstr "Utløpsdato for engangskode"
+
+#: includes/admin/cev-pro-admin-settings.php:795
 #| msgid "OTP length"
 msgid "OTP Length"
 msgstr "OTP-lengde"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:676
+msgid "OTP length"
+msgstr "Engangskodelengde"
 
 #: includes/signup-verification/views/cev-signup-popup.php:148
 #| msgid "Otp Send Sucsessfully"
 msgid "OTP sent successfully"
 msgstr "Otp Send vellykket"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:215
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:239
 msgid "OTP verification is not required for your account."
 msgstr "Engangskodeverifisering er ikke nødvendig for kontoen din."
 
-#: includes/customizer/cev-customizer-options.php:294
+#: includes/customizer/cev-customizer-options.php:311
 msgid "Overlay Background Color"
 msgstr "Overlegg bakgrunnsfarge"
 
-#: includes/cev-pro-enqueue.php:162
+#: includes/cev-pro-enqueue.php:288
 msgid "Password is required."
 msgstr "Passord kreves."
+
+#: includes/admin/cev-pro-admin-settings.php:904
+msgid ""
+"Pending records older than this are deleted on the next daily cleanup run. "
+"We recommend 14 days — enough time for a distracted customer to come back "
+"and finish, but not so long that bots pile up."
+msgstr ""
+"Ventende poster som er eldre enn dette slettes ved neste daglige "
+"oppryddingsrunde. Vi anbefaler 14 dager – nok tid til at en distrahert kunde "
+"kan komme tilbake og fullføre, men ikke så lenge at roboter hoper seg opp."
+
+#: includes/admin/views/cev_maintenance_tab.php:100
+#: includes/admin/views/cev_users_tab.php:102
+msgid "pending verifications"
+msgstr "ventende verifiseringer"
+
+#: includes/admin/cev-pro-admin-settings.php:640
+msgid ""
+"Performs a fast DNS lookup to confirm the email's domain has a mail server. "
+"Results are cached for 24 hours per domain so repeat signups don't pay the "
+"lookup cost twice."
+msgstr ""
+"Utfører et raskt DNS-søk for å bekrefte at e-postens domene har en e-"
+"postserver. Resultatene lagres i 24 timer per domene, slik at gjentatte "
+"registreringer ikke betaler oppslagskostnaden to ganger."
+
+#. %s: customer email address.
+#: includes/cev-pro-enqueue.php:167
+#, php-format
+msgid "Permanently delete the verification log entry for <strong>%s</strong>?"
+msgstr ""
+"Vil du slette verifiseringsloggoppføringen for <strong>%s</strong> permanent?"
+
+#: includes/cev-pro-enqueue.php:168
+msgid "Permanently delete this verification log entry?"
+msgstr "Vil du slette denne bekreftelsesloggoppføringen permanent?"
+
+#: includes/admin/cev-pro-admin-settings.php:940
+msgid ""
+"Permanently deletes WP user accounts that never verified their email. "
+"DESTRUCTIVE. Has built-in safeguards: verified users, users with orders, "
+"active subscriptions, elevated roles, or recent login activity are never "
+"deleted."
+msgstr ""
+"Sletter permanent WP-brukerkontoer som aldri har bekreftet e-posten sin. "
+"ØDELEGGENDE. Har innebygde sikkerhetstiltak: verifiserte brukere, brukere "
+"med bestillinger, aktive abonnementer, forhøyede roller eller nylig "
+"påloggingsaktivitet slettes aldri."
+
+#: includes/admin/cev-pro-admin-settings.php:723
+msgid ""
+"Personal ban list. Enter exact email addresses to block them permanently. "
+"Useful for scrapers, abusers, or banned customers who keep re-signing up."
+msgstr ""
+"Personlig utestengelsesliste. Skriv inn nøyaktige e-postadresser for å "
+"blokkere dem permanent. Nyttig for skrapere, misbrukere eller utestengte "
+"kunder som stadig registrerer seg på nytt."
+
+#: includes/admin/cev-pro-admin-settings.php:1175
+msgid ""
+"Pick which users see the Authenticator-App setup card on their account page. "
+"Setup is OPTIONAL — no user is ever forced to enrol or blocked from logging "
+"in. \"Only users with selected roles\" is useful when you want to offer 2FA "
+"to staff (Administrator / Editor) but keep it hidden from shoppers."
+msgstr ""
+"Velg hvilke brukere som skal se konfigurasjonskortet for Authenticator-appen "
+"på kontosiden sin. Konfigurasjonen er VALGFRI – ingen brukere blir noen gang "
+"tvunget til å registrere seg eller blokkert fra å logge inn. «Kun brukere "
+"med valgte roller» er nyttig når du vil tilby 2FA til ansatte "
+"(administrator/redaktør), men holde det skjult for kunder."
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:106
 msgid "Please complete the CAPTCHA."
 msgstr "Vennligst fyll ut CAPTCHA-en."
 
-#: includes/cev-pro-enqueue.php:316
+#: includes/cev-pro-enqueue.php:442
 msgid "Please enter the verification code"
 msgstr "Vennligst skriv inn bekreftelseskoden"
 
 #. %s: search WooCommerce plugin link
-#: customer-email-verification.php:223
+#: customer-email-verification.php:269
 #, php-format
 msgid ""
 "Please install and activate %1$sWooCommerce%2$s plugin for the Customer "
@@ -984,13 +1949,13 @@ msgstr ""
 "Installer og aktiver %1$sWooCommerce%2$s plugin for at Customer Email "
 "Verification PRO skal fungere."
 
-#: includes/customizer/cev-customizer-options.php:125
-#: includes/customizer/cev-customizer-options.php:130
-#: includes/customizer/cev-customizer-options.php:135
+#: includes/customizer/cev-customizer-options.php:132
+#: includes/customizer/cev-customizer-options.php:137
+#: includes/customizer/cev-customizer-options.php:142
 msgid "Please Verify Your Email Address on {site_title}"
 msgstr "Bekreft e-postadressen din på {site_title}"
 
-#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:184
 msgid "Please verify your email address to proceed to checkout."
 msgstr "Bekreft e-postadressen din for å fortsette til kassen."
 
@@ -999,148 +1964,493 @@ msgstr "Bekreft e-postadressen din for å fortsette til kassen."
 msgid "Please verify your email address."
 msgstr "Vennligst bekreft e-postadressen din."
 
-#: includes/cev-pro-enqueue.php:308
+#: includes/cev-pro-enqueue.php:434
 msgid "Please verify your email to enable the Place Order button."
 msgstr "Vennligst bekreft e-postadressen din for å aktivere knappen «Bestill»."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:253
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:277
 msgid "Please wait a few minutes before requesting another OTP email."
 msgstr "Vent noen minutter før du ber om en ny engangskode-e-post."
 
-#: includes/admin/cev-pro-admin-settings.php:210
+#: includes/admin/cev-pro-admin-settings.php:435
 msgid "Popup"
 msgstr "Pop-up"
 
-#: includes/customizer/cev-customizer-options.php:251
+#: includes/customizer/cev-customizer-options.php:268
 msgid "Popup Content"
 msgstr "Popup-innhold"
 
-#: includes/customizer/cev-customizer-options.php:364
+#: includes/customizer/cev-customizer-options.php:381
 msgid "Popup Header"
 msgstr "Popup-topptekst"
 
-#: includes/customizer/cev-customizer-options.php:243
+#: includes/customizer/cev-customizer-options.php:260
 msgid "Popup Style"
 msgstr "Popup-stil"
 
-#: includes/customizer/cev-customizer-options.php:429
+#: includes/customizer/cev-customizer-options.php:446
 msgid "Popup Type"
 msgstr "Popup Type"
 
-#: includes/customizer/cev-customizer-options.php:811
+#: includes/admin/views/cev_maintenance_tab.php:230
+msgid "Preview affected users"
+msgstr "Forhåndsvisning av berørte brukere"
+
+#: includes/cev-pro-enqueue.php:198
+msgid "Preview failed."
+msgstr "Forhåndsvisning mislyktes."
+
+#: includes/cev-pro-enqueue.php:199
+msgid "Preview request failed."
+msgstr "Forhåndsvisningsforespørselen mislyktes."
+
+#: includes/customizer/cev-customizer-options.php:833
+msgid "Re-engagement Reminder"
+msgstr "Påminnelse om gjenopptatt engasjement"
+
+#: templates/emails/cev-reengagement-email.php:76
+msgid "Re-engagement reminder"
+msgstr "Påminnelse om gjenopptatt engasjement"
+
+#: includes/admin/views/cev_maintenance_tab.php:256
+msgid "Re-engagement reminder emails"
+msgstr "E-poster med påminnelser om gjenopptatt engasjement"
+
+#: includes/admin/cev-pro-admin-settings.php:346
+msgid "Re-engagement settings saved."
+msgstr "Innstillinger for ny engasjement er lagret."
+
+#: includes/cev-pro-enqueue.php:193
+msgid ""
+"Recommended: click <strong>Preview affected users</strong> first to see what "
+"would be deleted."
+msgstr ""
+"Anbefalt: klikk på <strong>Forhåndsvis berørte brukere</strong> først for å "
+"se hva som ville blitt slettet."
+
+#: includes/two-factor/views/setup-card.php:157
+msgid "Recovery codes"
+msgstr "Gjenopprettingskoder"
+
+#: includes/two-factor/class-cev-2fa-setup.php:430
+msgid "recovery-codes.txt"
+msgstr "gjenopprettingskoder.txt"
+
+#: includes/cev-pro-enqueue.php:210
+msgid "Registered"
+msgstr "Registrert"
+
+#: includes/customizer/cev-customizer-options.php:828
 msgid "Registration"
 msgstr "Registrering"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:253
+#: includes/signup-verification/cev-pro-signup-ajax.php:275
 msgid "Registration and verification successful"
 msgstr "Registrering og verifisering vellykket"
 
-#: includes/customizer/cev-customizer-options.php:434
+#: includes/cev-pro-functions.php:624
+msgid "Registration Page URL"
+msgstr "URL-adresse for registreringsside"
+
+#: includes/customizer/cev-customizer-options.php:451
 msgid "Registration Popup"
 msgstr "Registreringspopup"
 
-#: includes/admin/cev-pro-admin-settings.php:278
+#: includes/admin/cev-pro-admin-settings.php:561
+msgid ""
+"Reject signups and guest checkouts using known temporary email services "
+"(mailinator, 10minutemail, tempmail, etc.)."
+msgstr ""
+"Avvis registreringer og gjesteutsjekkinger ved bruk av kjente midlertidige e-"
+"posttjenester (mailinator, 10minutemail, tempmail osv.)."
+
+#: includes/admin/cev-pro-admin-settings.php:1197
+msgid "Remember this device for"
+msgstr "Husk denne enheten for"
+
+#. %s: recipient email
+#: includes/cev-pro-maintenance.php:1694
+#, php-format
+msgid "Reminder sent to %s."
+msgstr "Påminnelse sendt til %s."
+
+#: includes/cev-pro-enqueue.php:140
+msgid "Reminder sent."
+msgstr "Påminnelse sendt."
+
+#: includes/cev-pro-enqueue.php:141
+msgid "Reminders sent."
+msgstr "Påminnelser sendt."
+
+#: includes/two-factor/class-cev-2fa-setup.php:435
+msgid "Replace recovery codes?"
+msgstr "Erstatte gjenopprettingskoder?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:429
+msgid "Replace your recovery codes? The old codes will stop working."
+msgstr ""
+"Vil du bytte ut gjenopprettingskodene dine? De gamle kodene vil slutte å "
+"virke."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:668
+#: includes/admin/cev-pro-admin-settings.php:503
 msgid "Require checkout verification only for free orders"
 msgstr "Krev bekreftelse bare for gratis bestillinger"
 
-#: includes/admin/cev-pro-admin-settings.php:258
+#: includes/admin/cev-pro-admin-settings.php:483
 msgid ""
 "Require email verification only when Create an account during checkout is "
 "selected"
 msgstr ""
 "Krev kun e-postbekreftelse når Opprett en konto under betaling er valgt"
 
-#: includes/admin/cev-pro-admin-settings.php:426
+#: includes/admin/class-wc-customer-email-verification-admin.php:704
+#: includes/admin/cev-pro-admin-settings.php:1054
 msgid "Require OTP verification for unrecognized login"
 msgstr "Krev OTP-verifisering for ukjent pålogging"
 
-#: includes/admin/cev-pro-admin-settings.php:377
+#: includes/admin/cev-pro-admin-settings.php:828
 #| msgid "Resend limit message"
 msgid "Resend Limit Message"
 msgstr "Send grense-melding på nytt"
 
-#: includes/cev-pro-enqueue.php:304
-#: includes/edit-account/class-cev-edit-account-verification.php:179
-#: includes/edit-account/class-cev-edit-account-verification.php:181
-#: includes/checkout-verification/class-cev-checkout-verification.php:543
+#: includes/admin/class-wc-customer-email-verification-admin.php:688
+msgid "Resend limit message"
+msgstr "Send grensemelding på nytt"
+
+#: includes/cev-pro-enqueue.php:430
+#: includes/edit-account/class-cev-edit-account-verification.php:188
+#: includes/edit-account/class-cev-edit-account-verification.php:190
+#: includes/checkout-verification/class-cev-checkout-verification.php:549
 #: includes/login-authentication/views/popup-template.php:158
 msgid "Resend verification code"
 msgstr "Send bekreftelseskoden på nytt"
 
 #: includes/admin/views/login-form-resend-link.php:17
 #: includes/login-authentication/views/login-form-resend-link.php:17
-#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Resend verification email"
 msgstr "Send bekreftelses-e-post på nytt"
 
-#: includes/admin/views/admin_options_settings.php:117
+#: includes/two-factor/class-cev-2fa-setup.php:440
+msgid "Reset 2FA"
+msgstr "Tilbakestill 2FA"
+
+#: includes/two-factor/class-cev-2fa-setup.php:296
+msgid "Reset 2FA for this user"
+msgstr "Tilbakestill 2FA for denne brukeren"
+
+#: includes/two-factor/class-cev-2fa-setup.php:439
+msgid "Reset this user's 2FA?"
+msgstr "Vil du tilbakestille denne brukerens 2FA?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:294
+msgid ""
+"Reset this user's two-factor authentication? They'll be able to log in with "
+"just their password and re-enrol."
+msgstr ""
+"Vil du tilbakestille denne brukerens tofaktorautentisering? De vil kunne "
+"logge inn med bare passordet sitt og registrere seg på nytt."
+
+#: includes/two-factor/class-cev-2fa-setup.php:425
+msgid "Resetting…"
+msgstr "Tilbakestiller…"
+
+#: includes/admin/cev-pro-admin-settings.php:668
+msgid "Restrict signups to specific domains (B2B mode)"
+msgstr "Begrens registreringer til bestemte domener (B2B-modus)"
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:208
+msgid "Retention window: %d days."
+msgstr "Oppbevaringsvindu: %d dager."
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:202
+msgid ""
+"Retention window: %d days. All recent / staff / paying customers are safely "
+"excluded."
+msgstr ""
+"Oppbevaringsvindu: %d dager. Alle nylige / ansatte / betalende kunder er "
+"trygt ekskludert."
+
+#: includes/cev-pro-enqueue.php:211
+msgid "Role"
+msgstr "Rolle"
+
+#: includes/admin/cev-pro-admin-settings.php:1182
+msgid "Roles"
+msgstr "Roller"
+
+#: includes/admin/views/cev_maintenance_tab.php:168
+msgid "Run cleanup now"
+msgstr "Kjør opprydding nå"
+
+#: includes/cev-pro-enqueue.php:146
+msgid "Run failed."
+msgstr "Kjøringen mislyktes."
+
+#: includes/cev-pro-enqueue.php:147
+msgid "Run failed. Check your mailer configuration."
+msgstr "Kjøringen mislyktes. Sjekk konfigurasjonen av e-postprogrammet ditt."
+
+#: includes/admin/views/cev_maintenance_tab.php:237
+#: includes/admin/views/cev_maintenance_tab.php:311
+msgid "Run now"
+msgstr "Løp nå"
+
+#: includes/cev-pro-enqueue.php:180
+msgid "Run user cleanup now?"
+msgstr "Kjøre brukeropprydding nå?"
+
+#: includes/two-factor/views/setup-card.php:165
+msgid "Running low — generate a new set and store them somewhere safe."
+msgstr "Lite strøm igjen – generer et nytt sett og oppbevar dem et trygt sted."
+
+#: includes/admin/cev-pro-admin-settings.php:886
+msgid ""
+"Runs once per day in the background. Only PENDING records are deleted — "
+"verified records stay forever as proof of verification."
+msgstr ""
+"Kjører én gang per dag i bakgrunnen. Kun VENTENDE poster slettes – "
+"bekreftede poster forblir for alltid som bevis på bekreftelse."
+
+#: includes/cev-pro-enqueue.php:187
+msgid "Safeguards (always applied):"
+msgstr "Sikkerhetsforanstaltninger (alltid anvendt):"
+
+#: includes/admin/views/cev_maintenance_tab.php:329
+#: includes/admin/views/admin_options_settings.php:44
 msgid "Save"
 msgstr "Spare"
 
-#: includes/admin/views/admin_options_settings.php:115
-msgid "Save all settings"
-msgstr "Lagre alle innstillinger"
+#: includes/admin/views/cev_maintenance_tab.php:329
+msgid "Save all maintenance settings"
+msgstr "Lagre alle vedlikeholdsinnstillinger"
+
+#: includes/two-factor/views/setup-card.php:184
+msgid "Save your recovery codes"
+msgstr "Lagre gjenopprettingskodene dine"
+
+#: includes/two-factor/views/setup-card.php:56
+msgid "Scan the QR code with your app, then type the 6-digit code it shows."
+msgstr ""
+"Skann QR-koden med appen din, og skriv deretter inn den 6-sifrede koden som "
+"vises."
+
+#: includes/cev-pro-maintenance.php:213 includes/cev-pro-maintenance.php:778
+#: includes/cev-pro-maintenance.php:823 includes/cev-pro-maintenance.php:1558
+#: includes/cev-pro-maintenance.php:1595 includes/cev-pro-maintenance.php:1661
+#: includes/cev-pro-maintenance.php:1725
+#: includes/admin/cev-pro-admin-analytics.php:84
+#: includes/two-factor/class-cev-2fa-ajax.php:73
+#: includes/two-factor/class-cev-2fa-ajax.php:128
+#: includes/two-factor/class-cev-2fa-ajax.php:169
+#: includes/two-factor/class-cev-2fa-ajax.php:193
+#: includes/two-factor/class-cev-2fa-ajax.php:233
+msgid "Security check failed."
+msgstr "Sikkerhetssjekken mislyktes."
+
+#: includes/two-factor/class-cev-2fa-login.php:482
+msgid "Security check failed. Please refresh and try again."
+msgstr "Sikkerhetssjekken mislyktes. Vennligst oppdater og prøv på nytt."
 
 #: includes/class-cev-ajax-response.php:86
 msgid "Security check failed. Please refresh the page and try again."
 msgstr "Sikkerhetssjekken mislyktes. Vennligst oppdater siden og prøv på nytt."
 
-#: includes/customizer/cev-customizer-options.php:287
-#: includes/customizer/cev-customizer-options.php:652
+#: includes/admin/cev-pro-admin-user.php:229
+msgid "Security check failed. Please reload the page and try again."
+msgstr "Sikkerhetssjekken mislyktes. Last inn siden på nytt og prøv på nytt."
+
+#: includes/customizer/cev-customizer-options.php:304
+#: includes/customizer/cev-customizer-options.php:669
 msgid "Select"
 msgstr "Å velge"
 
-#: includes/admin/views/cev_users_tab.php:89
-#: includes/admin/views/cev_users_tab.php:94
+#: includes/admin/views/cev_users_tab.php:178
+#: includes/admin/views/cev_users_tab.php:183
 msgid "Select all entries"
 msgstr "Velg alle oppføringer"
 
-#: includes/admin/views/cev_users_tab.php:58
+#: includes/admin/views/cev_users_tab.php:139
 msgid "Select bulk action"
 msgstr "Velg massehandling"
 
 #. %s: Email address
-#: includes/admin/views/cev_users_tab.php:127
+#: includes/admin/views/cev_users_tab.php:239
 #, php-format
 msgid "Select entry for %s"
 msgstr "Velg oppføring for %s"
 
-#: includes/admin/views/cev_users_tab.php:135
+#: includes/admin/views/cev_users_tab.php:247
 msgid "Select this entry"
 msgstr "Velg denne oppføringen"
 
-#: includes/checkout-verification/class-cev-checkout-verification.php:418
+#: includes/cev-pro-enqueue.php:177
+msgid "Send"
+msgstr "Sende"
+
+#: includes/admin/views/cev_users_tab.php:144
+msgid "Send re-engagement reminder"
+msgstr "Send påminnelse om gjenopptatt engasjement"
+
+#: includes/admin/cev-pro-admin-settings.php:991
+msgid "Send re-engagement reminder emails"
+msgstr "Send e-poster med påminnelser om gjenopptatt engasjement"
+
+#: includes/cev-pro-enqueue.php:171
+msgid "Send re-engagement reminder?"
+msgstr "Send påminnelse om gjenopptatt engasjement?"
+
+#: includes/admin/views/cev_users_tab.php:300
+msgid "Send reminder"
+msgstr "Send påminnelse"
+
+#: includes/admin/cev-pro-admin-settings.php:1010
+msgid "Send reminder at"
+msgstr "Send påminnelse kl."
+
+#: includes/admin/views/cev_maintenance_tab.php:304
+msgid "Send test"
+msgstr "Send test"
+
+#. %d: number of selected users (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:175
+msgid ""
+"Send the customizer-defined reminder email to <strong>%d</strong> users."
+msgstr ""
+"Send den tilpassede påminnelses-e-posten til <strong>%d</strong> brukere."
+
+#. 1: number of users, 2: noun (user/users)
+#: includes/cev-pro-enqueue.php:173
+msgid "Send the customizer-defined reminder email to <strong>1</strong> user."
+msgstr ""
+"Send den tilpasserdefinerte påminnelses-e-posten til <strong>1</strong> "
+"bruker."
+
+#: includes/checkout-verification/class-cev-checkout-verification.php:424
 msgid "Send Verification Code"
 msgstr "Send bekreftelseskode"
 
-#: includes/admin/cev-pro-admin-user.php:720
-msgid "Send verification email"
-msgstr "Send bekreftelses-e-post"
+#. 1: sent count, 2: skipped count
+#: includes/cev-pro-maintenance.php:1772
+#, php-format
+msgid "Sent %1$d reminders, skipped %2$d."
+msgstr "Sendte %1$d påminnelser, hoppet over %2$d."
 
-#: includes/cev-pro-enqueue.php:319
+#. %d: number of reminders sent
+#: includes/cev-pro-maintenance.php:1567
+msgid "Sent %d re-engagement reminder."
+msgid_plural "Sent %d re-engagement reminders."
+msgstr[0] "Sendte %d påminnelse om gjenopptatt engasjement."
+msgstr[1] "Sendte %d påminnelser om gjenopptatt engasjement."
+
+#: includes/cev-pro-enqueue.php:445
 msgid "Server error. Please try again later."
 msgstr "Serverfeil. Prøv igjen senere."
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:240
-#: includes/admin/class-wc-customer-email-verification-admin.php:257
-#: includes/admin/class-wc-customer-email-verification-admin.php:261
+#: includes/two-factor/class-cev-2fa-login.php:249
+#: includes/two-factor/class-cev-2fa-login.php:270
+msgid "Session expired"
+msgstr "Økten er utløpt"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:289
+#: includes/admin/class-wc-customer-email-verification-admin.php:324
+#: includes/admin/class-wc-customer-email-verification-admin.php:328
 msgid "Settings"
 msgstr "Innstillinger"
 
-#: includes/admin/cev-pro-admin-settings.php:776
-#: includes/customizer/cev-customizer.php:569
+#: includes/admin/cev-pro-admin-settings.php:1599
+msgid "Settings handler is not available."
+msgstr "Innstillingsbehandleren er ikke tilgjengelig."
+
+#: includes/admin/cev-pro-admin-settings.php:1528
+#: includes/customizer/cev-customizer.php:581
 msgid "Settings saved successfully."
 msgstr "Innstillingene er lagret."
 
-#: includes/cev-pro-functions.php:569 includes/cev-pro-functions.php:594
+#: includes/admin/cev-pro-admin-settings.php:1667
+msgid "Settings saved."
+msgstr "Innstillingene er lagret."
+
+#: includes/two-factor/views/setup-card.php:89
+msgid "Setup key"
+msgstr "Oppsettnøkkel"
+
+#: includes/admin/cev-pro-admin-settings.php:1168
+msgid "Show 2FA option to"
+msgstr "Vis 2FA-alternativet til"
+
+#: includes/class-cev-email-validation.php:429
+#: includes/admin/cev-pro-admin-settings.php:699
+msgid ""
+"Sign-ups are restricted to specific company domains. Please contact us for "
+"access."
+msgstr ""
+"Registreringer er begrenset til bestemte bedriftsdomener. Ta kontakt med oss "
+"for tilgang."
+
+#: includes/admin/views/cev_analytics_tab.php:205
+msgid "Signups vs verified vs blocked"
+msgstr "Registreringer vs. bekreftet vs. blokkert"
+
+#: includes/cev-pro-functions.php:563 includes/cev-pro-functions.php:588
 msgid "Site Title"
 msgstr "Side tittel"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:402
-#: includes/admin/class-wc-customer-email-verification-admin.php:406
-#: includes/admin/cev-pro-admin-settings.php:955
-#: includes/admin/cev-pro-admin-settings.php:959
-#: includes/customizer/cev-customizer-options.php:126
+#: includes/admin/class-wc-customer-email-verification-admin.php:696
+msgid "Skip email verification for the selected user roles"
+msgstr "Hopp over e-postbekreftelse for de valgte brukerrollene"
+
+#: includes/admin/cev-pro-admin-settings.php:948
+msgid ""
+"Skip rules (always applied): verified users, users with any orders, active "
+"subscriptions, non-customer roles, or login activity in the last 30 days are "
+"never deleted."
+msgstr ""
+"Regler for å hoppe over (alltid brukt): bekreftede brukere, brukere med "
+"bestillinger, aktive abonnementer, roller som ikke er kunder eller "
+"påloggingsaktivitet de siste 30 dagene slettes aldri."
+
+#: includes/two-factor/class-cev-2fa-setup.php:431
+msgid "Something went wrong. Please try again."
+msgstr "Noe gikk galt. Prøv igjen."
+
+#: includes/admin/views/cev_analytics_tab.php:191
+msgid "Spam blocked"
+msgstr "Spam blokkert"
+
+#: includes/admin/views/admin_options_settings.php:148
+msgid "Spam Protection"
+msgstr "Spambeskyttelse"
+
+#: includes/two-factor/views/setup-card.php:59
+msgid "Start setup"
+msgstr "Start oppsettet"
+
+#. %s: admin email address
+#: includes/cev-pro-maintenance.php:1627
+#, php-format
+msgid "Test email sent to %s."
+msgstr "Test-e-post sendt til %s."
+
+#: includes/cev-pro-enqueue.php:148
+msgid "Test email sent."
+msgstr "Test-e-post sendt."
+
+#: includes/cev-pro-enqueue.php:149
+msgid "Test send failed."
+msgstr "Testsending mislyktes."
+
+#: includes/cev-pro-enqueue.php:150
+msgid "Test send failed. Check your mailer configuration."
+msgstr "Testsending mislyktes. Sjekk konfigurasjonen av e-postprogrammet ditt."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:557
+#: includes/admin/class-wc-customer-email-verification-admin.php:561
+#: includes/admin/cev-pro-admin-settings.php:1853
+#: includes/admin/cev-pro-admin-settings.php:1857
+#: includes/customizer/cev-customizer-options.php:133
 msgid ""
 "Thank you for signing up for {site_title}, to activate your account, we need "
 "to verify your email address.<p>Your verification code: <strong>"
@@ -1149,6 +2459,19 @@ msgstr ""
 "Takk for at du registrerte deg for {site_title}. For å aktivere kontoen din "
 "må vi bekrefte e-postadressen din.<p>Din bekreftelseskode: <strong>"
 "{cev_user_verification_pin}</strong></p>"
+
+#: includes/two-factor/class-cev-2fa-manager.php:233
+msgid ""
+"That code is incorrect. Make sure your phone's clock is set to \"Network "
+"time\" and try the next code."
+msgstr ""
+"Den koden er feil. Sørg for at klokken på telefonen din er satt til "
+"«Nettverkstid» og prøv den neste koden."
+
+#: includes/two-factor/class-cev-2fa-login.php:305
+#: includes/two-factor/class-cev-2fa-login.php:512
+msgid "That recovery code is not valid (or has already been used)."
+msgstr "Gjenopprettingskoden er ikke gyldig (eller har allerede blitt brukt)."
 
 #. Description of the plugin
 msgid ""
@@ -1162,16 +2485,74 @@ msgstr ""
 "postadressen sin når de registrerer en konto eller før de kan sjekke ut i "
 "butikken din."
 
+#: includes/admin/cev-pro-admin-settings.php:1187
+msgid ""
+"The roles the policy above applies to. Default selection is Administrator + "
+"Editor (matches the legacy behaviour)."
+msgstr ""
+"Rollene som policyen ovenfor gjelder for. Standardvalget er Administrator + "
+"Redaktør (samsvarer med den eldre virkemåten)."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:265
+msgid ""
+"The user's two-factor authentication has been reset. They can log in with "
+"their password and re-enrol."
+msgstr ""
+"Brukerens tofaktorautentisering er tilbakestilt. De kan logge inn med "
+"passordet sitt og registrere seg på nytt."
+
 #: includes/class-cev-ajax-response.php:196
 msgid "The verification code has expired. Please request a new code."
 msgstr "Bekreftelseskoden er utløpt. Vennligst be om en ny kode."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:203
+#: includes/cev-pro-enqueue.php:160
+msgid "This action cannot be undone."
+msgstr "Denne handlingen kan ikke angres."
+
+#: includes/class-cev-email-validation.php:362
+#: includes/admin/cev-pro-admin-settings.php:748
+msgid "This email address is not allowed at our store."
+msgstr "Denne e-postadressen er ikke tillatt i butikken vår."
+
+#: includes/signup-verification/cev-pro-signup-ajax.php:220
 msgid "This email has already been verified."
 msgstr "Denne e-postadressen er allerede bekreftet."
 
-#: includes/customizer/cev-customizer-options.php:131
-#: includes/customizer/cev-customizer-options.php:136
+#: includes/two-factor/class-cev-2fa-setup.php:300
+msgid "This user hasn't enrolled an authenticator app yet."
+msgstr "Denne brukeren har ikke registrert en autentiseringsapp ennå."
+
+#. %d: number of selected entries (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:159
+msgid ""
+"This will permanently delete <strong>%d</strong> verification log entries."
+msgstr ""
+"Dette vil slette <strong>%d</strong> oppføringer i verifiseringsloggen "
+"permanent."
+
+#: includes/cev-pro-enqueue.php:157
+msgid "This will permanently delete <strong>1</strong> verification log entry."
+msgstr ""
+"Dette vil slette <strong>1</strong> bekreftelsesloggoppføring permanent."
+
+#: includes/cev-pro-enqueue.php:181
+msgid ""
+"This will permanently delete unverified user accounts that pass all the "
+"safeguard checks (orders, subscriptions, roles, recent login)."
+msgstr ""
+"Dette vil permanent slette ubekreftede brukerkontoer som består alle "
+"sikkerhetskontrollene (bestillinger, abonnementer, roller, nylig pålogging)."
+
+#: includes/cev-pro-enqueue.php:186
+msgid ""
+"This will permanently delete WP user accounts that never verified their "
+"email after the retention window."
+msgstr ""
+"Dette vil permanent slette WP-brukerkontoer som aldri bekreftet e-"
+"postadressen sin etter oppbevaringsvinduet."
+
+#: includes/customizer/cev-customizer-options.php:138
+#: includes/customizer/cev-customizer-options.php:143
 msgid ""
 "To complete your order on {site_title}, please confirm your email address. "
 "This ensures we have the right email in case we need to contact you.<p>Your "
@@ -1182,11 +2563,16 @@ msgstr ""
 "trenger å kontakte deg.<p>Din bekreftelseskode: {cev_user_verification_pin}"
 "</p>"
 
-#: includes/cev-pro-enqueue.php:151 includes/class-cev-ajax-response.php:136
-#: includes/admin/cev-pro-admin-settings.php:380
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:497
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:228
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:172
+#: includes/admin/views/cev_analytics_tab.php:63
+msgid "To date"
+msgstr "Til dags dato"
+
+#: includes/cev-pro-enqueue.php:277 includes/class-cev-ajax-response.php:136
+#: includes/admin/class-wc-customer-email-verification-admin.php:689
+#: includes/admin/cev-pro-admin-settings.php:832
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:548
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:252
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:175
 #: includes/customizer/preview/verify_checkout_guest_user.php:116
 #| msgid "Too many attempts, please contact us</a> for further assistance"
 msgid "Too many attempts, please contact us for further assistance"
@@ -1196,8 +2582,16 @@ msgstr "For mange forsøk, kontakt oss </a> for ytterligere hjelp"
 msgid "Too many incorrect attempts. Please request a new verification code."
 msgstr "For mange feilforsøk. Be om en ny bekreftelseskode."
 
-#: includes/cev-pro-functions.php:598 includes/cev-pro-functions.php:881
-#: includes/cev-pro-functions.php:890 includes/cev-pro-functions.php:897
+#: includes/admin/views/cev_analytics_tab.php:252
+msgid "Top blocked domains"
+msgstr "Toppblokkerte domener"
+
+#: includes/admin/views/cev_analytics_tab.php:181
+msgid "Total signups"
+msgstr "Totalt antall registreringer"
+
+#: includes/cev-pro-functions.php:592 includes/cev-pro-functions.php:999
+#: includes/cev-pro-functions.php:1008 includes/cev-pro-functions.php:1015
 msgid "Try Again"
 msgstr "Prøv igjen"
 
@@ -1207,17 +2601,83 @@ msgstr "Prøv igjen"
 msgid "Try again"
 msgstr "Prøv igjen"
 
+#: includes/two-factor/class-cev-2fa-setup.php:438
+msgid "Turn it off"
+msgstr "Slå den av"
+
+#: includes/two-factor/views/setup-card.php:176
+msgid "Turn off two-factor authentication"
+msgstr "Slå av tofaktorautentisering"
+
+#: includes/two-factor/class-cev-2fa-setup.php:437
+msgid "Turn off two-factor authentication?"
+msgstr "Slå av tofaktorautentisering?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:428
+msgid "Turn off two-factor authentication? You can re-enable it later."
+msgstr ""
+"Vil du slå av tofaktorautentisering? Du kan aktivere den på nytt senere."
+
+#: includes/two-factor/class-cev-2fa-setup.php:423
+msgid "Turning off…"
+msgstr "Slår av …"
+
+#: includes/two-factor/class-cev-2fa-setup.php:108
+msgid "Two-Factor Auth"
+msgstr "Tofaktorautentisering"
+
+#: includes/two-factor/class-cev-2fa-login.php:359
+#: includes/two-factor/class-cev-2fa-login.php:590
+#: includes/two-factor/class-cev-2fa-setup.php:138
+#: includes/two-factor/class-cev-2fa-setup.php:272
+#: includes/admin/views/admin_options_settings.php:115
+#: includes/two-factor/views/setup-card.php:33
+msgid "Two-Factor Authentication"
+msgstr "Tofaktorautentisering"
+
+#: includes/two-factor/class-cev-2fa-ajax.php:181
+msgid "Two-factor authentication has been turned off for your account."
+msgstr "Tofaktorautentisering er slått av for kontoen din."
+
+#: includes/two-factor/views/setup-card.php:153
+msgid ""
+"Two-factor authentication is active on your account. You'll be asked for a 6-"
+"digit code from your authenticator app every time you log in."
+msgstr ""
+"Tofaktorautentisering er aktivert på kontoen din. Du vil bli bedt om en 6-"
+"sifret kode fra autentiseringsappen din hver gang du logger inn."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:86
+msgid ""
+"Two-factor authentication is already enabled. Disable it first to set up a "
+"new device."
+msgstr ""
+"Tofaktorautentisering er allerede aktivert. Deaktiver den først for å "
+"konfigurere en ny enhet."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:151
+msgid ""
+"Two-factor authentication is now active. Save the recovery codes below — "
+"they're your only way back in if you lose your phone."
+msgstr ""
+"Tofaktorautentisering er nå aktiv. Lagre gjenopprettingskodene nedenfor – de "
+"er din eneste vei tilbake hvis du mister telefonen."
+
 #: includes/admin/views/user/user-profile-fields.php:78
 msgid "Un-verify email"
 msgstr "Fjern bekreftelsen av e-post"
 
-#: includes/admin/cev-pro-admin-settings.php:442
+#: includes/admin/cev-pro-admin-settings.php:1590
+msgid "Unknown settings section."
+msgstr "Ukjent innstillingsseksjon."
+
+#: includes/admin/cev-pro-admin-settings.php:1070
 msgid "Unrecognized Login Conditions:"
 msgstr "Ukjente innloggingsbetingelser:"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:236
-#: includes/admin/class-wc-customer-email-verification-admin.php:279
-#: includes/admin/class-wc-customer-email-verification-admin.php:283
+#: includes/admin/class-wc-customer-email-verification-admin.php:285
+#: includes/admin/class-wc-customer-email-verification-admin.php:347
+#: includes/admin/class-wc-customer-email-verification-admin.php:351
 msgid "Unverified Users"
 msgstr "Ubekreftede brukere"
 
@@ -1226,109 +2686,159 @@ msgstr "Ubekreftede brukere"
 msgid "Unverify"
 msgstr "Fjern bekreftelse"
 
-#: includes/cev-pro-functions.php:582
+#: includes/cev-pro-enqueue.php:129
+msgid "User deleted successfully."
+msgstr "Brukeren er slettet."
+
+#: includes/cev-pro-functions.php:576
 msgid "User display name"
 msgstr "Brukerens visningsnavn"
 
-#: includes/cev-pro-functions.php:586
+#: includes/cev-pro-functions.php:580
 msgid "User email"
 msgstr "Bruker-e-post"
 
-#: includes/admin/cev-pro-admin-user.php:261
+#: includes/admin/views/cev_users_tab.php:78
+msgid "User List"
+msgstr "Brukerliste"
+
+#: includes/admin/cev-pro-admin-user.php:326
 msgid "User log deleted successfully."
 msgstr "Brukerloggen er slettet."
 
-#: includes/admin/views/cev_users_tab.php:84
+#: includes/admin/views/cev_users_tab.php:173
 msgid "User log entries"
 msgstr "Brukerloggoppføringer"
 
-#: includes/cev-pro-functions.php:578
+#: includes/cev-pro-functions.php:572
 msgid "User login"
 msgstr "Brukerinnlogging"
 
-#: includes/admin/cev-pro-admin-user.php:841
+#: includes/admin/cev-pro-admin-user.php:839
 msgid "User not found."
 msgstr "Brukeren ble ikke funnet."
 
-#: includes/admin/cev-pro-admin-user.php:891
+#: includes/admin/cev-pro-admin-user.php:890
 msgid "User unverified successfully."
 msgstr "Brukerverifiseringen er avverifisert."
 
-#: includes/admin/cev-pro-admin-user.php:1004
+#: includes/admin/cev-pro-admin-user.php:1009
 msgid "User unverified."
 msgstr "Brukeren er ikke bekreftet."
 
-#: includes/admin/cev-pro-admin-user.php:913
-#: includes/admin/cev-pro-admin-user.php:994
+#: includes/admin/cev-pro-admin-user.php:946
+#: includes/admin/cev-pro-admin-user.php:999
 msgid "User verified successfully."
 msgstr "Bruker bekreftet."
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:484
+#: includes/admin/cev-pro-admin-settings.php:284
+msgid "User-cleanup settings saved."
+msgstr "Innstillinger for brukeropprydding er lagret."
+
+#: includes/cev-pro-enqueue.php:128
+msgid "Users deleted successfully."
+msgstr "Brukerne er slettet."
+
+#: includes/cev-pro-enqueue.php:176
+msgid ""
+"Users who already verified, have orders, or were active recently are skipped "
+"automatically."
+msgstr ""
+"Brukere som allerede har bekreftet, har bestillinger eller nylig har vært "
+"aktive, hoppes automatisk over."
+
+#: includes/cev-pro-enqueue.php:190
+msgid "Users with active subscriptions are never deleted"
+msgstr "Brukere med aktive abonnementer blir aldri slettet"
+
+#: includes/cev-pro-enqueue.php:189
+msgid "Users with any orders are never deleted"
+msgstr "Brukere med bestillinger blir aldri slettet"
+
+#: includes/cev-pro-enqueue.php:191
+msgid "Users with elevated roles (admin, editor, etc.) are never deleted"
+msgstr ""
+"Brukere med forhøyede roller (administrator, redaktør osv.) slettes aldri"
+
+#: includes/cev-pro-enqueue.php:192
+msgid "Users with login activity in the last 30 days are never deleted"
+msgstr "Brukere med påloggingsaktivitet de siste 30 dagene blir aldri slettet"
+
+#: includes/admin/cev-pro-admin-settings.php:626
+msgid "Validate email domain (MX check)"
+msgstr "Valider e-postdomene (MX-sjekk)"
+
+#: includes/admin/views/cev_analytics_tab.php:45
+msgid "Verification analytics"
+msgstr "Verifiseringsanalyse"
+
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:535
 msgid "Verification code already sent. Please check your email."
 msgstr "Bekreftelseskoden er allerede sendt. Sjekk e-posten din."
 
-#: includes/cev-pro-enqueue.php:302
-#: includes/checkout-verification/class-cev-checkout-verification.php:541
+#: includes/cev-pro-enqueue.php:428
+#: includes/checkout-verification/class-cev-checkout-verification.php:547
 #: includes/login-authentication/views/preview-popup.php:95
 msgid "Verification code does not match"
 msgstr "Bekreftelseskoden samsvarer ikke"
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:208
+#: includes/edit-account/cev-pro-edit-account-ajax.php:245
 msgid "Verification code has been resent to your email."
 msgstr "Bekreftelseskoden er sendt på nytt til e-posten din."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:123
+#: includes/signup-verification/cev-pro-signup-ajax.php:136
 msgid "Verification email has been sent."
 msgstr "Bekreftelses-e-posten er sendt."
 
-#: includes/admin/cev-pro-admin-settings.php:368
+#: includes/admin/cev-pro-admin-settings.php:819
 #| msgid "Verification email resend limit"
 msgid "Verification Email Resend Limit"
 msgstr "Grense for videresending av bekreftelses-e-post"
 
-#: includes/cev-pro-enqueue.php:171
-#: includes/signup-verification/cev-pro-signup-ajax.php:388
+#: includes/admin/class-wc-customer-email-verification-admin.php:684
+msgid "Verification email resend limit"
+msgstr "Grense for ny sending av bekreftelses-e-post"
+
+#: includes/admin/cev-pro-admin-analytics.php:696
+msgid "Verification email sent"
+msgstr "Bekreftelses-e-post sendt"
+
+#: includes/cev-pro-enqueue.php:297
+#: includes/signup-verification/cev-pro-signup-ajax.php:424
 msgid "Verification email sent successfully"
 msgstr "Bekreftelses-e-post sendt"
 
-#: includes/admin/cev-pro-admin-user.php:931
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:147
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:301
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:373
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:523
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:160
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:322
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:407
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:574
 msgid "Verification email sent successfully."
 msgstr "Bekreftelses-e-posten er sendt."
 
-#. %s: Number of users to whom verification emails were sent
-#: includes/admin/views/user/bulk-action-notices.php:48
-#, php-format
-#| msgid "Varification email sent to %s user."
-#| msgid_plural "Varification email sent to %s users."
-msgid "Verification email sent to %s user."
-msgid_plural "Verification email sent to %s users."
-msgstr[0] "Bekreftelses-e-post sendt til %s bruker."
-msgstr[1] "Bekreftelses-e-post sendt til %s brukere."
+#: includes/admin/views/cev_analytics_tab.php:221
+msgid "Verification funnel"
+msgstr "Verifiseringstrakt"
 
-#: includes/admin/cev-pro-admin-user.php:984
-msgid "Verification email successfully sent."
-msgstr "Bekreftelses-e-post er sendt."
-
-#: includes/customizer/cev-customizer-options.php:879
-#: includes/customizer/cev-customizer-options.php:882
-#: includes/customizer/cev-customizer-options.php:893
-#: includes/customizer/cev-customizer-options.php:896
-#: includes/customizer/cev-customizer-options.php:934
-#: includes/customizer/cev-customizer-options.php:937
+#: includes/customizer/cev-customizer-options.php:897
+#: includes/customizer/cev-customizer-options.php:900
+#: includes/customizer/cev-customizer-options.php:911
+#: includes/customizer/cev-customizer-options.php:914
+#: includes/customizer/cev-customizer-options.php:952
+#: includes/customizer/cev-customizer-options.php:955
 msgid "Verification Message"
 msgstr "Bekreftelsesmelding"
 
-#: includes/cev-pro-functions.php:565 includes/cev-pro-functions.php:590
+#: includes/cev-pro-functions.php:559 includes/cev-pro-functions.php:584
 msgid "Verification Pin"
 msgstr "Bekreftelsesnål"
 
 #: includes/class-cev-ajax-response.php:198
 msgid "Verification session expired. Please request a new code."
 msgstr "Verifiseringsøkten er utløpt. Be om en ny kode."
+
+#: includes/admin/views/cev_analytics_tab.php:234
+msgid "Verification status"
+msgstr "Verifiseringsstatus"
 
 #. %s: Number of users whose verification status was updated
 #: includes/admin/views/user/bulk-action-notices.php:23
@@ -1340,35 +2850,48 @@ msgid_plural "Verification status updated for %s users."
 msgstr[0] "Bekreftelsesstatus oppdatert for %s bruker."
 msgstr[1] "Bekreftelsesstatus oppdatert for %s brukere."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:672
+msgid "Verification type"
+msgstr "Verifiseringstype"
+
+#: includes/admin/views/cev_analytics_tab.php:186
 #: includes/admin/views/user/verification-status-column.php:23
 #: includes/admin/views/user/user-profile-fields.php:41
 msgid "Verified"
 msgstr "Verifisert"
 
-#: includes/cev-pro-enqueue.php:303
-#: includes/edit-account/class-cev-edit-account-verification.php:171
-#: includes/edit-account/class-cev-edit-account-verification.php:173
-#: includes/checkout-verification/class-cev-checkout-verification.php:542
+#: includes/cev-pro-enqueue.php:188
+msgid "Verified users are never deleted"
+msgstr "Verifiserte brukere blir aldri slettet"
+
+#: includes/cev-pro-enqueue.php:429
+#: includes/edit-account/class-cev-edit-account-verification.php:180
+#: includes/edit-account/class-cev-edit-account-verification.php:182
+#: includes/checkout-verification/class-cev-checkout-verification.php:548
 #: includes/signup-verification/views/cev-signup-popup.php:143
 msgid "Verify"
 msgstr "Bekrefte"
 
-#: includes/customizer/cev-customizer-options.php:173
-#: includes/customizer/cev-customizer-options.php:179
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:261
+#: includes/two-factor/views/setup-card.php:136
+msgid "Verify and enable"
+msgstr "Bekreft og aktiver"
+
+#: includes/customizer/cev-customizer-options.php:180
+#: includes/customizer/cev-customizer-options.php:186
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:262
 #: includes/login-authentication/views/popup-template.php:141
 #: includes/login-authentication/views/preview-popup.php:103
 msgid "Verify Code"
 msgstr "Bekreft koden"
 
-#: includes/admin/views/user/user-profile-fields.php:64
+#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Verify email manually"
 msgstr "Bekreft e-post manuelt"
 
-#: includes/customizer/cev-customizer-options.php:165
-#: includes/customizer/cev-customizer-options.php:170
-#: includes/customizer/cev-customizer-options.php:176
-#: includes/customizer/cev-customizer-options.php:182
+#: includes/customizer/cev-customizer-options.php:172
+#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:189
 #: includes/signup-verification/views/cev-signup-popup.php:41
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:55
 #: includes/login-authentication/views/popup-template.php:53
@@ -1384,34 +2907,47 @@ msgstr "Bekreft at det er deg."
 msgid "Verify OTP code"
 msgstr "Bekreft engangskode"
 
-#: includes/admin/cev-pro-admin-user.php:719
+#: includes/admin/cev-pro-admin-user.php:744
 msgid "Verify users email"
 msgstr "Bekreft brukerens e-post"
 
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:77
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:165
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:168
 #: includes/customizer/preview/verify_checkout_guest_user.php:47
 #: includes/customizer/preview/verify_checkout_guest_user.php:110
 msgid "Verify Your Email"
 msgstr "Bekreft e-posten din"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:153
-#: includes/customizer/cev-customizer-options.php:124
-#: includes/customizer/cev-customizer-options.php:129
+#: includes/edit-account/class-cev-edit-account-verification.php:162
+#: includes/customizer/cev-customizer-options.php:131
+#: includes/customizer/cev-customizer-options.php:136
 msgid "Verify Your Email Address"
 msgstr "Bekreft e-postadressen din"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:125
+#: includes/two-factor/class-cev-2fa-setup.php:421
+msgid "Verifying…"
+msgstr "Bekrefter…"
+
+#: includes/admin/cev-pro-admin-settings.php:573
+msgid "View built-in list ↗"
+msgstr "Se innebygd liste ↗"
+
+#: includes/class-cev-email-validation.php:299
+#: includes/admin/cev-pro-admin-settings.php:649
+msgid "We couldn't deliver mail to that domain. Please check the address."
+msgstr "Vi kunne ikke levere e-post til det domenet. Vennligst sjekk adressen."
+
+#: includes/edit-account/class-cev-edit-account-verification.php:134
 msgid "We have sent a verification email, please verify your email address."
 msgstr ""
 "Vi har sendt en bekreftelses-e-post, vennligst bekreft e-postadressen din."
 
-#: includes/cev-pro-enqueue.php:300
+#: includes/cev-pro-enqueue.php:426
 msgid "We sent a verification code to your email"
 msgstr "Vi har sendt en bekreftelseskode til e-posten din"
 
-#: includes/customizer/cev-customizer-options.php:166
-#: includes/customizer/cev-customizer-options.php:171
+#: includes/customizer/cev-customizer-options.php:173
+#: includes/customizer/cev-customizer-options.php:178
 msgid ""
 "We sent verification code to  {customer_email}. To verify your email address,"
 " please check your inbox and enter the code below."
@@ -1431,7 +2967,7 @@ msgstr ""
 "Vi sendte bekreftelseskode til <strong>%s </strong>. For å bekrefte e-"
 "postadressen din, vennligst sjekk innboksen din og skriv inn koden nedenfor."
 
-#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:190
 #: includes/signup-verification/views/cev-signup-popup.php:47
 #: includes/customizer/preview/preview_cev_popup_page.php:58
 #| msgid ""
@@ -1444,31 +2980,109 @@ msgstr ""
 "Vi sendte bekreftelseskode til <span>% s </span>. For å bekrefte e-"
 "postadressen din, vennligst sjekk innboksen din og skriv inn koden nedenfor."
 
-#: includes/customizer/cev-customizer-options.php:306
+#: includes/admin/cev-pro-admin-settings.php:674
+msgid ""
+"When enabled with a non-empty Allowlist, ONLY the listed domains can sign up."
+" Perfect for B2B / wholesale stores limiting signups to partner companies. "
+"Leave the Allowlist empty to disable the gate without flipping the toggle."
+msgstr ""
+"Når tillatelseslisten er aktivert med en ikke-tom tillatelsesliste, kan KUN "
+"de oppførte domenene registrere seg. Perfekt for B2B-/grossistbutikker som "
+"begrenser registreringer til partnerselskaper. La tillatelseslisten være tom "
+"for å deaktivere porten uten å trykke på bryteren."
+
+#: includes/admin/views/cev_analytics_tab.php:253
+msgid "Where the spam is coming from."
+msgstr "Hvor spammen kommer fra."
+
+#: includes/customizer/cev-customizer-options.php:323
 msgid "Widget Background Color"
 msgstr "Widget bakgrunnsfarge"
 
-#: includes/customizer/cev-customizer-options.php:545
-#: includes/customizer/cev-customizer-options.php:548
-#: includes/customizer/cev-customizer-options.php:587
-#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:562
+#: includes/customizer/cev-customizer-options.php:565
+#: includes/customizer/cev-customizer-options.php:604
+#: includes/customizer/cev-customizer-options.php:607
 msgid "Widget Content"
 msgstr "Innhold for widget"
 
-#: includes/customizer/cev-customizer-options.php:741
+#: includes/customizer/cev-customizer-options.php:758
 msgid "Widget Header"
 msgstr "Topptekst for widget"
 
-#: includes/cev-pro-enqueue.php:167 includes/cev-pro-enqueue.php:294
-#: includes/cev-pro-enqueue.php:314
+#: includes/cev-pro-maintenance.php:1639 includes/cev-pro-maintenance.php:1705
+msgid "wp_mail() returned false."
+msgstr "wp_mail() returnerte usann."
+
+#: includes/cev-pro-enqueue.php:293 includes/cev-pro-enqueue.php:420
+#: includes/cev-pro-enqueue.php:440
 msgid "You can resend the code in"
 msgstr "Du kan sende koden på nytt i"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:184
+#: includes/admin/cev-pro-admin-user.php:219
+msgid "You do not have permission to export the verification log."
+msgstr "Du har ikke tillatelse til å eksportere verifiseringsloggen."
+
+#: includes/cev-pro-maintenance.php:818
+msgid "You do not have permission to preview unverified users."
+msgstr "Du har ikke tillatelse til å forhåndsvise ubekreftede brukere."
+
+#: includes/cev-pro-maintenance.php:205
+msgid "You do not have permission to run cleanup."
+msgstr "Du har ikke tillatelse til å kjøre opprydding."
+
+#: includes/cev-pro-maintenance.php:1553
+msgid "You do not have permission to run re-engagement."
+msgstr "Du har ikke tillatelse til å kjøre ny engasjement."
+
+#: includes/cev-pro-maintenance.php:773
+msgid "You do not have permission to run user cleanup."
+msgstr "Du har ikke tillatelse til å kjøre brukeropprydding."
+
+#: includes/cev-pro-maintenance.php:1590
+msgid "You do not have permission to send a test email."
+msgstr "Du har ikke tillatelse til å sende en test-e-post."
+
+#: includes/cev-pro-maintenance.php:1656 includes/cev-pro-maintenance.php:1720
+msgid "You do not have permission to send reminders."
+msgstr "Du har ikke tillatelse til å sende påminnelser."
+
+#: includes/admin/cev-pro-admin-settings.php:173
+msgid "You do not have permission to update maintenance settings."
+msgstr "Du har ikke tillatelse til å oppdatere vedlikeholdsinnstillingene."
+
+#: includes/admin/cev-pro-admin-settings.php:313
+msgid "You do not have permission to update re-engagement settings."
+msgstr ""
+"Du har ikke tillatelse til å oppdatere innstillingene for gjenopptatt "
+"engasjement."
+
+#: includes/admin/cev-pro-admin-settings.php:1570
+msgid "You do not have permission to update settings."
+msgstr "Du har ikke tillatelse til å oppdatere innstillinger."
+
+#: includes/admin/cev-pro-admin-settings.php:252
+msgid "You do not have permission to update user-cleanup settings."
+msgstr ""
+"Du har ikke tillatelse til å oppdatere innstillinger for brukeropprydding."
+
+#: includes/admin/cev-pro-admin-analytics.php:88
+msgid "You do not have permission."
+msgstr "Du har ikke tillatelse."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:255
+msgid "You don't have permission to edit this user."
+msgstr "Du har ikke tillatelse til å redigere denne brukeren."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:239
+msgid "You don't have permission to reset other users' 2FA."
+msgstr "Du har ikke tillatelse til å tilbakestille andre brukeres 2FA."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:208
 msgid "You must be logged in to resend OTP."
 msgstr "Du må være logget inn for å sende engangskode på nytt."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:168
+#: includes/edit-account/cev-pro-edit-account-ajax.php:205
 msgid "You must be logged in to resend verification code."
 msgstr "Du må være logget inn for å sende bekreftelseskoden på nytt."
 
@@ -1480,20 +3094,51 @@ msgstr "Du må være logget inn for å bekrefte e-posten din."
 msgid "You must be logged in to verify your OTP."
 msgstr "Du må være logget inn for å bekrefte engangskoden din."
 
-#: includes/customizer/cev-customizer-options.php:134
+#: includes/two-factor/class-cev-2fa-ajax.php:78
+#: includes/two-factor/class-cev-2fa-ajax.php:133
+#: includes/two-factor/class-cev-2fa-ajax.php:174
+#: includes/two-factor/class-cev-2fa-ajax.php:198
+msgid "You must be logged in."
+msgstr "Du må være innlogget."
+
+#: includes/two-factor/class-cev-2fa-manager.php:372
+msgid "You must complete 2FA setup before regenerating recovery codes."
+msgstr ""
+"Du må fullføre 2FA-oppsettet før du genererer gjenopprettingskoder på nytt."
+
+#: includes/customizer/cev-customizer-options.php:141
 msgid "You recently changed the email address {site_title}"
 msgstr "Du har nylig endret e-postadressen {site_title}"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:150
+#: includes/customizer/cev-customizer-options.php:229
+msgid "You're almost there!"
+msgstr "Du er nesten der!"
+
+#: includes/two-factor/class-cev-2fa-login.php:452
+msgid "Your 2FA session expired. Please log in again."
+msgstr "2FA-økten din er utløpt. Vennligst logg inn på nytt."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:174
 msgid "Your Email is verified!"
 msgstr "E-posten din er bekreftet!"
 
-#: includes/cev-pro-enqueue.php:148
-#: includes/admin/cev-pro-admin-settings.php:391
-#: includes/edit-account/cev-pro-edit-account-ajax.php:135
-#: includes/edit-account/class-cev-edit-account-verification.php:504
+#: includes/cev-pro-enqueue.php:274
+#: includes/admin/class-wc-customer-email-verification-admin.php:693
+#: includes/admin/cev-pro-admin-settings.php:844
+#: includes/edit-account/cev-pro-edit-account-ajax.php:172
+#: includes/edit-account/class-cev-edit-account-verification.php:517
 msgid "Your email is verified!"
 msgstr "E-postadressen din er bekreftet!"
+
+#: includes/cev-pro-enqueue.php:124
+msgid "Your Settings have been successfully saved."
+msgstr "Innstillingene dine er lagret."
+
+#: includes/two-factor/class-cev-2fa-login.php:248
+#: includes/two-factor/class-cev-2fa-login.php:269
+msgid ""
+"Your two-factor authentication session has expired. Please log in again."
+msgstr "Tofaktorautentiseringsøkten din er utløpt. Vennligst logg inn på nytt."
 
 #. Author of the plugin
 msgid "zorem"

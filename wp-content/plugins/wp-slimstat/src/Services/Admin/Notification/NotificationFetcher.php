@@ -2,64 +2,44 @@
 
 namespace SlimStat\Services\Admin\Notification;
 
-use Exception;
-use SlimStat\Components\RemoteRequest;
+use SlimStat\Services\Admin\HorizonFetcher;
 
-class NotificationFetcher
+class NotificationFetcher extends HorizonFetcher
 {
-	private $apiUrl = 'https://connect.wp-slimstat.com';
+	public const STATE = 'slimstat_notification_fetch_state';
+	protected const LOCK = 'slimstat_notification_execution_lock';
+	protected const OPTION = 'wp_slimstat_notifications';
+	protected const ENDPOINT = 'notifications';
+	protected const RETRY_HOOK = 'slimstat_initial_notification_fetch';
+	protected const INTERVAL = HOUR_IN_SECONDS;
 
-	public function fetchNotification()
+	public function fetchNotification($force = false)
 	{
-		try {
-			$pluginSlug = basename(dirname(SLIMSTAT_FILE));
-			$url        = $this->apiUrl . '/api/v1/notifications';
-			$method     = 'GET';
-			$params     = ['plugin_slug' => $pluginSlug, 'per_page' => 20, 'sortby' => 'activated_at-desc'];
-			$args       = [
-				'timeout'     => 45,
-				'redirection' => 5,
-				'headers'     => array(
-					'Accept'       => 'application/json',
-					'Content-Type' => 'application/json; charset=utf-8',
-					'user-agent'   => $pluginSlug,
-				),
-				'cookies'     => array(),
-			];
+		return $this->fetch($force);
+	}
 
-			$remoteRequest = new RemoteRequest($url, $method, $params, $args);
-			$remoteRequest->execute(false, false);
-			$response     = $remoteRequest->getResponseBody();
-			$responseCode = $remoteRequest->getResponseCode();
-
-			if ($responseCode !== 200) {
-				return false;
+	protected function prepareFeed(array $feed): array
+	{
+		foreach ($feed['data'] as $item) {
+			if (!is_array($item) || empty($item['id']) || !is_numeric($item['id']) || !isset($item['title']) || !is_string($item['title'])) {
+				throw new \RuntimeException('Malformed notification');
 			}
-
-			$notifications = \json_decode($response, true);
-
-			if (empty($notifications) || !\is_array($notifications)) {
-				\error_log(
-					\sprintf(\__('No notifications were found. The API returned an empty response from the following URL: %s', 'wp-slimstat'), "{$this->apiUrl}/api/v1/notifications?plugin_slug={$pluginSlug}")
-				);
+			foreach (['description', 'icon', 'background_color', 'activated_at', 'expires_at', 'expired_at'] as $key) {
+				if (isset($item[$key]) && !is_string($item[$key])) throw new \RuntimeException('Malformed notification field');
 			}
-
-			$notifications = NotificationProcessor::syncNotifications($notifications);
-			$notifications = NotificationProcessor::sortNotificationsByActivatedAt($notifications);
-
-			$prevRawNotificationsData = NotificationFactory::getRawNotificationsData();
-
-			if (!\update_option('wp_slimstat_notifications', $notifications)) {
-				if ($prevRawNotificationsData !== $notifications) {
-					\error_log('Failed to update wp_slimstat_notifications option.');
+			foreach (['description', 'icon'] as $key) {
+				$decoded = json_decode($item[$key] ?? 'null', true);
+				if (null !== $decoded && !is_string($decoded)) throw new \RuntimeException('Malformed notification content');
+			}
+			if (isset($item['tags']) && (!is_array($item['tags']) || count(array_filter($item['tags'], 'is_string')) !== count($item['tags']))) {
+				throw new \RuntimeException('Malformed notification tags');
+			}
+			foreach (['primary_button', 'secondary_button'] as $key) {
+				if (isset($item[$key]) && (!is_array($item[$key]) || count(array_filter($item[$key], 'is_string')) !== count($item[$key]))) {
+					throw new \RuntimeException('Malformed notification button');
 				}
 			}
-
-			return true;
-
-		} catch (Exception $e) {
-			\error_log($e->getMessage());
-			return false;
 		}
+		return NotificationProcessor::sortNotificationsByActivatedAt(NotificationProcessor::syncNotifications($feed));
 	}
 }

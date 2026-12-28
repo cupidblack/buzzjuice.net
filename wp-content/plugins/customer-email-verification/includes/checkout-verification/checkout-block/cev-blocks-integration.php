@@ -19,6 +19,7 @@ use Automattic\WooCommerce\Blocks\Integrations\IntegrationInterface;
  *
  * Implements WooCommerce Blocks integration interface for checkout verification.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Blocks_Integration implements IntegrationInterface {
 
 	/**
@@ -39,7 +40,7 @@ class CEV_Blocks_Integration implements IntegrationInterface {
 	 */
 	public function initialize() {
 		// Feature gate: Only initialize if checkout verification is enabled.
-		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 ) ) {
+		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ) ) {
 			return;
 		}
 
@@ -216,8 +217,10 @@ class CEV_Blocks_Integration implements IntegrationInterface {
 	 * @return string The cache buster value to use for the given file.
 	 */
 	protected function get_file_version( $file ) {
+		$fallback_version = defined( 'SHIPPING_WORKSHOP_VERSION' ) ? (string) constant( 'SHIPPING_WORKSHOP_VERSION' ) : '';
+
 		if ( ! defined( 'SCRIPT_DEBUG' ) || ! SCRIPT_DEBUG ) {
-			return SHIPPING_WORKSHOP_VERSION;
+			return $fallback_version;
 		}
 
 		// Convert relative paths (starting with /) to absolute paths relative to plugin directory.
@@ -226,9 +229,12 @@ class CEV_Blocks_Integration implements IntegrationInterface {
 		}
 
 		if ( file_exists( $file ) ) {
-			return filemtime( $file );
+			$mtime = filemtime( $file );
+			if ( false !== $mtime ) {
+				return (string) $mtime;
+			}
 		}
 
-		return SHIPPING_WORKSHOP_VERSION;
+		return $fallback_version;
 	}
 }

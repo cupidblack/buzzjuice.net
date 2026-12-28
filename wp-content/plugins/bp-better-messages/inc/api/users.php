@@ -21,10 +21,38 @@ if ( ! class_exists( 'Better_Messages_Rest_Users' ) ):
 
         public function rest_api_init(){
             register_rest_route( 'better-messages/v1', '/getUsers', array(
-                'methods'             => 'GET',
+                'methods'             => 'GET, POST',
                 'callback'            => array( $this, 'get_users' ),
-                'permission_callback' => '__return_true',
+                'permission_callback' => array( $this, 'can_view_users_widget' ),
             ) );
+        }
+
+        public function can_view_users_widget( WP_REST_Request $request ){
+            Better_Messages_Rest_Api()->is_user_authorized( $request );
+
+            $user_id = Better_Messages()->functions->get_current_user_id();
+
+            if ( $user_id <= 0 && ! Better_Messages()->guests->guest_access_enabled() ) {
+                return false;
+            }
+
+            $surfaces = array(
+                'miniUsersEnable'     => 'restrictViewMiniUsers',
+                'combinedUsersEnable' => 'restrictViewSideUsers',
+                'mobileUsersEnable'   => 'restrictViewMobileUsers',
+            );
+
+            foreach ( $surfaces as $enable_key => $restrict_key ) {
+                if ( ! isset( Better_Messages()->settings[ $enable_key ] ) || Better_Messages()->settings[ $enable_key ] !== '1' ) {
+                    continue;
+                }
+
+                if ( Better_Messages()->functions->role_list_allows( $restrict_key, $user_id ) ) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public function get_users( WP_REST_Request $request ){
@@ -70,9 +98,8 @@ if ( ! class_exists( 'Better_Messages_Rest_Users' ) ):
             $where_parts[] = '( '
                 . '( bm_u.`ID` > 0 AND wp_u.`ID` IS NOT NULL )'
                 . ' OR ( bm_u.`ID` < 0 AND bm_g.`id` IS NOT NULL AND bm_g.`deleted_at` IS NULL'
-                .       ' AND ( bm_g.`ip` IS NULL OR bm_g.`ip` NOT LIKE %s ) )'
+                .       ' AND bm_g.`bot_id` = 0 )'
                 . ' )';
-            $params[] = 'ai-chat-bot-%';
 
             if ( $current_user_id !== 0 ) {
                 $where_parts[] = 'bm_u.`ID` != %d';
@@ -81,7 +108,13 @@ if ( ! class_exists( 'Better_Messages_Rest_Users' ) ):
 
             $specific_order_ids = array();
 
-            if ( $mode === 'roles' ) {
+            if ( $mode === 'roles' && Better_Messages()->functions->role_list_mode( 'widgetUsersRoles' ) === 'restrict' ) {
+                if ( ! empty( $roles ) ) {
+                    $placeholders  = implode( ',', array_fill( 0, count( $roles ), '%s' ) );
+                    $where_parts[] = "NOT EXISTS ( SELECT 1 FROM `{$roles_table}` bm_rx WHERE bm_rx.`user_id` = bm_u.`ID` AND bm_rx.`role` IN ({$placeholders}) )";
+                    foreach ( $roles as $r ) $params[] = $r;
+                }
+            } elseif ( $mode === 'roles' ) {
                 if ( empty( $roles ) ) {
                     return array( 'users' => array(), 'page' => $page, 'pages' => 0, 'total' => 0 );
                 }

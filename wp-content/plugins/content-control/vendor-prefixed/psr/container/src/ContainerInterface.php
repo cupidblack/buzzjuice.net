@@ -2,7 +2,7 @@
 /**
  * @license MIT
  *
- * Modified by code-atlantic on 27-May-2025 using {@see https://github.com/BrianHenryIE/strauss}.
+ * Modified by code-atlantic on 21-December-2026 using {@see https://github.com/BrianHenryIE/strauss}.
  */
 
 declare(strict_types=1);

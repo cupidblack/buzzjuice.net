@@ -10,6 +10,7 @@ namespace CloudLinux\Imunify\App;
 
 use CloudLinux\Imunify\App\Model\Feature;
 use CloudLinux\Imunify\App\Model\FeatureType;
+use CloudLinux\Imunify\App\Model\PluginConfig;
 use CloudLinux\Imunify\App\Model\ScanData;
 use CloudLinux\Imunify\App\Exception\ApiException;
 
@@ -24,6 +25,11 @@ class DataStore {
 	const DIRECTORY = 'imunify-security';
 
 	/**
+	 * Autoloaded option storing Imunify package versions.
+	 */
+	const PACKAGE_VERSIONS_OPTION = 'imunify_security_package_versions';
+
+	/**
 	 * Scan data file name.
 	 */
 	const SCAN_DATA_FILE = 'scan_data.php';
@@ -34,9 +40,14 @@ class DataStore {
 	const AUTH_FILE = 'auth.php';
 
 	/**
-	 * Transient key prefix for error throttling.
+	 * Plugin config file name.
+	 *
+	 * Dedicated channel for WP-plugin-facing config (starting with
+	 * ai_bot_protection). Kept separate from scan_data.php so a config
+	 * toggle never has to rewrite the malware payload and so the
+	 * mu-plugin loads only what it needs on the hot path.
 	 */
-	const ERROR_THROTTLE_PREFIX = 'imunify_security_error_';
+	const PLUGIN_CONFIG_FILE = 'plugin_config.php';
 
 	/**
 	 * API host.
@@ -66,6 +77,13 @@ class DataStore {
 	private $scanData = null;
 
 	/**
+	 * Plugin config (loaded lazily from plugin_config.php).
+	 *
+	 * @var \CloudLinux\Imunify\App\Model\PluginConfig|null
+	 */
+	private $pluginConfig = null;
+
+	/**
 	 * Data directory location. Default is WP_CONTENT_DIR.
 	 *
 	 * @var string
@@ -73,10 +91,20 @@ class DataStore {
 	private $dataDirectoryLocation = '';
 
 	/**
-	 * Constructor.
+	 * Debug instance.
+	 *
+	 * @var Debug
 	 */
-	public function __construct() {
+	private $debug;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Debug $debug Debug instance.
+	 */
+	public function __construct( $debug ) {
 		$this->dataDirectoryLocation = WP_CONTENT_DIR;
+		$this->debug                 = $debug;
 	}
 
 	/**
@@ -110,6 +138,7 @@ class DataStore {
 	public function changeDataDirectory( $directory ) {
 		$this->dataDirectoryLocation = $directory;
 		$this->scanData              = null;
+		$this->pluginConfig          = null;
 	}
 
 	/**
@@ -117,7 +146,7 @@ class DataStore {
 	 *
 	 * @return string
 	 */
-	private function getDataDirectory() {
+	public function getDataDirectory() {
 		return $this->dataDirectoryLocation . DIRECTORY_SEPARATOR . self::DIRECTORY;
 	}
 
@@ -147,8 +176,54 @@ class DataStore {
 			}
 
 			$this->scanData = ScanData::fromArray( $rawData );
+
+			// Persist package versions to a WP option so Debug::tags() can
+			// read them without file I/O.  Wrapped in try/catch because this
+			// is non-critical — scan data loading must never fail due to an
+			// option-storage problem.
+			try {
+				$versions = $this->scanData->getVersions();
+				$stored   = get_option( self::PACKAGE_VERSIONS_OPTION, array() );
+				if ( $versions !== $stored ) {
+					if ( ! empty( $versions ) ) {
+						update_option( self::PACKAGE_VERSIONS_OPTION, $versions, true );
+					} else {
+						delete_option( self::PACKAGE_VERSIONS_OPTION );
+					}
+				}
+			} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- version persistence is non-critical.
+			}
 		}
 		return $this->scanData;
+	}
+
+	/**
+	 * Retrieves the plugin config (lazy-loaded from plugin_config.php).
+	 *
+	 * Returns a PluginConfig — never null — so callers can unconditionally
+	 * read getters and rely on their documented safe defaults. This matters
+	 * for the mu-plugin hot path, which must not branch on the
+	 * presence of the file.
+	 *
+	 * A missing, unreadable, or unparseable file yields an indeterminate
+	 * instance rather than one that reads as cleanly disabled, matching
+	 * {@see \CloudLinux\Imunify\App\Bot\MuLoader::loadPluginConfig()}. The
+	 * gate getters still answer "off" either way; callers that would
+	 * otherwise attribute the off state to the hosting provider check
+	 * isIndeterminate() instead.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @return PluginConfig
+	 */
+	public function getPluginConfig() {
+		if ( null === $this->pluginConfig ) {
+			$rawData            = $this->load( self::PLUGIN_CONFIG_FILE );
+			$this->pluginConfig = is_array( $rawData )
+				? PluginConfig::fromArray( $rawData )
+				: PluginConfig::indeterminate();
+		}
+		return $this->pluginConfig;
 	}
 
 	/**
@@ -158,21 +233,26 @@ class DataStore {
 	 */
 	public function getFeatures() {
 
-		$scanData = $this->getScanData();
-		$config   = $scanData ? $scanData->getConfig() : array();
+		$scanData    = $this->getScanData();
+		$config      = $scanData ? $scanData->getConfig() : array();
+		$license     = $scanData ? $scanData->getLicense() : array();
+		$licenseType = isset( $license['license_type'] ) ? $license['license_type'] : null;
 
 		return array(
 			Feature::fromType(
 				FeatureType::MALWARE_SCANNING,
-				$config
+				$config,
+				$licenseType
 			),
 			Feature::fromType(
 				FeatureType::MALWARE_CLEANUP,
-				$config
+				$config,
+				$licenseType
 			),
 			Feature::fromType(
 				FeatureType::PROACTIVE_DEFENCE,
-				$config
+				$config,
+				$licenseType
 			),
 		);
 	}
@@ -184,7 +264,7 @@ class DataStore {
 	 *
 	 * @return array|null
 	 */
-	private function load( $filename ) {
+	public function load( $filename ) {
 		if ( ! $this->isDataFileAvailable( $filename ) ) {
 			return null;
 		}
@@ -226,17 +306,25 @@ class DataStore {
 	 */
 	private function processRawDataFromFile( $rawData, $filepath ) {
 		if ( ! is_array( $rawData ) ) {
-			do_action(
-				'imunify_security_set_error',
-				E_WARNING,
-				'File scan_data.php returned unexpected data',
-				__FILE__,
-				__LINE__,
-				array(
-					'file' => $filepath,
-					'data' => var_export( $rawData, true ), // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
-				)
-			);
+			$filename = basename( $filepath );
+			// Gated rather than routed through handleError() so the Sentry
+			// fingerprint and the flat extras stay what they are today — this
+			// runs on every request, so an ungated report is one event per
+			// page view.
+			if ( Debug::throttleGate( 'unexpected_file_data_' . $filename ) ) {
+				do_action(
+					'imunify_security_set_error',
+					E_WARNING,
+					'File ' . $filename . ' returned unexpected data',
+					__FILE__,
+					__LINE__,
+					array(
+						'fingerprint' => array( 'unexpected-file-data', $filename ),
+						'file'        => $filepath,
+						'data'        => var_export( $rawData, true ), // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+					)
+				);
+			}
 			return null;
 		}
 
@@ -254,7 +342,7 @@ class DataStore {
 	private function processFileLoadingError( $filename, $e ) {
 		$this->handleError(
 			$filename . ' file loading failed with error  ' . $e->getMessage(),
-			'file_loading_failed',
+			'file_loading_failed_' . $filename,
 			array(
 				'file'       => $filename,
 				'error_type' => get_class( $e ),
@@ -279,26 +367,7 @@ class DataStore {
 	 * @since 2.0.0
 	 */
 	public function handleError( $message, $errorCode, $context = array(), $throwException = true ) {
-		$transientKey = self::ERROR_THROTTLE_PREFIX . $errorCode;
-
-		// Check if this error was already reported in the last hour.
-		if ( ! get_transient( $transientKey ) ) {
-
-			// Set transient to prevent this error from being reported again for an hour.
-			set_transient( $transientKey, true, HOUR_IN_SECONDS );
-
-			do_action(
-				'imunify_security_set_error',
-				E_WARNING,
-				$message,
-				__FILE__,
-				__LINE__,
-				array(
-					'fingerprint' => array( $errorCode ),
-					'context'     => $context,
-				)
-			);
-		}
+		$this->debug->sendThrottledError( $message, $errorCode, $context );
 
 		if ( $throwException ) {
 			throw new ApiException( $message, $errorCode );
@@ -410,27 +479,7 @@ class DataStore {
 		}
 
 		$command = implode( ' ', $commands );
-		if ( 'permissions list' === $command ) {
-			$data['items'][] = 'upgrade_button';
-		}
-
-		// Update versioning information to include the WordPress plugin version.
-		if ( 'get-package-versions' === $command ) {
-			if ( isset( $data['data']['items'] ) && is_array( $data['data']['items'] ) ) {
-				$data['data']['items']['imunify-wp-plugin'] = IMUNIFY_SECURITY_VERSION;
-			}
-		}
-
-		// Inject missing license data to the response from scan data.
-		if ( array_key_exists( 'license', $data['data'] ) && is_array( $data['data']['license'] ) ) {
-			$scanData = $this->getScanData();
-			if ( $scanData ) {
-				$license = $this->getScanData()->getLicense();
-				if ( ! empty( $license ) ) {
-					$data['data']['license'] = array_merge( $license, $data['data']['license'] );
-				}
-			}
-		}
+		$data    = $this->processApiResponseData( $data, $command );
 
 		return $data;
 	}
@@ -470,5 +519,55 @@ class DataStore {
 			self::API_PORT,
 			self::API_ENDPOINT
 		);
+	}
+
+	/**
+	 * Process API response data by applying command-specific modifications.
+	 *
+	 * This method handles post-processing of API response data, including:
+	 * - Adding upgrade button for permissions list command
+	 * - Modifying proactive defense settings for config show command
+	 * - Injecting WordPress plugin version for get-package-versions command
+	 * - Merging license data from scan data
+	 *
+	 * @param array  $data    The API response data to process.
+	 * @param string $command The command string that was executed.
+	 *
+	 * @return array The processed data.
+	 *
+	 * @since 2.0.0
+	 */
+	private function processApiResponseData( $data, $command ) {
+
+		if ( 'config show' === $command ) {
+			// Add upgrade button to the permissions list.
+			if ( isset( $data['data']['items']['PERMISSIONS'] ) && is_array( $data['data']['items']['PERMISSIONS'] ) ) {
+				$data['data']['items']['PERMISSIONS']['upgrade_button'] = true;
+			}
+			// Disable user override for proactive defense in config show.
+			if ( isset( $data['data']['items']['PERMISSIONS']['user_override_proactive_defense'] ) ) {
+				$data['data']['items']['PERMISSIONS']['user_override_proactive_defense'] = false;
+			}
+		}
+
+		// Update versioning information to include the WordPress plugin version.
+		if ( 'get-package-versions' === $command ) {
+			if ( isset( $data['data']['items'] ) && is_array( $data['data']['items'] ) ) {
+				$data['data']['items']['imunify-wp-plugin'] = IMUNIFY_SECURITY_VERSION;
+			}
+		}
+
+		// Inject missing license data to the response from scan data.
+		if ( array_key_exists( 'license', $data['data'] ) && is_array( $data['data']['license'] ) ) {
+			$scanData = $this->getScanData();
+			if ( $scanData ) {
+				$license = $scanData->getLicense();
+				if ( ! empty( $license ) ) {
+					$data['data']['license'] = array_merge( $license, $data['data']['license'] );
+				}
+			}
+		}
+
+		return $data;
 	}
 }

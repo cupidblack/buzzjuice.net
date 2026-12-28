@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useMemo } from '@wordpress/element';
+import { normalizeLayoutTemplate } from '../components/preview/templatePresets';
 
 const PreviewSettingsContext = createContext(null);
 
@@ -13,32 +14,38 @@ const getInitialSettings = () => {
         showBranding: true,
         logoUrl: '',
         logoText: 'Reward Program',
-        launcherRadius: 45,
+        launcherRadius: 15,
         launcherAnimation: 'fade',
-        layoutTemplate: 'luxury',
+        layoutTemplate: 'modern',
         headerStyle: 'solid',
-        headerImageUrl: window.mycredLoyaltyWidgetData?.assets_url ? window.mycredLoyaltyWidgetData.assets_url + 'mycred_widget_header.png' : '',
+        headerImageUrl: '',
         headerOverlayOpacity: 0,
+        showHeaderTitle: true,
         headerSubtitle: 'Welcome to',
-        programTitle: 'myCred Rewards',
+        programTitle: 'Rewards hub',
         borderRadius: 8,
-        showReferralOnHome: true,
         navLayout: 'grid',
-        heroImageUrl: window.mycredLoyaltyWidgetData?.assets_url ? window.mycredLoyaltyWidgetData.assets_url + 'default-logo1.svg' : '',
+        heroImageUrl: '',
         ...(data.design || {}),
-        layoutTemplate: 'luxury',
     };
+    design.layoutTemplate = normalizeLayoutTemplate(design.layoutTemplate);
     return {
         design,
         content: data.content || {},
         tabs: data.tabs || {},
         general: data.general || {},
         eventtriggers: data.eventtriggers || {},
+        faq: {
+            screenTitle: 'FAQs',
+            items: [],
+            ...(data.faq || {}),
+        },
     };
 };
 
 export function PreviewSettingsProvider({ children }) {
     const [settings, setSettings] = useState(getInitialSettings);
+    const [previewGuest, setPreviewGuestState] = useState(true);
 
     const updateDesign = useCallback((patch) => {
         setSettings((prev) => ({
@@ -70,8 +77,23 @@ export function PreviewSettingsProvider({ children }) {
         }));
     }, []);
 
+    const updateFaq = useCallback((patch) => {
+        setSettings((prev) => ({
+            ...prev,
+            faq: typeof patch === 'function' ? patch(prev.faq) : { ...prev.faq, ...patch },
+        }));
+    }, []);
+
+    const setFaq = useCallback((faq) => {
+        setSettings((prev) => ({ ...prev, faq }));
+    }, []);
+
     const syncFromSaved = useCallback((section, data) => {
         setSettings((prev) => ({ ...prev, [section]: data }));
+    }, []);
+
+    const setPreviewGuest = useCallback((value) => {
+        setPreviewGuestState(Boolean(value));
     }, []);
 
     const value = useMemo(() => ({
@@ -81,12 +103,17 @@ export function PreviewSettingsProvider({ children }) {
         tabs: settings.tabs,
         general: settings.general,
         eventtriggers: settings.eventtriggers,
+        faq: settings.faq,
+        previewGuest,
         updateDesign,
         setDesign,
         updateContent,
         setContentAudience,
+        updateFaq,
+        setFaq,
         syncFromSaved,
-    }), [settings, updateDesign, setDesign, updateContent, setContentAudience, syncFromSaved]);
+        setPreviewGuest,
+    }), [settings, previewGuest, updateDesign, setDesign, updateContent, setContentAudience, updateFaq, setFaq, syncFromSaved, setPreviewGuest]);
 
     return (
         <PreviewSettingsContext.Provider value={value}>

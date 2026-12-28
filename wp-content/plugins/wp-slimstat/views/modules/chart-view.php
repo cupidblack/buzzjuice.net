@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Included by a report/admin rendering method; these are local template variables, not plugin globals.
 // don't load directly.
 if (! defined('ABSPATH')) {
     header('Status: 403 Forbidden');
@@ -39,17 +40,8 @@ $disableMonthly = $availableRange < (30 * 86400); // Less than 1 month of data
 $disableWeekly  = $availableRange < (7 * 86400); // Less than 1 week of data
 $disableDaily   = ($availableRange < (2 * 86400)); // Disable daily if less than 2 days
 $disableHourly  = $availableRange > (7 * 86400); // More than 7 days of data
-$totals         = [
-    'current' => [
-        'v1' => (int) ($data['totals'][0]->v1 ?? 0),
-        'v2' => (int) ($data['totals'][0]->v2 ?? 0),
-    ],
-    'previous' => [
-        'v1' => (int) ($data['totals'][1]->v1 ?? 0),
-        'v2' => (int) ($data['totals'][1]->v2 ?? 0),
-    ],
-];
-$is_empty = (0 === ($totals['current']['v1'] ?? 0) && 0 === ($totals['current']['v2'] ?? 0));
+$totals         = \SlimStat\Modules\Chart::summarizeTotals($data['totals'] ?? []);
+$is_empty       = (0 === $totals['current']['v1'] && 0 === $totals['current']['v2']);
 ?>
 <div
     class="slimstat-chart-wrap <?php echo esc_attr(isset($chart_args['chart_type']) && $chart_args['chart_type'] === 'bar' ? 'chart-bar' : 'chart-line'); ?>">
@@ -57,6 +49,7 @@ $is_empty = (0 === ($totals['current']['v1'] ?? 0) && 0 === ($totals['current'][
         <select
             id="slimstat_granularity_<?php echo esc_attr($chart_args['id']); ?>"
             name="granularity_<?php echo esc_attr($chart_args['id']); ?>"
+            aria-label="<?php esc_attr_e('Chart interval', 'wp-slimstat'); ?>"
             class="slimstat-granularity-select">
             <option value="yearly" <?php echo $disableYearly ? 'disabled' : ''; ?>
                 <?php selected($chart_args['granularity'], 'yearly'); ?>><?php echo esc_html($translations['yearly']); ?>

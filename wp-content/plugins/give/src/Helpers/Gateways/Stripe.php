@@ -2,6 +2,8 @@
 
 namespace Give\Helpers\Gateways;
 
+use Give\PaymentGateways\Stripe\SecretKeys\UnreadableSecretKeys;
+
 /**
  * Class Stripe
  *
@@ -13,6 +15,7 @@ class Stripe
     /**
      * Check whether the Account is configured or not.
      *
+     * @since 4.21.0.1 An account whose secret key cannot be decrypted is not configured.
      * @since  2.7.0
      * @access public
      *
@@ -20,6 +23,10 @@ class Stripe
      */
     public static function isAccountConfigured()
     {
+        if (UnreadableSecretKeys::isUnreadable()) {
+            return false;
+        }
+
         $publishableKey = give_stripe_get_publishable_key();
         $secretKey = give_stripe_get_secret_key();
 
@@ -78,6 +85,7 @@ class Stripe
     /**
      * Show Stripe Credit Card Fields.
      *
+     * @since  4.19.1 Escape output.
      * @since  2.8.0
      * @access public
      *
@@ -94,7 +102,7 @@ class Stripe
             // Display the stripe container which can be occupied by Stripe for CC fields.
             echo sprintf(
                 '<div id="%1$s" class="give-stripe-single-cc-field-wrap"></div>',
-                "give-stripe-single-cc-fields-{$idPrefix}"
+                esc_attr("give-stripe-single-cc-fields-{$idPrefix}")
             );
         } elseif ('multi' === $ccFieldFormat) {
             ?>

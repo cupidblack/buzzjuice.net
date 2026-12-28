@@ -3,17 +3,28 @@
 namespace SlimStat\Services\Admin\Notification;
 
 use SlimStat\Decorators\NotificationDecorator;
+use SlimStat\Utils\OptionClaim;
 use SlimStat\Services\Admin\ConditionTagEvaluator;
+use SlimStat\Services\Admin\FeedWindow;
 
 class NotificationProcessor
 {
 	public static function filterNotificationsByTags($notifications)
 	{
+		$dismissed = \get_option('slimstat_notification_dismissed', []);
 		if (!empty($notifications) && is_array($notifications)) {
 			foreach ($notifications as $key => $notification) {
+				if (!is_array($notification) || !FeedWindow::contains($notification)) {
+					unset($notifications[$key]);
+					continue;
+				}
+				if (isset($notification['tags']) && (!is_array($notification['tags']) || count(array_filter($notification['tags'], 'is_string')) !== count($notification['tags']))) {
+					unset($notifications[$key]);
+					continue;
+				}
+				if (!empty($dismissed[$notification['id'] ?? 0])) $notifications[$key]['dismiss'] = true;
 				if (!empty($notification['tags']) && is_array($notification['tags'])) {
-					// Enforce version gating for license-related tags
-					if (self::requiresVersionGate($notification['tags']) && !self::hasValidVersionGate($notification['tags'])) {
+					if (!self::hasValidVersionGate($notification['tags'])) {
 						unset($notifications[$key]);
 						continue;
 					}
@@ -41,29 +52,21 @@ class NotificationProcessor
 	}
 
 	/**
-	 * Check if a notification's tags include any version-gated tag.
-	 *
-	 * @param array $tags
-	 * @return bool
-	 */
-	private static function requiresVersionGate(array $tags)
-	{
-		return !empty(\array_intersect($tags, ConditionTagEvaluator::getVersionGatedTags()));
-	}
-
-	/**
 	 * Check if a notification includes a valid is-version-* tag at or above the minimum floor.
 	 *
 	 * Validates:
 	 * 1. At least one is-version-* tag is present
 	 * 2. The version string is well-formed (digits and dots only)
-	 * 3. The version is >= LICENSE_TAGS_MIN_VERSION
+	 * 3. The version is >= the introduction version of every targeting tag used
 	 *
 	 * @param array $tags
 	 * @return bool
 	 */
 	private static function hasValidVersionGate(array $tags)
 	{
+		$minimum = ConditionTagEvaluator::requiredVersion($tags);
+		if (null === $minimum) return true;
+
 		foreach ($tags as $tag) {
 			if (\strpos($tag, 'is-version-') !== 0) {
 				continue;
@@ -75,7 +78,7 @@ class NotificationProcessor
 				continue;
 			}
 
-			if (\version_compare($version, ConditionTagEvaluator::LICENSE_TAGS_MIN_VERSION, '>=')) {
+			if (\version_compare($version, $minimum, '>=')) {
 				return true;
 			}
 		}
@@ -96,43 +99,43 @@ class NotificationProcessor
 
 	public static function dismissNotification($notificationId)
 	{
-		$notifications  = NotificationFactory::getRawNotificationsData();
 		$notificationId = intval($notificationId);
-
-		if (!empty($notifications['data']) && is_array($notifications['data'])) {
-			foreach ($notifications['data'] as &$notification) {
-				if ($notificationId === $notification['id']) {
-					$notification['dismiss'] = true;
-					break;
-				}
-			}
-
-			\update_option('wp_slimstat_notifications', $notifications);
-		}
-
-		return true;
+		// Do not overwrite a newer feed with a snapshot read before a concurrent fetch.
+		return $notificationId > 0 && self::rememberDismissed([$notificationId]);
 	}
 
 	public static function dismissAllNotifications()
 	{
 		$notifications = NotificationFactory::getRawNotificationsData();
+		// Upcoming or differently targeted items have not been shown to this administrator yet.
+		return self::rememberDismissed(array_column(self::filterNotificationsByTags($notifications['data'] ?? []), 'id'));
+	}
 
-		if (!empty($notifications['data']) && is_array($notifications['data'])) {
-			foreach ($notifications['data'] as &$notification) {
-				$notification['dismiss'] = true;
-			}
-
-			\update_option('wp_slimstat_notifications', $notifications);
+	/** Keep site-wide dismissals even when a feed temporarily omits an item. */
+	private static function rememberDismissed(array $ids): bool
+	{
+		if (!$ids) return true;
+		$key = 'slimstat_notification_dismissed';
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			$old = \get_option($key, false);
+			$new = (is_array($old) ? $old : []) + array_fill_keys($ids, true);
+			if ($old === $new) return true;
+			// Older installations may have an autoloaded dismissal option.
+			$won = false === $old ? OptionClaim::insert($key, serialize($new))
+				: OptionClaim::compareAndSwap($key, serialize($old), serialize($new), 'yes');
+			if ($won) return true;
+			\wp_cache_delete($key, 'options');
+			\wp_cache_delete('notoptions', 'options');
+			\wp_cache_delete('alloptions', 'options');
 		}
-
-		return true;
+		return false;
 	}
 
 	public static function syncNotifications($newNotifications)
 	{
 		$oldNotifications = NotificationFactory::getRawNotificationsData();
 
-		$dismissedNotifications = [];
+		$dismissedNotifications = \get_option('slimstat_notification_dismissed', []);
 
 		if (!empty($oldNotifications['data']) && is_array($oldNotifications['data'])) {
 			foreach ($oldNotifications['data'] as $oldNotification) {
@@ -142,8 +145,12 @@ class NotificationProcessor
 			}
 		}
 
+		if (!self::rememberDismissed(array_keys($dismissedNotifications))) {
+			throw new \RuntimeException('Could not preserve notification dismissals');
+		}
 		if (!empty($newNotifications['data']) && is_array($newNotifications['data'])) {
 			foreach ($newNotifications['data'] as &$newNotification) {
+				unset($newNotification['dismiss']);
 				if (isset($dismissedNotifications[$newNotification['id']])) {
 					$newNotification['dismiss'] = true;
 				}
@@ -236,7 +243,7 @@ class NotificationProcessor
 	{
 		if (!empty($notifications['data']) && is_array($notifications['data'])) {
 			\usort($notifications['data'], function ($a, $b) {
-				return \strtotime($b['activated_at']) - \strtotime($a['activated_at']);
+				return \strtotime($b['activated_at'] ?? '') - \strtotime($a['activated_at'] ?? '');
 			});
 		}
 

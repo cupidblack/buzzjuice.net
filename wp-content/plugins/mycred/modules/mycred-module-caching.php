@@ -169,9 +169,11 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 
 			}
 
-			if ( $this->caching['autodelete'] > 0 ) {
+			$autodelete_days = absint( $this->caching['autodelete'] );
 
-				$max_age   = ( $this->caching['autodelete'] * DAY_IN_SECONDS );
+			if ( $autodelete_days > 0 ) {
+
+				$max_age   = $autodelete_days * DAY_IN_SECONDS;
 				$now       = current_time( 'timestamp' );
 
 				// Times are stored as unix timestamps so we just deduct the seconds from now
@@ -266,7 +268,7 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 
 		<?php if ( $this->mycred_type == MYCRED_DEFAULT_TYPE_KEY ) : ?>
 		<div class="row">
-			<div class="col-lg-4 col-md-4 col-sm-12 col-xs-12">
+			<div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
 				<div class="form-group mycred-optimization-cache-options">
 					<label class="mb-3"><?php esc_html_e( 'History', 'mycred' ); ?></label>
 					<div class="radio">
@@ -310,10 +312,10 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 						</label>
 					</div>
 					<hr class="mb-3 mt-3" />
-					<button type="button" data-cache="history" data-type="<?php echo esc_attr( $this->mycred_type ); ?>" class="button clear-type-cache-button"<?php if ( $this->caching['history'] == 'off' ) echo ' disabled="disabled"'; ?> id=""><?php esc_html_e( 'Clear Cache Now', 'mycred' ); ?></button>
+					<button type="button" data-cache="history" data-type="<?php echo esc_attr( $this->mycred_type ); ?>" class="button clear-type-cache-button"><?php esc_html_e( 'Clear Cache Now', 'mycred' ); ?></button>
 				</div>
 			</div>
-			<div class="col-lg-4 col-md-4 col-sm-12 col-xs-12">
+			<div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
 				<div class="form-group mycred-optimization-cache-options">
 					<label class="mb-3"><?php esc_html_e( 'Leaderboards', 'mycred' ); ?></label>
 					<div class="radio">
@@ -355,10 +357,10 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 						</label>
 					</div>
 					<hr class="mb-3 mt-3" />
-					<button type="button" data-cache="leaderboards" data-type="<?php echo esc_attr( $this->mycred_type ); ?>" class="button clear-type-cache-button"<?php if ( $this->caching['leaderboards'] == 'off' ) echo ' disabled="disabled"'; ?> id=""><?php esc_html_e( 'Clear Cache Now', 'mycred' ); ?></button>
+					<button type="button" data-cache="leaderboards" data-type="<?php echo esc_attr( $this->mycred_type ); ?>" class="button clear-type-cache-button"><?php esc_html_e( 'Clear Cache Now', 'mycred' ); ?></button>
 				</div>
 			</div>
-			<div class="col-lg-4 col-md-4 col-sm-12 col-xs-12">
+			<div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
 				<div class="form-group">
 					<label for="<?php echo esc_attr( $this->field_id( 'auto-delete' ) ); ?>"><?php esc_html_e( 'Auto Delete Log Entries', 'mycred' ); ?></label>
 					<?php if ( ! MYCRED_ENABLE_LOGGING ) : ?>
@@ -372,7 +374,7 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 		</div>
 		<?php else : ?>
 		<div class="row">
-			<div class="col-lg-4 col-md-4 col-sm-12 col-xs-12">
+			<div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
 				<div class="form-group">
 					<label for="<?php echo esc_attr( $this->field_id( 'auto-delete' ) ); ?>"><?php esc_html_e( 'Auto Delete Log Entries', 'mycred' ); ?></label>
 					<?php if ( ! MYCRED_ENABLE_LOGGING ) : ?>
@@ -383,7 +385,7 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 					<?php endif; ?>
 				</div>
 			</div>
-			<div class="col-lg-8 col-md-8 col-sm-12 col-xs-12"></div>
+			<div class="col-lg-8 col-md-8 col-sm-8 col-xs-8"></div>
 		</div>
 		<?php endif; ?>
 
@@ -414,7 +416,7 @@ if ( ! class_exists( 'myCRED_Caching_Module' ) ) :
 				$this->clear_cache( 'leaderboards' );
 			}
 
-			$new_data['caching']['autodelete']   = isset( $data['caching']['autodelete'] ) ? absint( $data['caching']['autodelete'] ) : 'off';
+			$new_data['caching']['autodelete']   = isset( $data['caching']['autodelete'] ) ? absint( $data['caching']['autodelete'] ) : 0;
 
 			return $new_data;
 

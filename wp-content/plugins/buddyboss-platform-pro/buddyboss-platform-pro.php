@@ -9,7 +9,7 @@
  * Description: Adds premium features to BuddyBoss Platform.
  * Author:      BuddyBoss
  * Author URI:  https://buddyboss.com/
- * Version:     2.13.2
+ * Version:     3.3.2
  * Text Domain: buddyboss-pro
  * Domain Path: /languages/
  * License:     GPLv2 or later (license.txt)
@@ -26,33 +26,40 @@ defined( 'ABSPATH' ) || exit;
 
 define('PRO_EDITION', 'buddyboss-platform-pro');
 
-add_filter('pre_http_request', function($pre, $parsed_args, $url) {
-	if(strpos($url, 'caseproof.com') !== false) {
-		$products = [
-			['slug' => 'buddyboss-platform-pro', 'status' => 'enabled'],
-			['slug' => 'buddyboss-sharing', 'status' => 'enabled'],
-			['slug' => 'buddyboss-theme', 'status' => 'enabled']
-		];
-		return [
-			'response' => ['code' => 200],
-			'body' => json_encode(['success' => true, 'products' => $products])
-		];
+add_filter('pre_http_request', function ($pre, $parsed_args, $url) {
+	if (strpos($url, 'caseproof.com') !== false) {
+		$products = array(
+			array('slug' => 'buddyboss-platform-pro', 'status' => 'enabled'),
+			array('slug' => 'buddyboss-sharing',      'status' => 'enabled'),
+			array('slug' => 'buddyboss-theme',        'status' => 'enabled'),
+			array('slug' => 'bb-web',                 'status' => 'enabled'),
+		);
+		return array(
+			'response' => array('code' => 200, 'message' => 'OK'),
+			'body'     => json_encode(array('success' => true, 'products' => $products)),
+			'headers'  => array(),
+			'cookies'  => array(),
+		);
 	}
 	return $pre;
 }, 10, 3);
 
-update_option('buddyboss-platform-pro_license_key', 'OYLITE0000000005603B1EBE59708542');
-update_option('buddyboss-platform-pro_license_activation_status', true);
-update_option('bb-web_license_key', 'OYLITE0000000005603B1EBE59708542');
-update_option('bb-web_license_activation_status', true);
-update_option('buddyboss-sharing_license_key', 'OYLITE0000000005603B1EBE59708542');
-update_option('buddyboss-sharing_license_activation_status', true);
-update_option('buddyboss-theme_license_key', 'OYLITE0000000005603B1EBE59708542');
-update_option('buddyboss-theme_license_activation_status', true);
+$bb_lic_plugin_id = defined('PLATFORM_EDITION') ? PLATFORM_EDITION : get_option('buddyboss_dynamic_plugin_id', 'bb-lifetime-deal-1-site');
+update_option($bb_lic_plugin_id . '_license_key', 'ZIMEEK0000000005603B1EBE59708542');
+update_option($bb_lic_plugin_id . '_license_activation_status', true);
+update_option('bb_drm_activation_override', true);
+add_filter('bb_drm_enabled', '__return_false');
 
 if ( file_exists( dirname( __FILE__ ) . '/vendor/autoload.php' ) ) {
 	require dirname( __FILE__ ) . '/vendor/autoload.php';
 }
+
+// The Plugins screen renders the plugin-information modal regardless of whether
+// this plugin boots, so this handler registers on every request. Loading it from
+// BB_Platform_Pro::includes() instead lost it in the two cases it exists for:
+// BuddyBoss Platform absent, and Platform older than the minimum checked in
+// bb_platform_pro_init() below.
+require_once __DIR__ . '/includes/bb-pro-plugin-information.php';
 
 /**
  * Notice for platform plugin.
@@ -125,7 +132,7 @@ function bb_platform_pro_register_with_drm() {
 		'buddyboss-platform-pro',
 		'BuddyBoss Platform Pro',
 		array(
-			'version' => defined( 'BB_PLATFORM_PRO_PLUGIN_FILE' ) ? bb_platform_pro()->version : '2.13.2',
+			'version' => defined( 'BB_PLATFORM_PRO_PLUGIN_FILE' ) ? bb_platform_pro()->version : '3.3.2',
 			'file'    => defined( 'BB_PLATFORM_PRO_PLUGIN_FILE' ) ? BB_PLATFORM_PRO_PLUGIN_FILE : __FILE__,
 		)
 	);
@@ -141,8 +148,6 @@ function bb_platform_pro_register_with_drm() {
 function bb_platform_pro_activation() {
 
 	update_option( '_bb_schedule_posts_cron_setup', true );
-
-	update_option( 'bb_polls_table_create_on_activation', true );
 
 	/**
 	 * Platform Pro activation hook.

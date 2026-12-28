@@ -46,23 +46,32 @@ class DateRangeHelper
     }
 
     /**
-     * Get date format for display
+     * The WordPress date format (Settings > General) as a moment.js format.
+     * Time and unsupported tokens are dropped; with no date token left, ISO dates.
      */
     public static function get_date_format()
     {
-        $wp_format = get_option('date_format', 'F j, Y');
-        
-        // Convert common PHP date formats to display format
-        $format_map = [
-            'F j, Y' => 'DD/MM/YYYY',
-            'Y-m-d' => 'YYYY-MM-DD',
-            'm/d/Y' => 'MM/DD/YYYY',
-            'd/m/Y' => 'DD/MM/YYYY',
-            'j F Y' => 'DD/MM/YYYY',
-            'M j, Y' => 'DD/MM/YYYY'
-        ];
-        
-        return $format_map[$wp_format] ?? 'DD/MM/YYYY';
+        $map = ['d' => 'DD', 'j' => 'D', 'D' => 'ddd', 'l' => 'dddd', 'N' => 'E', 'w' => 'd', 'W' => 'W', 'F' => 'MMMM', 'M' => 'MMM', 'm' => 'MM', 'n' => 'M', 'o' => 'GGGG', 'Y' => 'YYYY', 'y' => 'YY'];
+        $chars = preg_split('//u', (string) get_option('date_format', 'F j, Y'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $format = '';
+        $dated = false;
+        for ($i = 0, $n = count($chars); $i < $n; $i++) {
+            $char = $chars[$i];
+            if ('\\' === $char) {
+                $format .= isset($chars[$i + 1]) ? '[' . $chars[++$i] . ']' : '';
+            } elseif ('j' === $char && 'S' === ($chars[$i + 1] ?? '')) {
+                $format .= 'Do';
+                $dated = true;
+                $i++;
+            } elseif (isset($map[$char])) {
+                $format .= $map[$char];
+                $dated = true;
+            } elseif (!ctype_alpha($char)) {
+                $format .= $char;
+            }
+        }
+
+        return $dated ? $format : 'YYYY-MM-DD';
     }
 
     /**
@@ -180,12 +189,12 @@ class DateRangeHelper
 
         // Calculate interval in days (SlimStat style)
         // Normalize to midnight to avoid DST issues and off-by-one errors
-        $start_day = strtotime(date('Y-m-d', $start_timestamp));
-        $end_day = strtotime(date('Y-m-d', $end_timestamp));
+        $start_day = strtotime(gmdate('Y-m-d', $start_timestamp) . ' UTC');
+        $end_day = strtotime(gmdate('Y-m-d', $end_timestamp) . ' UTC');
         $interval_days = (($end_day - $start_day) / 86400) + 1;
 
         return [
-            'strtotime' => date('Y-m-d', $end_timestamp),
+            'strtotime' => gmdate('Y-m-d', $end_timestamp),
             'interval' => -$interval_days
         ];
     }
@@ -195,23 +204,30 @@ class DateRangeHelper
      */
     public static function get_localized_strings()
     {
+        global $wp_locale;
+
         return [
+            'weekdays' => array_values($wp_locale->weekday_abbrev),
+            'months' => array_values($wp_locale->month),
+            'months_short' => array_values($wp_locale->month_abbrev),
             'today' => __('Today', 'wp-slimstat'),
             'yesterday' => __('Yesterday', 'wp-slimstat'),
             'this_week' => __('This week', 'wp-slimstat'),
             'last_week' => __('Last week', 'wp-slimstat'),
-            'this_month' => __('This Month', 'wp-slimstat'),
-            'last_month' => __('Previous Month', 'wp-slimstat'),
-            'last_7_days' => __('Last 7 Days', 'wp-slimstat'),
-            'last_28_days' => __('Last 28 Days', 'wp-slimstat'),
-            'last_30_days' => __('Last 30 Days', 'wp-slimstat'),
-            'last_90_days' => __('Last 90 Days', 'wp-slimstat'),
-            'last_6_months' => __('Last 6 Months', 'wp-slimstat'),
-            'this_year' => __('This Year', 'wp-slimstat'),
-            'custom_range' => __('Custom Range', 'wp-slimstat'),
+            'this_month' => __('This month', 'wp-slimstat'),
+            'last_month' => __('Last month', 'wp-slimstat'),
+            'last_7_days' => __('Last 7 days', 'wp-slimstat'),
+            'last_28_days' => __('Last 28 days', 'wp-slimstat'),
+            'last_30_days' => __('Last 30 days', 'wp-slimstat'),
+            'last_90_days' => __('Last 90 days', 'wp-slimstat'),
+            'last_6_months' => __('Last 6 months', 'wp-slimstat'),
+            'this_year' => __('This year', 'wp-slimstat'),
+            'custom_range' => __('Custom range', 'wp-slimstat'),
+            'start_date' => __('Start date', 'wp-slimstat'),
+            'end_date' => __('End date', 'wp-slimstat'),
             'apply' => __('Apply', 'wp-slimstat'),
             'cancel' => __('Cancel', 'wp-slimstat'),
-            'clear_cache' => __('Clear Cache', 'wp-slimstat'),
+            'clear_cache' => __('Clear cache', 'wp-slimstat'),
             'clearing' => __('Clearing...', 'wp-slimstat'),
             'cleared' => __('Cleared!', 'wp-slimstat'),
             'error' => __('Error', 'wp-slimstat')
@@ -272,11 +288,13 @@ class DateRangeHelper
      */
     public static function get_current_date_range()
     {
-        $defaults = self::get_range_by_preset('last_30_days');
+        $defaults = self::get_range_by_preset('last_28_days');
 
         // Check URL parameters - prioritize type parameter
-        if (isset($_GET['type'])) {
-            $type = sanitize_key($_GET['type']);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
+        if (isset($_GET['type']) && is_string($_GET['type'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
+            $type = sanitize_key(wp_unslash($_GET['type']));
             if ($type !== 'custom') {
                 $preset_range = self::get_range_by_preset($type);
                 if ($preset_range) {
@@ -290,9 +308,12 @@ class DateRangeHelper
         }
         
         // Check from/to parameters if no valid type parameter
-        if (isset($_GET['from']) && isset($_GET['to'])) {
-            $from_date = sanitize_text_field($_GET['from']);
-            $to_date = sanitize_text_field($_GET['to']);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
+        if (isset($_GET['from'], $_GET['to']) && is_string($_GET['from']) && is_string($_GET['to'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
+            $from_date = sanitize_text_field(wp_unslash($_GET['from']));
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page/date/presentation selection; no privileged mutation is performed by this input.
+            $to_date = sanitize_text_field(wp_unslash($_GET['to']));
             
             // Validate date format before processing
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from_date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to_date)) {
@@ -309,50 +330,27 @@ class DateRangeHelper
             }
         }
 
-        // Check SlimStat filters - ensure class exists and property is accessible
-        if (class_exists('\wp_slimstat_db') && 
-            isset(\wp_slimstat_db::$filters_normalized['date']) && 
-            !empty(\wp_slimstat_db::$filters_normalized['date'])) {
-            $filters = \wp_slimstat_db::$filters_normalized['date'];
-            
-            if (!empty($filters['strtotime']) && !empty($filters['interval'])) {
-                $end_date = strtotime($filters['strtotime'] . ' 23:59:59'); // Include the full end date
-                $interval_days = abs(intval($filters['interval']));
-                $start_date = $end_date - (($interval_days - 1) * 86400);
-                
-                return [
-                    'start' => $start_date,
-                    'end' => $end_date,
-                    'preset' => self::detect_preset($start_date, $end_date)
-                ];
+        // Tab navigation and saved filters carry fs[day|month|year|interval], never type or from/to.
+        // The reports query the resolved window, so the picker reads it too. utime holds site-local
+        // wall time, which gmdate() prints as the site's calendar day.
+        $utime = class_exists('\wp_slimstat_db') ? (\wp_slimstat_db::$filters_normalized['utime'] ?? []) : [];
+        if (!empty($utime['start']) && !empty($utime['end'])) {
+            $from = gmdate('Y-m-d', (int) $utime['start']);
+            $to   = gmdate('Y-m-d', (int) $utime['end']);
+            foreach (self::get_preset_ranges() as $preset => $range) {
+                if (wp_date('Y-m-d', $range['start']) === $from && wp_date('Y-m-d', $range['end']) === $to) {
+                    return ['start' => $range['start'], 'end' => $range['end'], 'preset' => $preset];
+                }
             }
+
+            return ['start' => strtotime($from), 'end' => strtotime($to . ' 23:59:59'), 'preset' => 'custom'];
         }
 
         return [
             'start' => $defaults['start'],
             'end' => $defaults['end'],
-            'preset' => 'last_30_days'
+            'preset' => 'last_28_days'
         ];
-    }
-
-    /**
-     * Try to detect which preset matches the given date range
-     */
-    public static function detect_preset($start_timestamp, $end_timestamp)
-    {
-        $ranges = self::get_preset_ranges();
-        
-        foreach ($ranges as $preset => $range) {
-            // Allow some tolerance for time differences (within same day)
-            $start_diff = abs($start_timestamp - $range['start']);
-            $end_diff = abs($end_timestamp - $range['end']);
-            
-            if ($start_diff < 86400 && $end_diff < 86400) {
-                return $preset;
-            }
-        }
-        
-        return 'custom';
     }
 
     /**
@@ -399,4 +397,3 @@ class DateRangeHelper
         return $start_date . ' – ' . $end_date;
     }
 }
-

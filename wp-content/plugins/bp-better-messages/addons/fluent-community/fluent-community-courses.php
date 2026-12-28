@@ -266,6 +266,7 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community_Courses' ) ) {
 
                 $thread_id = $this->get_course_thread_id( $course_id );
                 $image     = $this->get_course_image( $course->toArray() );
+                if ( $image === '' ) $image = $this->get_default_course_image_html();
 
                 $courses[] = array(
                     'course_id' => $course_id,
@@ -437,6 +438,13 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community_Courses' ) ) {
 
         public function get_course_thread_id( $course_id )
         {
+            return Better_Messages()->functions->with_lock( 'fluent_course_thread|' . (int) $course_id, function () use ( $course_id ) {
+                return $this->find_or_create_course_thread( $course_id );
+            } );
+        }
+
+        private function find_or_create_course_thread( $course_id )
+        {
             global $wpdb;
 
             $thread_id = (int) $wpdb->get_var( $wpdb->prepare( "
@@ -511,13 +519,15 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community_Courses' ) ) {
             $thread_id = (int) $thread_id;
             if ( ! $thread_id ) return false;
 
-            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bm_messages' );
+            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
             wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
 
             $course_id = (int) Better_Messages()->functions->get_thread_meta( $thread_id, 'fluentcommunity_course_id' );
             if ( ! $course_id ) return false;
 
             $members = $this->get_course_members( $course_id );
+            $members = apply_filters( 'better_messages_fluent_community_course_chat_members', $members, $course_id, $thread_id );
+            $members = Better_Messages()->moderation->without_banned( (int) $thread_id, (array) $members );
 
             global $wpdb;
             $array       = array();

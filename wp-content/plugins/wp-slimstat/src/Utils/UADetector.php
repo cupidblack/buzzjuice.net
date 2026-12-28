@@ -10,7 +10,7 @@ class UADetector
     //		2: mobile
 
     /** Generic bot detection regex — shared with Browscap::apply_bot_safety_net(). */
-    public const BOT_GENERIC_REGEX = '#(robot|bot[\s\-_\/\)]|bot$|blog|checker|crawl|feed|fetcher|libwww|[^\.e]link\s?|parser|reader|spider|verif(?:ier|ication|y)|href|https?\://|.+(?:\@|\s?at\s?)[a-z0-9_\-]+(?:\.|\s?dot\s?)|www[0-9]?\.[a-z0-9_\-]+\..+|\/.+\.(s?html?|aspx?|php5?|cgi)|mediapartners|inspectiontool|googleother|googleagent|google-safety|duplexweb|google\sfavicon|yandex(?:direct|favicons)|anthropic-ai|cohere-ai|bingpreview|whatsapp\/|skypeuripreview)#i';
+	public const BOT_GENERIC_REGEX = '#((?:^|\s)(?:go-http-client|python-requests|curl|wget|java|okhttp)(?:/|\s|$)|prefetch\s+proxy|\bgort\b|headlesschrome|phantomjs|chrome-lighthouse|robot|bot[\s\-_\/\)]|bot$|blog|checker|crawl|feed|fetcher|libwww|[^\.e]link\s?|parser|reader|spider|verif(?:ier|ication|y)|href|https?\://|.+(?:\@|\s?at\s?)[a-z0-9_\-]+(?:\.|\s?dot\s?)|www[0-9]?\.[a-z0-9_\-]+\..+|\/.+\.(s?html?|aspx?|php5?|cgi)|mediapartners|inspectiontool|googleother|googleagent|google-safety|duplexweb|google\sfavicon|yandex(?:direct|favicons)|anthropic-ai|cohere-ai|bingpreview|whatsapp\/|skypeuripreview)#i';
 
     public static function get_browser($_user_agent = '')
     {
@@ -283,8 +283,10 @@ class UADetector
                 [$browser['platform'], $browser['browser_type']] = self::_get_os_version($_user_agent, $_user_agent, '');
             }
 
-            if (!empty($_SERVER['HTTP_UA_OS'])) {
-                [$browser['platform'], $browser['browser_type']] = self::_get_os_version($_SERVER['HTTP_UA_OS'], $_user_agent);
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Header is type-checked and unslashed before the OS detector maps it to known platform values.
+            $ua_os = $_SERVER['HTTP_UA_OS'] ?? '';
+            if (is_string($ua_os) && '' !== $ua_os) {
+                [$browser['platform'], $browser['browser_type']] = self::_get_os_version(wp_unslash($ua_os), $_user_agent);
             }
         }
 

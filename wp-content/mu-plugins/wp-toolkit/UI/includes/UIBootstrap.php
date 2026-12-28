@@ -4,7 +4,8 @@
 namespace Webpros\WptkWpPlugin\WpToolkit\UI;
 
 use Webpros\WptkWpPlugin\WpToolkit\Common\CliHelper;
-use Webpros\WptkWpPlugin\WpToolkit\Common\Services\ApiTokenParser;
+use Webpros\WptkWpPlugin\WpToolkit\Common\HiddenFeatures;
+use Webpros\WptkWpPlugin\WpToolkit\Common\Installation;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\I18n\FallbackFormatter;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\I18n\IntlFormatter;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\I18n\LocaleLoader;
@@ -22,11 +23,16 @@ final class UIBootstrap
 {
     const MINIMAL_SUPPORTED_WP_VERSION = '4.4';
     const MODULE_PATH_SLUG = '/wp-toolkit/UI';
+    const MENU_ICON_SLUG = self::MODULE_PATH_SLUG . '/admin/images/wpt-menu-icon.svg';
     const PLUGIN_MAIN_PAGE_SLUG = 'wp-toolkit';
     const PLUGIN_SETTINGS_PAGE_SLUG = 'wp-toolkit-settings';
     const PLUGIN_AUTO_UPDATES_SETTINGS_PAGE_SLUG = 'wp-toolkit-auto-updates-settings';
     const PLUGIN_SUBSCRIPTIONS_PAGE_SLUG = 'wp-toolkit-subscriptions';
     const PLUGIN_SECURITY_MEASURES_PAGE_SLUG = 'wp-toolkit-security-measures';
+    const PLUGIN_VULNERABILITIES_PAGE_SLUG = 'wp-toolkit-vulnerabilities';
+    const PLUGIN_MAINTENANCE_MODE_SETTINGS_PAGE_SLUG = 'wp-toolkit-maintenance-mode-settings';
+    const PLUGIN_DEBUGGING_MODE_SETTINGS_PAGE_SLUG = 'wp-toolkit-debugging-mode-settings';
+    const PLUGIN_HOTLINK_PROTECTION_SETTINGS_PAGE_SLUG = 'wp-toolkit-hotlink-protection-settings';
     const WP_OPTION_MODULE_STATUS = 'wp-toolkit_ui_status';
     const WP_OPTION_VIRTUAL_PATCHES_SUBSCRIPTION_GUID = 'virtual_patches_subscription_guid';
 
@@ -68,8 +74,9 @@ final class UIBootstrap
         self::$translator = new Translator($localeContainer, $messageFormatter);
 
         $config = Config::getInstance();
-        (new AdminMenuIntegration(self::$translator))->init($config);
-        (new DashboardIntegration(self::$translator))->init($config);
+        $hiddenFeatures = Installation::getInstance()->getHiddenFeatures();
+        (new AdminMenuIntegration(self::$translator))->init($config, $hiddenFeatures);
+        (new DashboardIntegration(self::$translator))->init($config, $hiddenFeatures);
     }
 
     /**
@@ -139,40 +146,84 @@ final class UIBootstrap
             self::getCustomAnalyticsHost()
         );
 
-        $urlParams = new UrlsParams(
-            rest_url('/wp-toolkit/api'),
-            [
-                new PageParams(
-                    'vulnerabilityPage',
-                    menu_page_url(self::PLUGIN_MAIN_PAGE_SLUG, false),
-                    AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_MAIN_PAGE_ID)
-                ),
-                new PageParams(
-                    'autoUpdatesSettingsPage',
-                    menu_page_url(self::PLUGIN_AUTO_UPDATES_SETTINGS_PAGE_SLUG, false),
-                    AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_AUTO_UPDATES_SETTINGS_PAGE_ID)
-                ),
-                new PageParams(
-                    'subscriptionsPage',
-                    menu_page_url(self::PLUGIN_SUBSCRIPTIONS_PAGE_SLUG, false),
-                    AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SUBSCRIPTIONS_PAGE_ID)
-                ),
-                new PageParams(
-                    'settingsPage',
-                    menu_page_url(self::PLUGIN_SETTINGS_PAGE_SLUG, false),
-                    AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SETTINGS_PAGE_ID)
-                ),
-                new PageParams(
-                    'securityMeasuresPage',
-                    menu_page_url(self::PLUGIN_SECURITY_MEASURES_PAGE_SLUG, false),
-                    AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SECURITY_MEASURES_PAGE_ID)
-                ),
-            ]
-        );
+        $installation = Installation::getInstance();
+        $hiddenFeatures = $installation->getHiddenFeatures();
+
+        $pages = [
+            new PageParams(
+                'homePage',
+                menu_page_url(self::PLUGIN_MAIN_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_MAIN_PAGE_ID)
+            ),
+            new PageParams(
+                'settingsPage',
+                menu_page_url(self::PLUGIN_SETTINGS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SETTINGS_PAGE_ID)
+            ),
+        ];
+
+        if (!\in_array(HiddenFeatures::VULNERABILITIES, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'vulnerabilityPage',
+                menu_page_url(self::PLUGIN_VULNERABILITIES_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_VULNERABILITIES_PAGE_ID)
+            );
+            $pages[] = new PageParams(
+                'subscriptionsPage',
+                menu_page_url(self::PLUGIN_SUBSCRIPTIONS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SUBSCRIPTIONS_PAGE_ID)
+            );
+        }
+
+        if (!\in_array(HiddenFeatures::SECURITY, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'securityMeasuresPage',
+                menu_page_url(self::PLUGIN_SECURITY_MEASURES_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_SECURITY_MEASURES_PAGE_ID)
+            );
+        }
+
+        if (!\in_array(HiddenFeatures::AUTO_UPDATE_SETTINGS, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'autoUpdatesSettingsPage',
+                menu_page_url(self::PLUGIN_AUTO_UPDATES_SETTINGS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_AUTO_UPDATES_SETTINGS_PAGE_ID)
+            );
+        }
+
+        if (!\in_array(HiddenFeatures::MAINTENANCE_MODE, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'maintenanceModeSettingsPage',
+                menu_page_url(self::PLUGIN_MAINTENANCE_MODE_SETTINGS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_MAINTENANCE_MODE_SETTINGS_PAGE_ID)
+            );
+        }
+
+        if (!\in_array(HiddenFeatures::DEBUG_MODE, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'debuggingModeSettingsPage',
+                menu_page_url(self::PLUGIN_DEBUGGING_MODE_SETTINGS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_DEBUGGING_MODE_SETTINGS_PAGE_ID)
+            );
+        }
+
+        if (!\in_array(HiddenFeatures::HOTLINK_PROTECTION, $hiddenFeatures, true)) {
+            $pages[] = new PageParams(
+                'hotlinkProtectionSettingsPage',
+                menu_page_url(self::PLUGIN_HOTLINK_PROTECTION_SETTINGS_PAGE_SLUG, false),
+                AdminMenuIntegration::isPageActive(AdminMenuIntegration::PLUGIN_HOTLINK_PROTECTION_SETTINGS_PAGE_ID)
+            );
+        }
+
+        $urlParams = new UrlsParams(rest_url('/wp-toolkit/api'), $pages);
 
         if (!self::$translator instanceof TranslatorInterface) {
             throw new \RuntimeException('Translator is not initialized');
         }
+
+        $analyticsId = $installation->getAnalyticsId();
+        $analyticsParams->setState(self::getAnalyticsState($analyticsId));
+        $analyticsParams->setId($analyticsId);
 
         $pluginInitialParams = new PluginInitialParams(
             wp_create_nonce('wp_rest'),
@@ -181,19 +232,10 @@ final class UIBootstrap
             $analyticsParams,
             $urlParams,
             $config,
-            null,
-            null
+            $installation->getInstallationId(),
+            $installation->getTokenIssuedAt(),
+            $hiddenFeatures
         );
-
-        try {
-            $apiToken = (new ApiTokenParser())->parse(ApiTokenParser::getTokenFromConfig());
-            $pluginInitialParams->setInstallationId($apiToken->getInstallationId());
-            $pluginInitialParams->setTokenIssuedAt($apiToken->getNotBefore());
-            $analyticsParams->setState(self::getAnalyticsState($apiToken->getAnalyticsId()));
-            $analyticsParams->setId($apiToken->getAnalyticsId());
-        } catch (\RuntimeException $e) {
-            error_log($e->getMessage());
-        }
 
         $subscriptionGuid = get_option(self::WP_OPTION_VIRTUAL_PATCHES_SUBSCRIPTION_GUID) ?: null;
         if (\is_string($subscriptionGuid)) {

@@ -4,7 +4,7 @@
 $messagesBackend = [
     'menu.item.backToPanel' => 'All Websites',
     'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
+    'backToPanel.loading' => 'Memuatkan...',
     'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
 ];
 

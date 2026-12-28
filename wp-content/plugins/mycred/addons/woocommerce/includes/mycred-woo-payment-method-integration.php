@@ -91,17 +91,18 @@ final class MyCred_Woo_Payment_Method extends AbstractPaymentMethodType {
 	 */
 	public function get_payment_method_data() {
 		$point_type = $this->gateway->get_option( 'point_type' );
-		$order_total_label = $this->gateway->get_option( 'total_label' );
-		$balance_label = $this->gateway->get_option( 'balance_format' );
+		if ( ! mycred_point_type_exists( $point_type ) ) {
+			$point_type = MYCRED_DEFAULT_TYPE_KEY;
+		}
 		$mycred = mycred( $point_type );
 		return [
-			'title'       		=> $this->get_setting( 'title' ),
-			'description' 		=> $this->get_setting( 'description' ),
+			'title'       		=> $mycred->template_tags_general( $this->get_setting( 'title' ) ),
+			'description' 		=> $mycred->template_tags_general( $this->get_setting( 'description' ) ),
 			'supports'    		=> array_filter( $this->gateway->supports, [ $this->gateway, 'supports' ] ),
 			'order_total'  		=> $mycred->format_creds( "49.20" ),
-			'order_total_label'	=> $order_total_label,
+			'order_total_label'	=> $mycred->template_tags_general( $this->gateway->get_option( 'total_label' ) ),
 			'balance'			=> $mycred->format_creds( "550" ),
-			'balance_label'		=> $balance_label,
+			'balance_label'		=> $mycred->template_tags_general( $this->gateway->get_option( 'balance_format' ) ),
 		];
 	}
 }

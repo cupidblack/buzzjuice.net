@@ -1,10 +1,10 @@
 /**
- * Customer Email Verification - Frontend JavaScript
+ * Customer Email Verification PRO - Frontend JavaScript
  *
  * Handles OTP input, form submissions, email verification, and AJAX interactions
- * for the Customer Email Verification plugin.
+ * for the Customer Email Verification PRO plugin.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -40,7 +40,7 @@
 		 * @return {string} Error message.
 		 */
 		getErrorMessage: function(response, defaultMessage) {
-			defaultMessage = defaultMessage || 'An error occurred. Please try again.';
+			defaultMessage = defaultMessage || (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 			
 			if (response && response.error && typeof response.error.message === 'string' && response.error.message.length > 0) {
 				return response.error.message;
@@ -155,6 +155,9 @@
 		 */
 		showVerificationSection: function() {
 			$('.otp-container').show();
+			if (cevManualVerifyMode()) {
+				$('.cev_send_email_tag').show();
+			}
 			$('.cev-authorization__heading').hide();
 			$('.cev-show-reg-content').show();
 
@@ -192,14 +195,87 @@
 		},
 
 		/**
-		 * Show error message in alert.
+		 * Show an error message to the user.
+		 *
+		 * Prefers an inline placeholder under the email input
+		 * (`.cev_email_error_message`) when one is present in the DOM —
+		 * the spam-protection rejections (disposable / MX / blocked /
+		 * allowlist) and any other email-step errors all surface here.
+		 *
+		 * Falls back to a transient inline notice (auto-rendered into
+		 * <body>) if no placeholder is found. NEVER calls the native
+		 * window.alert() — those have been replaced plugin-wide with
+		 * styled popups / inline messages.
 		 *
 		 * @param {string} message - Error message to display.
 		 */
 		showErrorAlert: function(message) {
-			alert(message);
+			var $inline = $('.cev_email_error_message').filter(function() {
+				return $(this).closest('[style*="display: none"], [hidden]').length === 0
+					|| $(this).is(':visible')
+					|| $(this).closest('.cev-authorization-grid__visual,.cev-popup-container,.cev-authorization').is(':visible');
+			}).last();
+
+			if (!$inline.length) {
+				$inline = $('.cev_email_error_message').last();
+			}
+
+			if ($inline.length) {
+				$inline.text(message).show();
+				return;
+			}
+
+			// No inline slot on this page — render a transient floating
+			// notice instead of native alert(). Auto-removes after 6s.
+			if (window.console && console.warn) { console.warn('CEV: ' + message); }
+			var $notice = $('<div class="cev-floating-notice" role="alert" aria-live="polite"></div>')
+				.text(String(message || ''))
+				.css({
+					position: 'fixed',
+					top: '20px',
+					left: '50%',
+					transform: 'translateX(-50%)',
+					maxWidth: '440px',
+					padding: '12px 18px',
+					background: '#fef2f2',
+					color: '#991b1b',
+					border: '1px solid #fecaca',
+					borderRadius: '8px',
+					fontSize: '14px',
+					fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+					boxShadow: '0 8px 24px rgba(15,23,42,0.18)',
+					zIndex: 100000
+				});
+			$('body').append($notice);
+			setTimeout(function() { $notice.fadeOut(300, function() { $notice.remove(); }); }, 6000);
+		},
+
+		/**
+		 * Clear the inline email-error placeholder.
+		 */
+		clearInlineEmailError: function() {
+			$('.cev_email_error_message').hide().empty();
 		},
 	};
+
+	// Hide stale spam-protection / format errors as soon as the user
+	// edits the email — same pattern as native form validation UX.
+	$(document).on('input change', '#cev_pin_email, .cev_pin_box_email, input[name="email"]', function() {
+		UIHelper.clearInlineEmailError();
+	});
+
+	/**
+	 * Manual-verify mode (Customizer "Verify Button" = Show).
+	 *
+	 * When enabled the popup's Verify button is visible and the customer must
+	 * click it — the OTP is never submitted automatically when the last digit
+	 * is entered or pasted.
+	 *
+	 * @return {boolean} True when the Verify button is shown (manual mode).
+	 */
+	function cevManualVerifyMode() {
+		return '1' === String(((window.cev_ajax_object || {}).show_verify_button) || '0');
+	}
 
 	/**
 	 * OTP Input Handler
@@ -227,7 +303,8 @@
 			if (value.length === 1) {
 				if (index < $inputs.length - 1) {
 					$inputs.eq(index + 1).focus();
-				} else {
+				} else if (!cevManualVerifyMode()) {
+					// Auto mode only — manual mode waits for the button click.
 					$('#' + submitButtonId).trigger('click');
 				}
 			}
@@ -246,7 +323,12 @@
 			});
 
 			if (chars.length >= $inputs.length) {
-				$('#' + submitButtonId).trigger('click');
+				if (cevManualVerifyMode()) {
+					// Manual mode: focus the last box and wait for the button click.
+					$inputs.last().focus();
+				} else {
+					$('#' + submitButtonId).trigger('click');
+				}
 			} else {
 				$inputs.eq(chars.length).focus();
 			}
@@ -517,7 +599,7 @@
 			// Check if AJAX object and nonce are available
 			if (typeof cev_ajax_object === 'undefined' || !cev_ajax_object || !cev_ajax_object.cev_resend_login_otp_nonce) {
 				console.error('AJAX error: cev_ajax_object or cev_resend_login_otp_nonce is not defined.');
-				alert('An error occurred. Please refresh the page and try again.');
+				EmailVerification.showErrorAlert('An error occurred. Please refresh the page and try again.');
 				return false;
 			}
 
@@ -526,7 +608,7 @@
 
 			// Show loading state
 			var originalText = $resendLink.text();
-			$resendLink.text('Sending...');
+			$resendLink.text(cev_ajax_object.sending || 'Sending...');
 
 			$.ajax({
 				url: cev_ajax_object.ajax_url,
@@ -604,8 +686,8 @@
 					$('.cev-pin-verification__success').hide();
 					
 					var errorMessage = (jqXHR.responseJSON && AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON))
-						? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, 'An error occurred. Please try again.')
-						: 'An error occurred. Please try again.';
+						? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.')
+						: (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 					
 					if ($('.cev-pin-verification__failure').length) {
 						$('.cev-pin-verification__failure')
@@ -639,16 +721,24 @@
 			cevPin += $(this).val();
 		});
 
-		// Validate OTP length
-		if (cevPin.length < 4) {
-			$('.required-filed').html('<span class="cev-error-display">4-digits code*</span>');
-			showError($('.otp-input-login').first());
+		// Validate OTP length. The expected length is whatever the server
+		// rendered (4 or 6 boxes, per cev_verification_code_length) — reading
+		// it from the DOM keeps this in step with the setting instead of the
+		// old hardcoded 4, which let a partial code through on 6-digit stores.
+		var $otpLoginInputs = $('.otp-input-login');
+		var otpExpectedLen = $otpLoginInputs.length || 4;
+		var cevAjaxObj = window.cev_ajax_object || {};
+
+		if (cevPin.length < otpExpectedLen) {
+			var digitsLabel = (cevAjaxObj.otp_digits_label || '%d-digit code').replace('%d', otpExpectedLen);
+			$('.required-filed').html('<span class="cev-error-display">' + digitsLabel + '*</span>');
+			showError($otpLoginInputs.first());
 			
 			// Hide success message if visible
 			$('.cev-pin-verification__success').hide();
 			
 			// Show error message in popup
-			var errorMsg = 'Please enter the complete ' + cevPin.length + '-digit code.';
+			var errorMsg = (cevAjaxObj.otp_incomplete_msg || 'Please enter the complete %d-digit code.').replace('%d', otpExpectedLen);
 			if ($('.cev-pin-verification__failure').length) {
 				$('.cev-pin-verification__failure')
 					.find('.js-pincode-error-message')
@@ -660,7 +750,7 @@
 			
 			error = true;
 		} else {
-			hideError($('.otp-input-login').first());
+			hideError($otpLoginInputs.first());
 			// Hide error message when valid input is entered
 			$('.cev-pin-verification__failure').hide();
 		}
@@ -739,8 +829,8 @@
 				$('.cev-pin-verification__success').hide();
 				
 				const errorMessage = (jqXHR.responseJSON && AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON))
-					? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, 'An error occurred. Please try again.')
-					: 'An error occurred. Please try again.';
+					? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.')
+					: (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 				
 				// Show error message in popup
 				if ($('.cev-pin-verification__failure').length) {
@@ -816,7 +906,7 @@
 				console.error('AJAX error:', jqXHR.status, exception);
 				const errorMessage = AjaxResponseHandler.getErrorMessage(
 					jqXHR.responseJSON,
-					'An error occurred. Please try again.'
+					(window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.'
 				);
 				UIHelper.showErrorAlert(errorMessage);
 				unblockElement('.cev-authorization');
@@ -866,7 +956,7 @@
 				console.error('AJAX error:', jqXHR.status, exception);
 				const errorMessage = AjaxResponseHandler.getErrorMessage(
 					jqXHR.responseJSON,
-					'An error occurred. Please try again.'
+					(window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.'
 				);
 				$('.error_mesg').text(errorMessage).show();
 				unblockElement('.cev_pin_verification_form_pro');
@@ -892,7 +982,9 @@
 		// Check if AJAX object is available
 		if (typeof cev_ajax_object === 'undefined' || !cev_ajax_object || !cev_ajax_object.ajax_url) {
 			console.error('CEV: cev_ajax_object is not defined or missing ajax_url');
-			alert('An error occurred. Please refresh the page and try again.');
+			if (typeof EmailVerification !== 'undefined' && EmailVerification.showErrorAlert) {
+				EmailVerification.showErrorAlert('An error occurred. Please refresh the page and try again.');
+			}
 			return false;
 		}
 		
@@ -965,8 +1057,8 @@
 				error: function(jqXHR, exception) {
 					console.error('AJAX error:', jqXHR.status, exception);
 					const errorMessage = (jqXHR.responseJSON && AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON))
-						? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, 'An error occurred. Please try again.')
-						: 'An error occurred. Please try again.';
+						? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.')
+						: (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 					
 					$('.cev-pin-verification__failure_code')
 						.removeClass('cev-success-display')
@@ -1003,8 +1095,7 @@
 		blockElement('.woocommerce-MyAccount-content');
 
 		var ajaxData = {
-			action: 'resend_verification_code_on_edit_account',
-			wp_nonce: $('.verify_account_email_my_account').attr('wp_nonce')
+			action: 'resend_verification_code_on_edit_account'
 		};
 
 		$.ajax({
@@ -1059,8 +1150,8 @@
 			error: function(jqXHR, exception) {
 				console.error('AJAX error:', jqXHR.status, exception);
 				const errorMessage = (jqXHR.responseJSON && AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON))
-					? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, 'An error occurred. Please try again.')
-					: 'An error occurred. Please try again.';
+					? AjaxResponseHandler.getErrorMessage(jqXHR.responseJSON, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.')
+					: (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 				console.error('Resend error:', errorMessage);
 				
 				// Re-enable link
@@ -1083,6 +1174,9 @@
 		e.preventDefault();
 
 		$('.otp-container').show();
+		if (cevManualVerifyMode()) {
+			$('.cev_send_email_tag').show();
+		}
 		$('.cev-authorization__heading').hide();
 		$('.cev-show-reg-content').show();
 		$('.cev-authorization__footer').hide();
@@ -1110,6 +1204,7 @@
 		// Hide OTP / confirmation sections.
 		$form.find('.cev-show-reg-content').hide();
 		$form.find('.otp-container').hide();
+		$form.find('.cev_send_email_tag').hide();
 		$form.find('.error_mesg').hide().text('');
 
 		// Show the initial email input section.
@@ -1199,7 +1294,7 @@
 	/**
 	 * Handle automatic email verification on checkout when dropdown option is enabled
 	 */
-	if (cev_ajax_object.cev_verification_checkout_dropdown_option === 1 && cev_ajax_object.cev_enable_email_verification_checkout === 1) {
+	if (cev_ajax_object.cev_verification_checkout_dropdown_option == 1 && cev_ajax_object.cev_enable_email_verification_checkout == 1) {
 		$(function() {
 			var lastVerifiedEmail = cev_ajax_object.verifiedEmail || '';
 			var isProcessing = false;
@@ -1334,6 +1429,9 @@
 				// Show verification code section
 				$('.cev-show-reg-content .cev-authorization__description span').html(cevPinEmail);
 				$('.otp-container').show();
+				if (cevManualVerifyMode()) {
+					$('.cev_send_email_tag').show();
+				}
 				$('.cev-authorization__heading').hide();
 				$('.cev-show-reg-content').show();
 				$('.cev-authorization__footer').hide();

@@ -2,10 +2,10 @@
 // Copyright 1999-2026. WebPros International GmbH. All rights reserved.
 
 $messagesBackend = [
-    'menu.item.backToPanel' => 'All Websites',
-    'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
-    'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
+    'menu.item.backToPanel' => 'Tots els llocs web',
+    'backToPanel.redirecting' => 'Redireccionant al tauler',
+    'backToPanel.loading' => 'Carregant...',
+    'backToPanel.unableToRedirect' => 'No ha estat possible redirigir de tornada al tauler',
 ];
 
 $messagesFrontend = [];

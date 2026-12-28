@@ -19,9 +19,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
         public function __construct()
         {
-            /**
-             * Modify message before save
-             */
             add_filter( 'bp_better_messages_pre_format_message', array( $this, 'nice_files' ), 90, 4 );
             add_action( 'better_messages_cleaner_job', array($this, 'remove_old_attachments') );
             add_filter( 'better_messages_rest_message_meta', array( $this, 'files_message_meta'), 10, 4 );
@@ -45,7 +42,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             add_action( 'bp_better_chat_settings_updated', array($this, 'create_index_file') );
             add_action( 'bp_better_chat_settings_updated', array( $this, 'update_htaccess_protection' ) );
 
-            // WASM fallback file serving for hosts that block .wasm files
             add_action( 'wp_ajax_bm_ffmpeg_wasm', array( __CLASS__, 'serve_ffmpeg_wasm' ) );
             add_action( 'wp_ajax_nopriv_bm_ffmpeg_wasm', array( __CLASS__, 'serve_ffmpeg_wasm' ) );
             add_action( 'wp_ajax_bm_libheif_wasm', array( __CLASS__, 'serve_libheif_wasm' ) );
@@ -58,6 +54,44 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
         const HTACCESS_CONTENT = "Options -Indexes\n";
         const INDEX_CONTENT = "<?php\n// Silence is golden.";
 
+
+        public function prime_messages( array $message_ids ){
+            $message_ids = array_values( array_unique( array_filter( array_map( 'intval', $message_ids ) ) ) );
+
+            if ( empty( $message_ids ) ) {
+                return;
+            }
+
+            update_meta_cache( 'bm_message', $message_ids );
+
+            $attachment_ids = array();
+
+            foreach ( $message_ids as $message_id ) {
+                $attachments = Better_Messages()->functions->get_message_meta( $message_id, 'attachments', true );
+
+                if ( is_array( $attachments ) ) {
+                    foreach ( array_keys( $attachments ) as $attachment_id ) {
+                        $attachment_ids[] = (int) $attachment_id;
+                    }
+                }
+            }
+
+            $this->prime_attachments( $attachment_ids );
+        }
+
+        public function prime_attachments( array $attachment_ids ){
+            $attachment_ids = array_values( array_unique( array_filter( array_map( 'intval', $attachment_ids ) ) ) );
+
+            if ( empty( $attachment_ids ) ) {
+                return;
+            }
+
+            _prime_post_caches( $attachment_ids, false, true );
+
+            if ( Better_Messages()->storage && Better_Messages()->storage->has_locations() ) {
+                Better_Messages()->storage->prime( $attachment_ids );
+            }
+        }
 
         public function files_message_meta( $meta, $message_id, $thread_id, $content ){
             if( $content === '<!-- BM-DELETED-MESSAGE -->' ){
@@ -80,8 +114,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     if ( ! empty( $e2e_mime ) ) {
                         $mime_type = $e2e_mime;
                     } else if ( $mime_type === 'application/octet-stream' || empty( $mime_type ) ) {
-                        // Fallback: derive MIME from filename for E2E files that
-                        // were uploaded before bm-e2e-original-mime was stored
                         $original_url = wp_get_attachment_url( $attachment_id );
                         $fallback_name = wp_basename( $original_url );
                         $fallback_mime = wp_check_filetype( $fallback_name, wp_get_mime_types() );
@@ -93,9 +125,11 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     $thumb_url = wp_get_attachment_image_url($attachment->ID, array(200, 200));
                     $local_path = get_attached_file( $attachment_id );
                     $file_exists_locally = $local_path && file_exists( $local_path );
+                    $in_storage = Better_Messages()->storage && Better_Messages()->storage->is_cloud_bound( $attachment_id );
 
                     if ( ! empty( $e2e_mime ) ) {
-                        // E2E: encrypted content can't generate thumbnails — decryption happens client-side
+                        $thumb_url = $url;
+                    } else if ( $in_storage ) {
                         $thumb_url = $url;
                     } else if ( $file_exists_locally && Better_Messages()->settings['attachmentsProxy'] === '1' ) {
                         $thumb_url = $this->get_proxy_url( $attachment->ID );
@@ -109,6 +143,9 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     ];
 
                     $size = $file_exists_locally ? filesize( $local_path ) : 0;
+                    if ( $in_storage ) {
+                        $size = Better_Messages()->storage->get_file_size( $attachment_id );
+                    }
                     $original_url = wp_get_attachment_url( $attachment_id );
                     $ext = pathinfo( $original_url, PATHINFO_EXTENSION );
                     $name = get_post_meta($attachment_id, 'bp-better-messages-original-name', true);
@@ -117,6 +154,13 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     $file['name']  = $name;
                     $file['size'] = $size;
                     $file['ext']  = $ext;
+
+                    if ( strpos( (string) $mime_type, 'audio/' ) === 0 ) {
+                        $attachment_meta = wp_get_attachment_metadata( $attachment_id );
+                        if ( is_array( $attachment_meta ) && ! empty( $attachment_meta['length'] ) && is_numeric( $attachment_meta['length'] ) ) {
+                            $file['duration'] = (float) $attachment_meta['length'];
+                        }
+                    }
 
                     $files[] = $file;
                 }
@@ -131,13 +175,15 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
         public function attachments_script_vars( $vars ){
             $vars['attachmentsBrowserEnable'] = Better_Messages()->settings['attachmentsBrowserEnable'] === '1';
+            $vars['attachmentsReplyThumbnail'] = Better_Messages()->settings['attachmentsReplyThumbnail'] === '1' ? '1' : '0';
 
             $attachments_enabled = Better_Messages()->settings['attachmentsEnable'] === '1';
-            $has_voice_messages  = class_exists( 'BP_Better_Messages_Voice_Messages' );
+            $has_voice_messages  = Better_Messages()->functions->voice_messages_addon_usable();
 
             if ( $attachments_enabled || $has_voice_messages ) {
                 $vars['attachments'] = [
                     'maxSize'        => intval(Better_Messages()->settings['attachmentsMaxSize']),
+                    'maxSizes'       => array_map( 'intval', $this->max_sizes() ),
                     'maxItems'       => intval(Better_Messages()->settings['attachmentsMaxNumber']),
                     'formats'        => array_map(function ($str) { return ".$str"; }, Better_Messages()->settings['attachmentsFormats']),
                     'allowPhoto'     => (int) ( Better_Messages()->settings['attachmentsAllowPhoto'] == '1' ? '1' : '0' ),
@@ -220,9 +266,24 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 },
             ) );
 
-            $has_voice_messages = class_exists( 'BP_Better_Messages_Voice_Messages' );
+            $proxy_route = $this->uploads_available() && Better_Messages()->settings['attachmentsProxy'] === '1';
 
-            if ( Better_Messages()->settings['attachmentsEnable'] !== '1' && ! $has_voice_messages ) {
+            if ( $proxy_route || ( Better_Messages()->storage && Better_Messages()->storage->resolver_needed() ) || Better_Messages()->encryption->ever_used() ) {
+                register_rest_route( 'better-messages/v1', '/file/(?P<id>\d+)', array(
+                    'methods'             => 'GET',
+                    'callback'            => array( $this, 'serve_proxy_file' ),
+                    'permission_callback' => '__return_true',
+                    'args'                => array(
+                        'id' => array(
+                            'validate_callback' => function ( $param ) {
+                                return is_numeric( $param );
+                            },
+                        ),
+                    ),
+                ) );
+            }
+
+            if ( ! $this->uploads_available() ) {
                 return;
             }
 
@@ -239,22 +300,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 ),
             ));
 
-            if ( Better_Messages()->settings['attachmentsProxy'] === '1' ) {
-                register_rest_route( 'better-messages/v1', '/file/(?P<id>\d+)', array(
-                    'methods'             => 'GET',
-                    'callback'            => array( $this, 'serve_proxy_file' ),
-                    'permission_callback' => '__return_true',
-                    'args'                => array(
-                        'id' => array(
-                            'validate_callback' => function ( $param ) {
-                                return is_numeric( $param );
-                            },
-                        ),
-                    ),
-                ) );
-            }
-
-            // TUS protocol routes (only registered when TUS upload method is active)
             if ( Better_Messages()->settings['attachmentsUploadMethod'] === 'tus' ) {
                 register_rest_route( 'better-messages/v1', '/tus/(?P<thread_id>\d+)', array(
                     array(
@@ -302,12 +347,31 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             $active_type = '';
             $counts_data = null;
 
-            // On first page without type filter: get counts first, auto-detect first non-empty type
-            if ( $page === 1 && empty( $type ) ) {
-                $counts_data = $this->get_thread_attachment_counts( $thread_id );
+            if ( ! Better_Messages()->functions->can_read_chat_messages( $thread_id, Better_Messages()->functions->get_current_user_id() ) ) {
+                $empty = array(
+                    'files'   => array(),
+                    'hasMore' => false,
+                    'page'    => $page,
+                );
 
-                $type_order = array( 'photos', 'videos', 'audio', 'files' );
-                foreach ( $type_order as $t ) {
+                if ( $page === 1 && empty( $type ) ) {
+                    $empty['counts']     = array( 'photos' => 0, 'videos' => 0, 'audio' => 0, 'files' => 0 );
+                    $empty['activeType'] = '';
+                }
+
+                return $empty;
+            }
+
+            $thread_files = $this->get_thread_files( $thread_id );
+
+            if ( $page === 1 && empty( $type ) ) {
+                $counts_data = array( 'photos' => 0, 'videos' => 0, 'audio' => 0, 'files' => 0 );
+
+                foreach ( $thread_files as $thread_file ) {
+                    $counts_data[ $thread_file['type'] ]++;
+                }
+
+                foreach ( array( 'photos', 'videos', 'audio', 'files' ) as $t ) {
                     if ( $counts_data[ $t ] > 0 ) {
                         $active_type = $t;
                         $type = $t;
@@ -316,84 +380,54 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            $type_clause = '';
-            switch ( $type ) {
-                case 'photos':
-                    $type_clause = "AND p.post_mime_type LIKE 'image/%'";
-                    break;
-                case 'videos':
-                    $type_clause = "AND p.post_mime_type LIKE 'video/%'";
-                    break;
-                case 'audio':
-                    $type_clause = "AND p.post_mime_type LIKE 'audio/%'";
-                    break;
-                case 'files':
-                    $type_clause = "AND p.post_mime_type NOT LIKE 'image/%' AND p.post_mime_type NOT LIKE 'video/%' AND p.post_mime_type NOT LIKE 'audio/%'";
-                    break;
+            if ( in_array( $type, array( 'photos', 'videos', 'audio', 'files' ), true ) ) {
+                $thread_files = array_values( array_filter( $thread_files, function ( $thread_file ) use ( $type ) {
+                    return $thread_file['type'] === $type;
+                } ) );
             }
 
             $files    = array();
-            $has_more = false;
+            $selected = array_slice( $thread_files, $offset, $per_page + 1 );
+            $has_more = count( $selected ) > $per_page;
 
-            $attachment_ids = $wpdb->get_col( $wpdb->prepare(
-                "SELECT p.ID
-                 FROM {$wpdb->posts} p
-                 INNER JOIN {$wpdb->postmeta} pm_thread
-                     ON p.ID = pm_thread.post_id
-                     AND pm_thread.meta_key = 'bp-better-messages-thread-id'
-                     AND pm_thread.meta_value = %d
-                 INNER JOIN {$wpdb->postmeta} pm_attach
-                     ON p.ID = pm_attach.post_id
-                     AND pm_attach.meta_key = 'bp-better-messages-attachment'
-                     AND pm_attach.meta_value = '1'
-                 LEFT JOIN {$wpdb->postmeta} pm_msg
-                     ON p.ID = pm_msg.post_id
-                     AND pm_msg.meta_key = 'bp-better-messages-message-id'
-                 WHERE p.post_type = 'attachment'
-                 AND p.post_status = 'inherit'
-                 {$type_clause}
-                 AND NOT EXISTS (
-                     SELECT 1 FROM {$wpdb->bm_messagemeta} bm_meta
-                     WHERE bm_meta.bm_message_id = pm_msg.meta_value
-                     AND bm_meta.meta_key = 'bpbm_voice_messages'
-                 )
-                 ORDER BY p.post_date DESC
-                 LIMIT %d OFFSET %d",
-                $thread_id,
-                $per_page + 1,
-                $offset
-            ) );
-
-            $has_more = count( $attachment_ids ) > $per_page;
             if ( $has_more ) {
-                array_pop( $attachment_ids );
+                array_pop( $selected );
             }
 
-            foreach ( $attachment_ids as $attachment_id ) {
-                $attachment = get_post( $attachment_id );
+            $this->prime_attachments( array_column( $selected, 'id' ) );
+
+            foreach ( $selected as $thread_file ) {
+                $attachment_id = $thread_file['id'];
+                $attachment    = get_post( $attachment_id );
                 if ( ! $attachment ) continue;
 
                 $url = wp_get_attachment_url( $attachment_id );
-                $url = apply_filters( 'better_messages_attachment_url', $url, $attachment_id, 0, $thread_id );
+                $url = apply_filters( 'better_messages_attachment_url', $url, $attachment_id, $thread_file['message_id'], $thread_id );
 
                 $thumb_url   = wp_get_attachment_image_url( (int) $attachment_id, array( 200, 200 ) );
                 $local_path  = get_attached_file( $attachment_id );
                 $file_exists_locally = $local_path && file_exists( $local_path );
+                $in_storage  = Better_Messages()->storage && Better_Messages()->storage->is_cloud_bound( $attachment_id );
 
-                if ( $file_exists_locally && Better_Messages()->settings['attachmentsProxy'] === '1' ) {
+                if ( $in_storage ) {
+                    $thumb_url = $url;
+                } else if ( $file_exists_locally && Better_Messages()->settings['attachmentsProxy'] === '1' ) {
                     $url       = $this->get_proxy_url( (int) $attachment_id );
                     $thumb_url = $this->get_proxy_url( (int) $attachment_id );
                 }
 
                 $size         = $file_exists_locally ? filesize( $local_path ) : 0;
+                if ( $in_storage ) {
+                    $size = Better_Messages()->storage->get_file_size( $attachment_id );
+                }
                 $original_url = wp_get_attachment_url( $attachment_id );
                 $ext          = pathinfo( $original_url, PATHINFO_EXTENSION );
                 $name         = get_post_meta( $attachment_id, 'bp-better-messages-original-name', true );
                 if ( empty( $name ) ) $name = wp_basename( $original_url );
 
-                $message_id   = (int) get_post_meta( $attachment_id, 'bp-better-messages-message-id', true );
+                $message_id   = $thread_file['message_id'];
 
-                $files[] = array(
+                $file = array(
                     'id'        => (int) $attachment_id,
                     'url'       => $url,
                     'thumb'     => $thumb_url,
@@ -404,6 +438,17 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     'date'      => $attachment->post_date,
                     'messageId' => $message_id,
                 );
+
+                $link = $in_storage ? Better_Messages()->storage->file_link( (int) $attachment_id ) : null;
+                if ( $link ) {
+                    $file['link'] = $link;
+                }
+
+                if ( Better_Messages()->encryption->files()->is_encrypted( $attachment_id ) ) {
+                    $file = Better_Messages()->encryption->files()->describe( $file, (int) $attachment_id );
+                }
+
+                $files[] = $file;
             }
 
             $result = array(
@@ -420,49 +465,93 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $result;
         }
 
-        private function get_thread_attachment_counts( int $thread_id ): array {
+        public function get_thread_files( int $thread_id ): array {
             global $wpdb;
 
-            $counts = $wpdb->get_results( $wpdb->prepare(
-                "SELECT
-                     SUM( CASE WHEN p.post_mime_type LIKE 'image/%%' THEN 1 ELSE 0 END ) AS photos,
-                     SUM( CASE WHEN p.post_mime_type LIKE 'video/%%' THEN 1 ELSE 0 END ) AS videos,
-                     SUM( CASE WHEN p.post_mime_type LIKE 'audio/%%' THEN 1 ELSE 0 END ) AS audio,
-                     SUM( CASE WHEN p.post_mime_type NOT LIKE 'image/%%'
-                                AND p.post_mime_type NOT LIKE 'video/%%'
-                                AND p.post_mime_type NOT LIKE 'audio/%%' THEN 1 ELSE 0 END ) AS files
+            $messages_table = bm_get_table( 'messages' );
+            $meta_table     = bm_get_table( 'meta' );
+
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT m.id, mm.meta_value
+                 FROM `{$messages_table}` m
+                 INNER JOIN `{$meta_table}` mm
+                     ON mm.bm_message_id = m.id
+                     AND mm.meta_key = 'attachments'
+                 WHERE m.thread_id = %d
+                 AND m.is_pending = 0
+                 AND NOT EXISTS (
+                     SELECT 1 FROM `{$meta_table}` vm
+                     WHERE vm.bm_message_id = m.id
+                     AND vm.meta_key IN ('bpbm_voice_messages', 'bpbm_video_messages')
+                 )
+                 ORDER BY m.created_at DESC, m.id DESC",
+                $thread_id
+            ) );
+
+            $messages = array();
+
+            foreach ( $rows as $row ) {
+                $attachments = maybe_unserialize( $row->meta_value );
+
+                if ( ! is_array( $attachments ) ) continue;
+
+                foreach ( array_keys( $attachments ) as $attachment_id ) {
+                    $attachment_id = (int) $attachment_id;
+
+                    if ( $attachment_id > 0 && ! isset( $messages[ $attachment_id ] ) ) {
+                        $messages[ $attachment_id ] = (int) $row->id;
+                    }
+                }
+            }
+
+            if ( empty( $messages ) ) {
+                return array();
+            }
+
+            $ids          = array_keys( $messages );
+            $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+
+            $mimes = $wpdb->get_results( $wpdb->prepare(
+                "SELECT p.ID, p.post_mime_type
                  FROM {$wpdb->posts} p
-                 INNER JOIN {$wpdb->postmeta} pm_thread
-                     ON p.ID = pm_thread.post_id
-                     AND pm_thread.meta_key = 'bp-better-messages-thread-id'
-                     AND pm_thread.meta_value = %d
                  INNER JOIN {$wpdb->postmeta} pm_attach
                      ON p.ID = pm_attach.post_id
                      AND pm_attach.meta_key = 'bp-better-messages-attachment'
                      AND pm_attach.meta_value = '1'
-                 LEFT JOIN {$wpdb->postmeta} pm_msg
-                     ON p.ID = pm_msg.post_id
-                     AND pm_msg.meta_key = 'bp-better-messages-message-id'
-                 WHERE p.post_type = 'attachment'
-                 AND p.post_status = 'inherit'
-                 AND NOT EXISTS (
-                     SELECT 1 FROM {$wpdb->bm_messagemeta} bm_meta
-                     WHERE bm_meta.bm_message_id = pm_msg.meta_value
-                     AND bm_meta.meta_key = 'bpbm_voice_messages'
-                 )",
-                $thread_id
-            ), ARRAY_A );
+                 WHERE p.ID IN ({$placeholders})
+                 AND p.post_type = 'attachment'
+                 AND p.post_status IN ('inherit','private')",
+                $ids
+            ), OBJECT_K );
 
-            return array(
-                'photos' => (int) ( $counts[0]['photos'] ?? 0 ),
-                'videos' => (int) ( $counts[0]['videos'] ?? 0 ),
-                'audio'  => (int) ( $counts[0]['audio'] ?? 0 ),
-                'files'  => (int) ( $counts[0]['files'] ?? 0 ),
-            );
+            $files = array();
+
+            foreach ( $messages as $attachment_id => $message_id ) {
+                if ( ! isset( $mimes[ $attachment_id ] ) ) continue;
+
+                $mime = (string) $mimes[ $attachment_id ]->post_mime_type;
+
+                if ( strpos( $mime, 'image/' ) === 0 ) {
+                    $type = 'photos';
+                } else if ( strpos( $mime, 'video/' ) === 0 ) {
+                    $type = 'videos';
+                } else if ( strpos( $mime, 'audio/' ) === 0 ) {
+                    $type = 'audio';
+                } else {
+                    $type = 'files';
+                }
+
+                $files[] = array(
+                    'id'         => (int) $attachment_id,
+                    'message_id' => (int) $message_id,
+                    'type'       => $type,
+                );
+            }
+
+            return $files;
         }
 
         public function remove_old_attachments(){
-            // Removing attachments which were uploaded, but not attached to message
             global $wpdb;
 
             $sql = $wpdb->prepare( "SELECT `posts`.ID
@@ -485,7 +574,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            // Removing old uploaded attachments
             $delete_after_days = (int) Better_Messages()->settings['attachmentsRetention'];
             if( $delete_after_days < 1 ) {
                 return;
@@ -502,14 +590,16 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             ON ( {$wpdb->posts}.ID = mt1.post_id )
             LEFT JOIN {$wpdb->postmeta} AS mt_fwd
             ON ( {$wpdb->posts}.ID = mt_fwd.post_id AND mt_fwd.meta_key = 'bp-better-messages-last-forwarded' )
-            WHERE 1=1
+            LEFT JOIN {$wpdb->postmeta} AS mt_sched
+            ON ( {$wpdb->posts}.ID = mt_sched.post_id AND mt_sched.meta_key = 'better-messages-scheduled' )
+            WHERE mt_sched.meta_id IS NULL
             AND ( ( {$wpdb->postmeta}.meta_key = 'bp-better-messages-attachment'
             AND {$wpdb->postmeta}.meta_value = '1' )
             AND ( mt1.meta_key = 'bp-better-messages-upload-time'
             AND mt1.meta_value < %d ) )
             AND ( mt_fwd.meta_value IS NULL OR mt_fwd.meta_value < %d )
             AND {$wpdb->posts}.post_type = 'attachment'
-            AND (({$wpdb->posts}.post_status = 'inherit'))
+            AND (({$wpdb->posts}.post_status IN ('inherit','private')))
             GROUP BY {$wpdb->posts}.ID
             ORDER BY {$wpdb->posts}.post_date DESC
             LIMIT 0, 50", $delete_after_time, $delete_after_time);
@@ -517,16 +607,15 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             $old_attachments = $wpdb->get_col( $sql );
 
             foreach($old_attachments as $attachment){
-                $this->remove_attachment($attachment);
+                $this->remove_attachment($attachment, true);
             }
         }
 
-        public function remove_attachment($attachment_id){
+        public function remove_attachment($attachment_id, $expired = false){
             global $wpdb;
             $message_id = get_post_meta($attachment_id, 'bp-better-messages-message-id', true);
             if( ! $message_id ) return false;
 
-            // Get Message
             $table = bm_get_table('messages');
             $message_attachments = Better_Messages()->functions->get_message_meta($message_id, 'attachments', true);
 
@@ -541,9 +630,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            /**
-             * Deleting attachment from message
-             */
             if( isset( $message_attachments[$attachment_id] ) ) {
                 $message = $wpdb->get_row( $wpdb->prepare("SELECT * FROM `{$table}` WHERE `id` = %d", $message_id) );
 
@@ -552,15 +638,30 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     return true;
                 }
 
-                $content = str_replace( $message_attachments[$attachment_id], '', $message->message );
+                $opened = Better_Messages()->encryption->open_or_null( $message->message, $message->thread_id );
 
-                if( empty( trim( $content ) ) ){
+                if( null === $opened ){
+                    unset($message_attachments[$attachment_id]);
+                    Better_Messages()->functions->update_message_meta($message_id, 'attachments', $message_attachments);
+                    return true;
+                }
+
+                $content = str_replace( $message_attachments[$attachment_id], '', $opened );
+                $other_files = count( $message_attachments ) > 1;
+
+                if( empty( trim( $content ) ) || ( ! $other_files && trim( str_replace( '<!-- BM-ONLY-FILES -->', '', $content ) ) === '' ) ){
                     Better_Messages()->functions->delete_all_message_meta($message_id);
                     $wpdb->delete($table, array('id' => $message_id));
+
+                    if( $expired ){
+                        Better_Messages()->functions->note_emptied_thread( (int) $message->thread_id, $message->created_at );
+                    } else {
+                        Better_Messages()->functions->forget_emptied_thread( $message->thread_id );
+                    }
                 } else {
                     unset($message_attachments[$attachment_id]);
                     Better_Messages()->functions->update_message_meta($message_id, 'attachments', $message_attachments);
-                    $wpdb->update($table, array('message' => $content), array('id' => $message_id));
+                    $wpdb->update($table, array('message' => Better_Messages()->encryption->seal_message( $content, $message->thread_id )), array('id' => $message_id));
                 }
             }
 
@@ -684,7 +785,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             if( $thread_id === 0 ){
                 $has_access = true;
             }
-            // Security verify 1
             if ( ( ! $has_access && ! current_user_can('manage_options') ) ||
                 ! wp_verify_nonce( $_POST[ 'nonce' ], 'file-delete-' . $thread_id ) ||
                 ( (int) $attachment->post_author !== $user_id ) || ! $attachment
@@ -693,13 +793,11 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 exit;
             }
 
-            // Security verify 2
             if ( (int) get_post_meta( $attachment->ID, 'bp-better-messages-thread-id', true ) !== $thread_id ) {
                 wp_send_json( false );
                 exit;
             }
 
-            // Looks like we can delete it now!
             $file_path = get_attached_file( $attachment->ID );
             $result = wp_delete_attachment( $attachment->ID, true );
             if ( $result ) {
@@ -727,9 +825,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             $this->protect_root_directory( $base_path );
         }
 
-        /**
-         * Ensures the root upload directory has .htaccess and index.php protection.
-         */
         public function protect_root_directory( string $dir_path ): void {
             $dir_path = trailingslashit( $dir_path );
 
@@ -745,9 +840,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * Protects the root directory with .htaccess and adds directory listing protection to subdirectories.
-         */
         public function protect_upload_hierarchy(): void {
             $upload_dir = wp_upload_dir();
             $base_dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
@@ -773,10 +865,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * After a file is deleted, walk up the directory tree removing empty directories.
-         * Stops at the bp-better-messages root directory.
-         */
         public function cleanup_empty_directories( string $file_path ): void {
             $upload_dir = wp_upload_dir();
             $base_dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
@@ -794,7 +882,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     break;
                 }
 
-                // Filter out ., .., .htaccess, and index.php (protection files only)
                 $real_entries = array_filter( $entries, function( $entry ) {
                     return ! in_array( $entry, [ '.', '..', '.htaccess', 'index.php' ], true );
                 });
@@ -814,39 +901,35 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * Move an attachment from the /{year}/{month}/0/ directory to /{year}/{month}/{thread_id}/.
-         * Used when a file is uploaded before the thread exists.
-         */
         public function relocate_attachment_to_thread( int $attachment_id, int $thread_id ): bool {
+            if ( Better_Messages()->storage && Better_Messages()->storage->is_cloud_bound( $attachment_id ) ) {
+                return false;
+            }
+
             $old_path = get_attached_file( $attachment_id );
             if ( ! $old_path || ! file_exists( $old_path ) ) {
                 return false;
             }
 
-            // Capture URL before modifying anything
             $old_url = wp_get_attachment_url( $attachment_id );
 
             $upload_dir    = wp_upload_dir();
             $base_dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
             $base_path     = trailingslashit( $upload_dir['basedir'] ) . $base_dir_name;
 
-            // Get relative path after base: {year}/{month}/0/{uuid}/{filename}
             $base_path_slash = trailingslashit( $base_path );
             if ( strpos( $old_path, $base_path_slash ) !== 0 ) {
                 return false;
             }
             $relative = substr( $old_path, strlen( $base_path_slash ) );
 
-            // Verify path matches {year}/{month}/0/{uuid}/{filename}
             if ( ! preg_match( '#^(\d{4}/\d{2})/0/(.+)$#', $relative, $matches ) ) {
                 return false;
             }
 
-            $date_part = $matches[1]; // e.g. "2026/02"
-            $after_zero = $matches[2]; // e.g. "{uuid}/{filename}"
+            $date_part = $matches[1];
+            $after_zero = $matches[2];
 
-            // Build new path: {year}/{month}/{thread_id}/{uuid}/{filename}
             $new_relative = $date_part . '/' . $thread_id . '/' . $after_zero;
             $new_path = $base_path_slash . $new_relative;
             $new_dir = dirname( $new_path );
@@ -855,7 +938,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 return false;
             }
 
-            // Move file, with copy+unlink fallback for cross-filesystem moves
             if ( ! @rename( $old_path, $new_path ) ) {
                 if ( ! @copy( $old_path, $new_path ) || ! @unlink( $old_path ) ) {
                     @unlink( $new_path );
@@ -863,10 +945,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            // Update WordPress attachment metadata
             update_attached_file( $attachment_id, $new_path );
 
-            // Update GUID using the old URL captured before path change
             if ( $old_url ) {
                 $old_url_relative = $date_part . '/0/' . $after_zero;
                 $new_url_relative = $date_part . '/' . $thread_id . '/' . $after_zero;
@@ -882,27 +962,19 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
             clean_post_cache( $attachment_id );
 
-            // Protect the new directory hierarchy
             $this->set_subfolder( '/' . $new_relative );
             $this->protect_upload_hierarchy();
             $this->reset_subfolder();
 
-            // Clean up old empty directories
             $this->cleanup_empty_directories( $old_path );
 
             return true;
         }
 
-        /**
-         * Set the subfolder path for uploads.
-         */
         public function set_subfolder( string $subfolder ): void {
             $this->subfolder = $subfolder;
         }
 
-        /**
-         * Reset the subfolder path.
-         */
         public function reset_subfolder(): void {
             $this->subfolder = '';
         }
@@ -924,7 +996,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
         public function upload_mimes($mimes, $user){
             $allowedExtensions = Better_Messages()->settings['attachmentsFormats'];
 
-            // Force-accept output formats when optimization is enabled
             if ( Better_Messages()->settings['transcodingImageFormat'] !== 'original' ) {
                 foreach ( array( 'jpg', 'jpeg', 'webp', 'avif' ) as $fmt ) {
                     if ( ! in_array( $fmt, $allowedExtensions ) ) {
@@ -972,7 +1043,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             add_filter( 'upload_mimes', array( $this, 'upload_mimes' ), 10, 2 );
 
             try {
-                // These files need to be included as dependencies when on the front end.
                 require_once ABSPATH . 'wp-admin/includes/image.php';
                 require_once ABSPATH . 'wp-admin/includes/file.php';
                 require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -983,7 +1053,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter('intermediate_image_sizes', '__return_empty_array');
                 add_filter('big_image_size_threshold', '__return_false');
-                $attachment_id = media_handle_sideload($file, 0);
+                $attachment_id = $this->media_handle( $file );
                 remove_filter('big_image_size_threshold', '__return_false');
                 remove_filter('intermediate_image_sizes', '__return_empty_array');
 
@@ -998,6 +1068,12 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 add_post_meta($attachment_id, 'bp-better-messages-upload-time', time(), true);
                 add_post_meta($attachment_id, 'bp-better-messages-original-name', $name, true);
 
+                do_action( 'better_messages_attachment_created', $attachment_id, 'save_file' );
+
+                if ( Better_Messages()->storage ) {
+                    Better_Messages()->storage->attachment_linked( $attachment_id, (int) $message_id );
+                }
+
                 return $attachment_id;
             } finally {
                 remove_filter( 'upload_dir', array( $this, 'upload_dir' ) );
@@ -1006,6 +1082,128 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 $this->protect_upload_hierarchy();
                 $this->subfolder = '';
             }
+        }
+
+        public function size_group( $file_name, $is_e2e = false, $original_mime = '' )
+        {
+            $mime = $is_e2e ? sanitize_mime_type( (string) $original_mime ) : (string) wp_check_filetype( $file_name )['type'];
+
+            return Better_Messages_Storage::file_group( 'file', $mime );
+        }
+
+        public function max_sizes()
+        {
+            $settings = Better_Messages()->settings;
+            $general  = (float) $settings['attachmentsMaxSize'];
+            $sizes    = array();
+
+            foreach ( array( 'images' => 'attachmentsMaxSizeImages', 'videos' => 'attachmentsMaxSizeVideos', 'audio' => 'attachmentsMaxSizeAudio', 'other' => 'attachmentsMaxSizeOther' ) as $type => $key ) {
+                $value          = isset( $settings[ $key ] ) ? (int) $settings[ $key ] : 0;
+                $sizes[ $type ] = $value > 0 ? $value : $general;
+            }
+
+            return $sizes;
+        }
+
+        public function max_upload_mb( $group, $thread_id, $user_id )
+        {
+            $types = array( 'images' => 'images', 'videos' => 'videos', 'video_messages' => 'videos', 'audio' => 'audio', 'voice_messages' => 'audio' );
+            $sizes = $this->max_sizes();
+            $type  = isset( $types[ $group ] ) ? $types[ $group ] : 'other';
+
+            return apply_filters( 'bp_better_messages_attachment_max_size', $sizes[ $type ], $thread_id, $user_id, $group );
+        }
+
+        public function media_handle( $file, $mark_waiting = false, array $overrides = array( 'test_form' => false ) )
+        {
+            require_once ABSPATH . 'wp-admin/includes/image.php';
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+            require_once ABSPATH . 'wp-admin/includes/media.php';
+
+            $mark = function ( $attachment_id ) {
+                add_post_meta( $attachment_id, 'better-messages-waiting-for-message', time(), true );
+            };
+
+            if ( $mark_waiting ) {
+                add_action( 'add_attachment', $mark );
+            }
+
+            $limit     = (string) ini_get( 'memory_limit' );
+            $unbounded = wp_convert_hr_to_bytes( $limit ) <= 0;
+            $bounded   = false;
+
+            if ( $unbounded ) {
+                $bound = apply_filters( 'better_messages_upload_memory_limit', '2048M' );
+
+                if ( ! empty( $bound ) && wp_convert_hr_to_bytes( (string) $bound ) > memory_get_usage( true ) && false !== ini_set( 'memory_limit', (string) $bound ) ) {
+                    $bounded = wp_convert_hr_to_bytes( (string) ini_get( 'memory_limit' ) ) > 0;
+                }
+            }
+
+            try {
+                if ( $unbounded && ! $bounded && $this->is_media_upload( $file ) ) {
+                    return $this->insert_without_media_metadata( $file, $overrides );
+                }
+
+                if ( is_array( $file ) ) {
+                    return media_handle_sideload( $file, 0, null, array( 'post_status' => 'private' ) );
+                }
+
+                return media_handle_upload( $file, 0, array( 'post_status' => 'private' ), $overrides );
+            } finally {
+                if ( $bounded ) {
+                    ini_set( 'memory_limit', $limit );
+                }
+
+                if ( $mark_waiting ) {
+                    remove_action( 'add_attachment', $mark );
+                }
+            }
+        }
+
+        private function is_media_upload( $file )
+        {
+            if ( is_array( $file ) ) {
+                $name = isset( $file['name'] ) ? (string) $file['name'] : '';
+            } else {
+                $name = isset( $_FILES[ $file ]['name'] ) ? (string) $_FILES[ $file ]['name'] : '';
+            }
+
+            $type = (string) wp_check_filetype( $name )['type'];
+
+            return strpos( $type, 'audio/' ) === 0 || strpos( $type, 'video/' ) === 0;
+        }
+
+        private function insert_without_media_metadata( $file, array $overrides )
+        {
+            $time = current_time( 'mysql' );
+
+            if ( is_array( $file ) ) {
+                $name    = (string) $file['name'];
+                $handled = wp_handle_sideload( $file, array( 'test_form' => false ), $time );
+            } else {
+                $name    = (string) $_FILES[ $file ]['name'];
+                $handled = wp_handle_upload( $_FILES[ $file ], $overrides, $time );
+            }
+
+            if ( isset( $handled['error'] ) ) {
+                return new WP_Error( 'upload_error', $handled['error'] );
+            }
+
+            $attachment_id = wp_insert_attachment( array(
+                'post_mime_type' => $handled['type'],
+                'guid'           => $handled['url'],
+                'post_parent'    => 0,
+                'post_title'     => sanitize_text_field( pathinfo( $name, PATHINFO_FILENAME ) ),
+                'post_content'   => '',
+                'post_status'    => 'private',
+            ), $handled['file'], 0, true );
+
+            if ( ! is_wp_error( $attachment_id ) ) {
+                wp_update_attachment_metadata( $attachment_id, array( 'filesize' => (int) filesize( $handled['file'] ) ) );
+            }
+
+            return $attachment_id;
         }
 
         public function handle_upload( WP_REST_Request $request )
@@ -1029,8 +1227,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 $file = $files['file'];
 
-                $extensions = apply_filters( 'bp_better_messages_attachment_allowed_extensions', Better_Messages()->settings['attachmentsFormats'], $thread_id, $user_id );
-                $extensions = self::get_expanded_extensions( $extensions );
+                $extensions = $this->allowed_upload_extensions( $thread_id, $user_id );
 
                 $is_e2e_upload = class_exists( 'Better_Messages_E2E_Encryption' ) && (
                     Better_Messages_E2E_Encryption::is_e2e_thread( $thread_id )
@@ -1040,7 +1237,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 $extension = pathinfo( $file['name'], PATHINFO_EXTENSION );
 
                 if ( $is_e2e_upload ) {
-                    // E2E uploads must use .enc extension (encrypted binary)
                     if ( strtolower( $extension ) !== 'enc' ) {
                         return new WP_Error(
                             'rest_forbidden',
@@ -1070,7 +1266,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 $_FILES['file']['name'] = $this->limit_filename_bytes( sanitize_file_name( $name ) );
 
-                $maxSizeMb = apply_filters( 'bp_better_messages_attachment_max_size', Better_Messages()->settings['attachmentsMaxSize'], $thread_id, $user_id );
+                $maxSizeMb = $this->max_upload_mb( $this->size_group( $name, $is_e2e_upload, $request->get_param( 'e2e_original_mime' ) ), $thread_id, $user_id );
 
                 $maxSize = $maxSizeMb * 1024 * 1024;
 
@@ -1088,7 +1284,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 );
                 do_action( 'better_messages_post_before_upload', $upload_meta );
 
-                // These files need to be included as dependencies when on the front end.
                 require_once( ABSPATH . 'wp-admin/includes/image.php' );
                 require_once( ABSPATH . 'wp-admin/includes/file.php' );
                 require_once( ABSPATH . 'wp-admin/includes/media.php' );
@@ -1097,7 +1292,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 if ( $is_e2e_upload ) {
                     $upload_overrides['test_type'] = false;
 
-                    // Reject unencrypted uploads to E2E threads
                     $e2e_flag = $request->get_param( 'e2e_encrypted' );
                     if ( empty( $e2e_flag ) ) {
                         return new WP_Error(
@@ -1110,16 +1304,14 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter( 'intermediate_image_sizes', '__return_empty_array' );
                 add_filter( 'big_image_size_threshold', '__return_false' );
-                $attachment_id = media_handle_upload( 'file', 0, array(), $upload_overrides );
+                $attachment_id = $this->media_handle( 'file', true, $upload_overrides );
                 remove_filter( 'big_image_size_threshold', '__return_false' );
                 remove_filter( 'intermediate_image_sizes', '__return_empty_array' );
 
                 if ( is_wp_error( $attachment_id ) ) {
-                    // There was an error uploading the image.
                     status_header( 400 );
                     $result[ 'error' ] = $attachment_id->get_error_message();
                 } else {
-                    // The image was uploaded successfully!
                     add_post_meta( $attachment_id, 'bp-better-messages-attachment', true, true );
                     add_post_meta( $attachment_id, 'bp-better-messages-thread-id', $thread_id, true );
                     add_post_meta( $attachment_id, 'bp-better-messages-uploader-user-id', $user_id, true );
@@ -1128,27 +1320,20 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     add_post_meta( $attachment_id, 'better-messages-waiting-for-message', time(), true );
 
                     if ( $is_e2e_upload ) {
-                        // Filename is anonymized — use the MIME type sent by the client
                         $e2e_mime = $request->get_param( 'e2e_original_mime' );
                         if ( ! empty( $e2e_mime ) ) {
                             add_post_meta( $attachment_id, 'bm-e2e-original-mime', sanitize_mime_type( $e2e_mime ), true );
                         }
                     }
 
-                    // Server-side metadata strip fallback (catches images not processed client-side)
                     if ( Better_Messages()->settings['transcodingStripMetadata'] === '1' ) {
                         $file_path = get_attached_file( $attachment_id );
                         if ( $file_path && wp_attachment_is_image( $attachment_id ) ) {
                             $mime_type = get_post_mime_type( $attachment_id );
-                            // Only strip metadata for formats the server can reliably re-encode
-                            // without converting to a different format (e.g. AVIF/WebP → PNG)
-                            // GIF excluded: wp_get_image_editor destroys animation (only keeps first frame)
                             $safe_mimes = array( 'image/jpeg', 'image/png' );
                             if ( in_array( $mime_type, $safe_mimes, true ) ) {
                                 $editor = wp_get_image_editor( $file_path );
                                 if ( ! is_wp_error( $editor ) ) {
-                                    // Apply EXIF orientation before stripping metadata,
-                                    // since big_image_size_threshold is disabled and WP skips its own rotation
                                     if ( method_exists( $editor, 'maybe_exif_rotate' ) ) {
                                         $editor->maybe_exif_rotate();
                                     }
@@ -1158,6 +1343,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                             }
                         }
                     }
+
+                    do_action( 'better_messages_attachment_created', $attachment_id, 'upload' );
 
                     $result[ 'id' ] = $attachment_id;
 
@@ -1185,8 +1372,22 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $result;
         }
 
+        public function uploads_available() {
+            return Better_Messages()->settings['attachmentsEnable'] === '1' || Better_Messages()->functions->voice_messages_addon_usable();
+        }
+
+        public function allowed_upload_extensions( $thread_id, $user_id ) {
+            if ( Better_Messages()->settings['attachmentsEnable'] !== '1' ) {
+                return apply_filters( 'bp_better_messages_attachment_allowed_extensions', array(), $thread_id, $user_id );
+            }
+
+            $extensions = apply_filters( 'bp_better_messages_attachment_allowed_extensions', Better_Messages()->settings['attachmentsFormats'], $thread_id, $user_id );
+
+            return self::get_expanded_extensions( $extensions );
+        }
+
         public function user_can_upload( $user_id, $thread_id ) {
-            if ( Better_Messages()->settings['attachmentsEnable'] !== '1' && ! class_exists( 'BP_Better_Messages_Voice_Messages' ) ) return false;
+            if ( ! $this->uploads_available() ) return false;
 
             if( $thread_id === 0 ) return true;
 
@@ -1194,7 +1395,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
         }
 
         public function user_can_upload_callback(WP_REST_Request $request) {
-            if ( Better_Messages()->settings['attachmentsEnable'] !== '1' && ! class_exists( 'BP_Better_Messages_Voice_Messages' ) ) return false;
+            if ( ! $this->uploads_available() ) return false;
 
             $authorized = Better_Messages_Rest_Api()->is_user_authorized( $request );
             if ( $authorized !== true ) {
@@ -1220,7 +1421,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $can_upload;
         }
 
-        /** Decode the base64-wrapped UTF-8 filename sent from the client (wrapped to slip past WAFs). */
         public function decode_original_name( $encoded ) {
             if ( ! is_string( $encoded ) ) {
                 return '';
@@ -1231,10 +1431,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $decoded !== false ? wp_basename( $decoded ) : '';
         }
 
-        /**
-         * Truncate a filename to fit within the filesystem byte limit (255 bytes for ext4).
-         * Preserves the file extension and avoids splitting multibyte characters.
-         */
         public function limit_filename_bytes( $filename, $max_bytes = 255 ) {
             if ( strlen( $filename ) <= $max_bytes ) {
                 return $filename;
@@ -1248,27 +1444,14 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $base . $ext_with_dot;
         }
 
-        /**
-         * File Proxy: Base64url encode.
-         */
         private function base64url_encode( string $data ): string {
             return rtrim( strtr( base64_encode( $data ), '+/', '-_' ), '=' );
         }
 
-        /**
-         * File Proxy: Base64url decode.
-         */
         private function base64url_decode( string $data ): string {
             return base64_decode( strtr( $data, '-_', '+/' ) );
         }
 
-        /**
-         * File Proxy: Validate a JWT-like file access token.
-         *
-         * @param string $token      The token from the request.
-         * @param int    $attachment_id The attachment ID from the URL (needed for per-file guest tokens).
-         * @return int|false User ID if valid, false otherwise.
-         */
         public function validate_file_access_token( string $token, int $attachment_id = 0 ) {
             $parts = explode( '.', $token, 2 );
             if ( count( $parts ) !== 2 ) {
@@ -1285,7 +1468,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 return false;
             }
 
-            // Require token expiration
             if ( ! isset( $payload['iat'] ) ) {
                 return false;
             }
@@ -1300,7 +1482,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             if ( $user_id < 0 ) {
-                // Guest: per-file token — HMAC message includes attachment_id
                 if ( $attachment_id <= 0 ) {
                     return false;
                 }
@@ -1317,7 +1498,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 return false;
             }
 
-            // Regular user: per-user token — HMAC message is payload only
             $user = get_userdata( $user_id );
             if ( ! $user ) {
                 return false;
@@ -1336,16 +1516,23 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return false;
         }
 
-        /**
-         * File Proxy: Build the proxy URL for an attachment.
-         */
+        public function access_token( int $user_id ): string {
+            $payload = $this->base64url_encode( wp_json_encode( array( 'uid' => $user_id, 'iat' => (int) ( floor( time() / 43200 ) * 43200 ) ) ) );
+            $key     = hash_hmac( 'sha256', Better_Messages()->functions->get_user_secret_key( $user_id ), wp_salt( 'auth' ) );
+
+            return $payload . '.' . $this->base64url_encode( hash_hmac( 'sha256', $payload, $key, true ) );
+        }
+
+        public function addresses_are_signed(): bool {
+            return Better_Messages()->settings['attachmentsProxy'] === '1'
+                || ( Better_Messages()->storage && Better_Messages()->storage->private_links_available() )
+                || Better_Messages()->encryption->ever_used();
+        }
+
         public function get_proxy_url( int $attachment_id ): string {
             return get_rest_url( null, 'better-messages/v1/file/' . $attachment_id );
         }
 
-        /**
-         * File Proxy: Filter callback to replace direct attachment URLs with proxy URLs.
-         */
         public function proxy_attachment_url( $url, $attachment_id, $message_id, $thread_id ): string {
             $file_path = get_attached_file( $attachment_id );
             if ( ! $file_path || ! file_exists( $file_path ) ) {
@@ -1354,32 +1541,68 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $this->get_proxy_url( (int) $attachment_id );
         }
 
-        /**
-         * File Proxy: Serve the file through the proxy with auth and access checks.
-         */
-        public function serve_proxy_file( WP_REST_Request $request ) {
-            $attachment_id = intval( $request->get_param( 'id' ) );
-            $token         = $request->get_param( 'token' );
+        public function can_open_through_messages( int $attachment_id, int $user_id, int $checked_thread_id = 0 ): bool {
+            global $wpdb;
 
-            if ( empty( $token ) ) {
-                return new WP_Error(
-                    'rest_forbidden',
-                    _x( 'Authentication required.', 'File Proxy Error', 'bp-better-messages' ),
-                    array( 'status' => 401 )
-                );
+            $message_ids = array_filter( array_map( 'intval', (array) get_post_meta( $attachment_id, 'bp-better-messages-message-id' ) ) );
+
+            if ( empty( $message_ids ) ) {
+                return false;
             }
 
-            // Validate user token
-            $user_id = $this->validate_file_access_token( $token, $attachment_id );
-            if ( ! $user_id ) {
-                return new WP_Error(
-                    'rest_forbidden',
-                    _x( 'Invalid file access token.', 'File Proxy Error', 'bp-better-messages' ),
-                    array( 'status' => 401 )
-                );
+            $thread_ids = $wpdb->get_col(
+                "SELECT DISTINCT `thread_id` FROM `" . bm_get_table('messages') . "` WHERE `id` IN (" . implode( ',', $message_ids ) . ") AND `is_pending` = 0"
+            );
+
+            foreach ( $thread_ids as $thread_id ) {
+                $thread_id = (int) $thread_id;
+
+                if ( $thread_id === $checked_thread_id ) {
+                    continue;
+                }
+
+                if ( Better_Messages()->functions->check_access( $thread_id, $user_id )
+                    && Better_Messages()->functions->can_read_chat_messages( $thread_id, $user_id ) ) {
+                    return true;
+                }
             }
 
-            // Verify this is a Better Messages attachment
+            return false;
+        }
+
+        public function can_read_in_thread( int $attachment_id, int $thread_id, int $user_id ): bool {
+            global $wpdb;
+
+            if ( ! Better_Messages()->functions->check_access( $thread_id, $user_id )
+                || ! Better_Messages()->functions->can_read_chat_messages( $thread_id, $user_id ) ) {
+                return false;
+            }
+
+            $message_ids = array_filter( array_map( 'intval', (array) get_post_meta( $attachment_id, 'bp-better-messages-message-id' ) ) );
+
+            if ( empty( $message_ids ) ) {
+                return true;
+            }
+
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT `sender_id`, `is_pending` FROM `" . bm_get_table('messages') . "` WHERE `thread_id` = %d AND `id` IN (" . implode( ',', $message_ids ) . ")",
+                $thread_id
+            ) );
+
+            if ( empty( $rows ) ) {
+                return true;
+            }
+
+            foreach ( $rows as $row ) {
+                if ( (int) $row->is_pending !== 1 || (int) $row->sender_id === $user_id ) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public function access_error( int $attachment_id, int $user_id ) {
             $is_bm_attachment = get_post_meta( $attachment_id, 'bp-better-messages-attachment', true );
             if ( empty( $is_bm_attachment ) ) {
                 return new WP_Error(
@@ -1389,12 +1612,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 );
             }
 
-            if ( ! ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) ) {
-                // Check thread access
+            if ( ! ( $user_id > 0 && ( user_can( $user_id, 'manage_options' ) || user_can( $user_id, 'bm_can_administrate' ) ) ) ) {
                 $thread_id = (int) get_post_meta( $attachment_id, 'bp-better-messages-thread-id', true );
 
                 if ( $thread_id <= 0 ) {
-                    // Bulk attachments have thread_id=0; validate via bulk job tables
                     global $wpdb;
                     $has_access = false;
                     $bulk_job_id = (int) get_post_meta( $attachment_id, 'bp-better-messages-bulk-job-id', true );
@@ -1411,6 +1632,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     }
 
                     if ( ! $has_access ) {
+                        $has_access = $this->can_open_through_messages( $attachment_id, $user_id, $thread_id );
+                    }
+
+                    if ( ! $has_access ) {
                         return new WP_Error(
                             'rest_forbidden',
                             _x( 'File access denied.', 'File Proxy Error', 'bp-better-messages' ),
@@ -1418,7 +1643,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                         );
                     }
                 } else {
-                    $has_access = Better_Messages()->functions->check_access( $thread_id, $user_id );
+                    $has_access = $this->can_read_in_thread( $attachment_id, $thread_id, $user_id );
+                    if ( ! $has_access ) {
+                        $has_access = $this->can_open_through_messages( $attachment_id, $user_id, $thread_id );
+                    }
                     if ( ! $has_access ) {
                         return new WP_Error(
                             'rest_forbidden',
@@ -1429,7 +1657,43 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            // Get local file path
+            return null;
+        }
+
+        public function serve_proxy_file( WP_REST_Request $request ) {
+            $attachment_id = intval( $request->get_param( 'id' ) );
+            $token         = $request->get_param( 'token' );
+
+            if ( empty( $token ) ) {
+                return new WP_Error(
+                    'rest_forbidden',
+                    _x( 'Authentication required.', 'File Proxy Error', 'bp-better-messages' ),
+                    array( 'status' => 401 )
+                );
+            }
+
+            $user_id = $this->validate_file_access_token( $token, $attachment_id );
+            if ( ! $user_id ) {
+                return new WP_Error(
+                    'rest_forbidden',
+                    _x( 'Invalid file access token.', 'File Proxy Error', 'bp-better-messages' ),
+                    array( 'status' => 401 )
+                );
+            }
+
+            $access_error = $this->access_error( $attachment_id, (int) $user_id );
+            if ( $access_error ) {
+                return $access_error;
+            }
+
+            if ( Better_Messages()->encryption->files()->is_encrypted( $attachment_id ) ) {
+                return Better_Messages()->encryption->files()->serve( $attachment_id, $request );
+            }
+
+            if ( Better_Messages()->storage && Better_Messages()->storage->is_cloud_file( $attachment_id ) ) {
+                return Better_Messages()->storage->serve_cloud_file( $attachment_id, $request );
+            }
+
             $file_path = get_attached_file( $attachment_id );
             if ( ! $file_path || ! file_exists( $file_path ) ) {
                 return new WP_Error(
@@ -1455,13 +1719,11 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 $file_name = wp_basename( $file_path );
             }
 
-            // ETag and Last-Modified for caching
             $last_modified = filemtime( $file_path );
             $etag          = '"' . md5( $file_path . $last_modified . $file_size ) . '"';
 
-            // Handle 304 Not Modified
-            $if_none_match     = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? trim( $_SERVER['HTTP_IF_NONE_MATCH'] ) : '';
-            $if_modified_since = isset( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ? strtotime( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) : 0;
+            $if_none_match     = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? trim( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) : '';
+            $if_modified_since = isset( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ? strtotime( wp_unslash( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ) : 0;
 
             if ( ( $if_none_match && $if_none_match === $etag ) ||
                  ( $if_modified_since && $if_modified_since >= $last_modified ) ) {
@@ -1469,7 +1731,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 exit;
             }
 
-            // Determine Content-Disposition: inline for media, attachment for others
             $inline_types = array( 'image/', 'video/', 'audio/', 'application/pdf' );
             $disposition  = 'attachment';
             foreach ( $inline_types as $type ) {
@@ -1479,7 +1740,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 }
             }
 
-            // Send headers
             header( 'Content-Type: ' . $mime_type );
             header( 'Content-Length: ' . $file_size );
             $safe_name = str_replace( array( '"', "\r", "\n" ), '', $file_name );
@@ -1487,11 +1747,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', $last_modified ) . ' GMT' );
             header( 'ETag: ' . $etag );
             header( 'Cache-Control: private, max-age=86400' );
-            header( 'Accept-Ranges: none' );
+            header( 'Accept-Ranges: bytes' );
             header( 'X-Content-Type-Options: nosniff' );
             header( 'Referrer-Policy: no-referrer' );
 
-            // Clean output buffers
             while ( ob_get_level() ) {
                 ob_end_clean();
             }
@@ -1531,14 +1790,105 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 case 'php':
                 default:
-                    readfile( $file_path );
+                    $range = $this->get_requested_range( $file_size, $etag, $last_modified );
+
+                    if ( $range === false ) {
+                        status_header( 416 );
+                        header( 'Content-Range: bytes */' . $file_size );
+                        header( 'Content-Length: 0' );
+                        exit;
+                    }
+
+                    if ( $range === null ) {
+                        readfile( $file_path );
+                        exit;
+                    }
+
+                    list( $start, $end ) = $range;
+                    $length = $end - $start + 1;
+
+                    status_header( 206 );
+                    header( 'Content-Range: bytes ' . $start . '-' . $end . '/' . $file_size );
+                    header( 'Content-Length: ' . $length );
+
+                    $handle = fopen( $file_path, 'rb' );
+
+                    if ( ! $handle ) {
+                        status_header( 500 );
+                        header( 'Content-Length: 0' );
+                        exit;
+                    }
+
+                    fseek( $handle, $start );
+
+                    $remaining = $length;
+
+                    while ( $remaining > 0 && ! feof( $handle ) && ! connection_aborted() ) {
+                        $chunk = fread( $handle, min( 1048576, $remaining ) );
+
+                        if ( $chunk === false ) {
+                            break;
+                        }
+
+                        echo $chunk;
+                        flush();
+
+                        $remaining -= strlen( $chunk );
+                    }
+
+                    fclose( $handle );
                     exit;
             }
         }
 
-        /**
-         * Test proxy file serving method from admin settings.
-         */
+        private function get_requested_range( int $file_size, string $etag, int $last_modified ) {
+            if ( empty( $_SERVER['HTTP_RANGE'] ) ) {
+                return null;
+            }
+
+            $range_header = trim( wp_unslash( $_SERVER['HTTP_RANGE'] ) );
+
+            if ( ! preg_match( '/^bytes=(\d*)-(\d*)$/', $range_header, $matches ) ) {
+                return null;
+            }
+
+            if ( $matches[1] === '' && $matches[2] === '' ) {
+                return null;
+            }
+
+            if ( isset( $_SERVER['HTTP_IF_RANGE'] ) ) {
+                $if_range = trim( wp_unslash( $_SERVER['HTTP_IF_RANGE'] ) );
+
+                if ( $if_range !== $etag ) {
+                    $if_range_time = strtotime( $if_range );
+
+                    if ( ! $if_range_time || $if_range_time < $last_modified ) {
+                        return null;
+                    }
+                }
+            }
+
+            if ( $matches[1] === '' ) {
+                $suffix = (int) $matches[2];
+
+                if ( $suffix === 0 ) {
+                    return false;
+                }
+
+                $start = max( 0, $file_size - $suffix );
+                $end   = $file_size - 1;
+            } else {
+                $start = (int) $matches[1];
+                $end   = ( $matches[2] === '' ) ? $file_size - 1 : min( (int) $matches[2], $file_size - 1 );
+            }
+
+            if ( $start >= $file_size || $start > $end ) {
+                return false;
+            }
+
+            return array( $start, $end );
+        }
+
         public function test_proxy_method( WP_REST_Request $request ) {
             $method = $request->get_param( 'method' );
 
@@ -1572,7 +1922,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             switch ( $method ) {
                 case 'xsendfile':
                     header( 'X-Sendfile: ' . $test_file );
-                    // Delay deletion so the web server can read the file
                     register_shutdown_function( function() use ( $test_file ) {
                         sleep( 1 );
                         @unlink( $test_file );
@@ -1617,9 +1966,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * File Proxy: Update .htaccess in the root upload directory when settings are saved.
-         */
         public function update_htaccess_protection( $settings ) {
             $upload_dir    = wp_upload_dir();
             $base_dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
@@ -1638,9 +1984,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             @file_put_contents( trailingslashit( $base_path ) . '.htaccess', $htaccess_content );
         }
 
-        /**
-         * Get the temporary directory for in-progress TUS uploads.
-         */
         private function get_tus_temp_dir(): string {
             $upload_dir = wp_upload_dir();
             $base_dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
@@ -1656,9 +1999,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $temp;
         }
 
-        /**
-         * Intercept HEAD and PATCH requests that WordPress REST API doesn't handle natively.
-         */
         public function intercept_tus_requests( $result, $server, $request ) {
             $route = $request->get_route();
             $method = $request->get_method();
@@ -1667,7 +2007,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 return $result;
             }
 
-            if ( $method !== 'HEAD' && $method !== 'PATCH' ) {
+            if ( $method !== 'HEAD' && $method !== 'GET' && $method !== 'PATCH' ) {
                 return $result;
             }
 
@@ -1683,7 +2023,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             $request->set_param( 'thread_id', $matches[1] );
             $request->set_param( 'upload_id', $matches[2] );
 
-            if ( $method === 'HEAD' ) {
+            if ( $method === 'HEAD' || $method === 'GET' ) {
                 return $this->handle_tus_head( $request );
             }
 
@@ -1694,9 +2034,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $result;
         }
 
-        /**
-         * Add TUS-specific headers to responses.
-         */
         public function add_tus_headers( $served, $result, $request, $server ) {
             $route = $request->get_route();
 
@@ -1712,9 +2049,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $served;
         }
 
-        /**
-         * Permission callback for TUS upload endpoints.
-         */
         public function check_tus_upload_permission( WP_REST_Request $request ) {
             $authorized = Better_Messages_Rest_Api()->is_user_authorized( $request );
             if ( $authorized !== true ) {
@@ -1727,24 +2061,18 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $this->user_can_upload( $user_id, $thread_id );
         }
 
-        /**
-         * TUS OPTIONS handler - capability discovery.
-         */
         public function handle_tus_options( WP_REST_Request $request ) {
             $response = new WP_REST_Response( null, 204 );
             $response->header( 'Tus-Resumable', $this->tus_version );
             $response->header( 'Tus-Version', $this->tus_version );
             $response->header( 'Tus-Extension', 'creation,termination' );
 
-            $max_size = intval( Better_Messages()->settings['attachmentsMaxSize'] ) * 1024 * 1024;
+            $max_size = intval( max( $this->max_sizes() ) ) * 1024 * 1024;
             $response->header( 'Tus-Max-Size', (string) $max_size );
 
             return $response;
         }
 
-        /**
-         * TUS POST handler - Create a new upload.
-         */
         public function handle_tus_creation( WP_REST_Request $request ) {
             $user_id   = Better_Messages()->functions->get_current_user_id();
             $thread_id = intval( $request->get_param( 'thread_id' ) );
@@ -1761,17 +2089,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             $upload_length = intval( $upload_length );
-
-            $maxSizeMb = apply_filters( 'bp_better_messages_attachment_max_size', Better_Messages()->settings['attachmentsMaxSize'], $thread_id, $user_id );
-            $maxSize = $maxSizeMb * 1024 * 1024;
-
-            if ( $upload_length > $maxSize ) {
-                return new WP_Error(
-                    'tus_file_too_large',
-                    sprintf( _x( 'File is too large! Please upload file up to %d MB.', 'File Uploader Error', 'bp-better-messages' ), $maxSizeMb ),
-                    array( 'status' => 413 )
-                );
-            }
 
             $metadata = $this->parse_tus_metadata( $request->get_header( 'upload_metadata' ) );
 
@@ -1791,7 +2108,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             );
 
             if ( $is_e2e_upload ) {
-                // E2E: require e2e_encrypted flag and .enc extension
                 $e2e_flag = isset( $metadata['e2e_encrypted'] ) ? $metadata['e2e_encrypted'] : '';
                 if ( empty( $e2e_flag ) ) {
                     return new WP_Error(
@@ -1809,7 +2125,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     );
                 }
             } else {
-                // Non-E2E: validate file extension
                 $extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
                 if ( empty( $extension ) ) {
                     return new WP_Error(
@@ -1819,8 +2134,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     );
                 }
 
-                $extensions = apply_filters( 'bp_better_messages_attachment_allowed_extensions', Better_Messages()->settings['attachmentsFormats'], $thread_id, $user_id );
-                    $extensions = self::get_expanded_extensions( $extensions );
+                $extensions = $this->allowed_upload_extensions( $thread_id, $user_id );
                 if ( ! in_array( $extension, $extensions, true ) ) {
                     return new WP_Error(
                         'rest_forbidden',
@@ -1828,6 +2142,17 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                         array( 'status' => rest_authorization_required_code() )
                     );
                 }
+            }
+
+            $maxSizeMb = $this->max_upload_mb( $this->size_group( $filename, $is_e2e_upload, isset( $metadata['e2e_original_mime'] ) ? $metadata['e2e_original_mime'] : '' ), $thread_id, $user_id );
+            $maxSize = $maxSizeMb * 1024 * 1024;
+
+            if ( $upload_length > $maxSize ) {
+                return new WP_Error(
+                    'tus_file_too_large',
+                    sprintf( _x( 'File is too large! Please upload file up to %d MB.', 'File Uploader Error', 'bp-better-messages' ), $maxSizeMb ),
+                    array( 'status' => 413 )
+                );
             }
 
             $upload_id = wp_generate_uuid4();
@@ -1883,9 +2208,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $response;
         }
 
-        /**
-         * TUS HEAD handler - Get current upload offset for resume.
-         */
         public function handle_tus_head( WP_REST_Request $request ) {
             $upload_id = sanitize_text_field( $request->get_param( 'upload_id' ) );
             $user_id   = Better_Messages()->functions->get_current_user_id();
@@ -1908,10 +2230,21 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $response;
         }
 
-        /**
-         * TUS PATCH handler - Receive upload chunk data.
-         */
         public function handle_tus_patch( WP_REST_Request $request ) {
+            $lock = Better_Messages()->functions->lock( 'tus_upload|' . sanitize_text_field( $request->get_param( 'upload_id' ) ), 0 );
+
+            if ( $lock === false ) {
+                return new WP_Error( 'tus_locked', 'Another request is writing to this upload', array( 'status' => 423 ) );
+            }
+
+            try {
+                return $this->append_tus_chunk( $request );
+            } finally {
+                Better_Messages()->functions->unlock( $lock );
+            }
+        }
+
+        private function append_tus_chunk( WP_REST_Request $request ) {
             $upload_id = sanitize_text_field( $request->get_param( 'upload_id' ) );
             $user_id   = Better_Messages()->functions->get_current_user_id();
             $thread_id = intval( $request->get_param( 'thread_id' ) );
@@ -2021,9 +2354,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $response;
         }
 
-        /**
-         * TUS DELETE handler - Cancel and remove an in-progress upload.
-         */
         public function handle_tus_delete_upload( WP_REST_Request $request ) {
             $upload_id = sanitize_text_field( $request->get_param( 'upload_id' ) );
             $user_id   = Better_Messages()->functions->get_current_user_id();
@@ -2044,9 +2374,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return new WP_REST_Response( null, 204 );
         }
 
-        /**
-         * Finalize a completed TUS upload — create WordPress attachment.
-         */
         private function finalize_tus_upload( array $meta ) {
             $thread_id = (int) $meta['thread_id'];
             $user_id   = (int) $meta['user_id'];
@@ -2059,8 +2386,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
             if ( ! $is_e2e ) {
                 $extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-                $extensions = apply_filters( 'bp_better_messages_attachment_allowed_extensions', Better_Messages()->settings['attachmentsFormats'], $thread_id, $user_id );
-                    $extensions = self::get_expanded_extensions( $extensions );
+                $extensions = $this->allowed_upload_extensions( $thread_id, $user_id );
 
                 if ( ! in_array( $extension, $extensions, true ) ) {
                     return new WP_Error(
@@ -2102,7 +2428,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter( 'intermediate_image_sizes', '__return_empty_array' );
                 add_filter( 'big_image_size_threshold', '__return_false' );
-                $attachment_id = media_handle_sideload( $file_array, 0 );
+                $attachment_id = $this->media_handle( $file_array, true );
                 remove_filter( 'big_image_size_threshold', '__return_false' );
                 remove_filter( 'intermediate_image_sizes', '__return_empty_array' );
 
@@ -2121,18 +2447,14 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     add_post_meta( $attachment_id, 'bm-e2e-original-mime', $meta['e2e_original_mime'], true );
                 }
 
-                // Server-side metadata strip fallback (catches images not processed client-side)
                 if ( Better_Messages()->settings['transcodingStripMetadata'] === '1' ) {
                     $file_path = get_attached_file( $attachment_id );
                     if ( $file_path && wp_attachment_is_image( $attachment_id ) ) {
                         $mime_type = get_post_mime_type( $attachment_id );
-                        // GIF excluded: wp_get_image_editor destroys animation
                         $safe_mimes = array( 'image/jpeg', 'image/png' );
                         if ( in_array( $mime_type, $safe_mimes, true ) ) {
                             $editor = wp_get_image_editor( $file_path );
                             if ( ! is_wp_error( $editor ) ) {
-                                // Apply EXIF orientation before stripping metadata,
-                                // since big_image_size_threshold is disabled and WP skips its own rotation
                                 if ( method_exists( $editor, 'maybe_exif_rotate' ) ) {
                                     $editor->maybe_exif_rotate();
                                 }
@@ -2142,6 +2464,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                         }
                     }
                 }
+
+                do_action( 'better_messages_attachment_created', $attachment_id, 'tus' );
 
                 return $attachment_id;
             } finally {
@@ -2153,10 +2477,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * Parse TUS Upload-Metadata header.
-         * Format: key1 base64value1,key2 base64value2,...
-         */
         private function parse_tus_metadata( ?string $header ): array {
             $result = array();
 
@@ -2180,9 +2500,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $result;
         }
 
-        /**
-         * Get TUS upload metadata from the temp directory.
-         */
         private function get_tus_upload_meta( string $upload_id ): ?array {
             if ( ! preg_match( '/^[a-f0-9-]+$/', $upload_id ) ) {
                 return null;
@@ -2208,9 +2525,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $meta;
         }
 
-        /**
-         * Cleanup stale TUS uploads (older than 24 hours).
-         */
         public function cleanup_stale_uploads() {
             $temp_dir = $this->get_tus_temp_dir();
 
@@ -2247,9 +2561,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
         }
 
-        /**
-         * Detect available web server file serving optimizations.
-         */
         public static function detect_server_capabilities(): array {
             $server_software = isset( $_SERVER['SERVER_SOFTWARE'] ) ? $_SERVER['SERVER_SOFTWARE'] : '';
             $result = array(
@@ -2286,15 +2597,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $result;
         }
 
-        /**
-         * Expand allowed extensions when client-side transcoding is enabled.
-         * E.g. if HEIC is allowed and image transcoding targets WebP, also allow WebP on the server.
-         */
         public static function get_expanded_extensions( $extensions ) {
             $imageFormat = Better_Messages()->settings['transcodingImageFormat'];
             $videoFormat = Better_Messages()->settings['transcodingVideoFormat'];
 
-            // HEIC/HEIF is never browser-compatible — always allow JPEG when HEIC is enabled
             $heicExts = array( 'heic', 'heif' );
             if ( ! empty( array_intersect( $extensions, $heicExts ) ) ) {
                 $heicTarget = ( $imageFormat !== 'original' ) ? $imageFormat : 'jpeg';
@@ -2312,7 +2618,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             if ( $imageFormat !== 'original' ) {
-                // Force-accept all possible output formats when image optimization is enabled
                 $force_accept = array( 'jpg', 'jpeg', 'webp', 'avif' );
                 foreach ( $force_accept as $t ) {
                     if ( ! in_array( $t, $extensions ) ) {
@@ -2322,7 +2627,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             if ( $videoFormat !== 'original' ) {
-                // Force-accept mp4 when video optimization is enabled
                 if ( ! in_array( 'mp4', $extensions ) ) {
                     $extensions[] = 'mp4';
                 }
@@ -2331,18 +2635,11 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $extensions;
         }
 
-        /**
-         * Get the local path to the FFmpeg WASM directory.
-         */
         public static function get_ffmpeg_wasm_dir() {
             $upload_dir = wp_upload_dir();
             return $upload_dir['basedir'] . '/better-messages/wasm/ffmpeg';
         }
 
-        /**
-         * Get the local URL to the FFmpeg WASM directory.
-         * When BETTER_MESSAGES_WASM_FALLBACK is defined, returns admin-ajax URL instead.
-         */
         public static function get_ffmpeg_wasm_url() {
             $dir = self::get_ffmpeg_wasm_dir();
             if ( ! file_exists( $dir . '/ffmpeg-core.wasm' ) ) {
@@ -2350,8 +2647,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             if ( defined( 'BETTER_MESSAGES_WASM_FALLBACK' ) && BETTER_MESSAGES_WASM_FALLBACK === true ) {
-                // Serve via admin-ajax PHP endpoint for hosts that block .wasm files
-                // Worker appends filename (e.g. "ffmpeg-core.js") to this base URL
                 return admin_url( 'admin-ajax.php' ) . '?action=bm_ffmpeg_wasm&file=';
             }
 
@@ -2359,17 +2654,11 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return $upload_dir['baseurl'] . '/better-messages/wasm/ffmpeg/';
         }
 
-        /**
-         * Check if FFmpeg WASM is installed locally.
-         */
         public static function is_ffmpeg_installed() {
             $dir = self::get_ffmpeg_wasm_dir();
             return file_exists( $dir . '/ffmpeg-core.wasm' ) && file_exists( $dir . '/ffmpeg-core.js' );
         }
 
-        /**
-         * Get info about installed FFmpeg.
-         */
         public static function get_ffmpeg_info() {
             $dir = self::get_ffmpeg_wasm_dir();
             $wasm_file = $dir . '/ffmpeg-core.wasm';
@@ -2377,9 +2666,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             return array( 'size' => $size );
         }
 
-        /**
-         * REST handler: Download FFmpeg WASM files.
-         */
         public function rest_download_ffmpeg( WP_REST_Request $request ) {
             if ( ! function_exists( 'download_url' ) ) {
                 require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -2420,9 +2706,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             ) );
         }
 
-        /**
-         * REST handler: Remove FFmpeg WASM files.
-         */
         public function rest_remove_ffmpeg( WP_REST_Request $request ) {
             $dir = self::get_ffmpeg_wasm_dir();
 
@@ -2437,16 +2720,13 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             @rmdir( $dir );
             @rmdir( dirname( $dir ) );
 
-            $settings = Better_Messages()->settings;
+            $settings = Better_Messages_Options::instance()->get_stored_settings();
             $settings['transcodingVideoFormat'] = 'original';
             Better_Messages_Options::instance()->update_settings( $settings );
 
             return rest_ensure_response( array( 'success' => true ) );
         }
 
-        /**
-         * Write .htaccess to the FFmpeg WASM directory to set correct Content-Type headers.
-         */
         private static function write_wasm_htaccess( $dir ) {
             $htaccess = $dir . '/.htaccess';
             $content  = "<IfModule mod_headers.c>\n";
@@ -2467,10 +2747,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             @file_put_contents( $htaccess, $content );
         }
 
-        /**
-         * Serve FFmpeg WASM files via admin-ajax for hosts that block .wasm from upload directories.
-         * Activated by defining BETTER_MESSAGES_WASM_FALLBACK constant.
-         */
         public static function serve_ffmpeg_wasm() {
             $file = isset( $_GET['file'] ) ? sanitize_file_name( $_GET['file'] ) : '';
 
@@ -2497,25 +2773,18 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             exit;
         }
 
-        /**
-         * Get URL to the libheif WASM file (bundled with the plugin by webpack).
-         * When BETTER_MESSAGES_WASM_FALLBACK is defined, returns admin-ajax URL instead.
-         */
         public static function get_libheif_wasm_url() {
-            $is_dev = defined( 'BM_DEV' );
+            $is_dev = defined( 'BM_DEV' ) && file_exists( Better_Messages()->path . 'assets/js/modules/transcode/libheif.wasm' );
             $suffix  = $is_dev ? '' : '.min';
             $filename = 'libheif' . $suffix . '.wasm';
 
             if ( defined( 'BETTER_MESSAGES_WASM_FALLBACK' ) && BETTER_MESSAGES_WASM_FALLBACK === true ) {
-                return admin_url( 'admin-ajax.php' ) . '?action=bm_libheif_wasm&file=' . $filename;
+                return admin_url( 'admin-ajax.php' ) . '?action=bm_libheif_wasm&file=' . $filename . '&ver=' . rawurlencode( Better_Messages()->version );
             }
 
-            return Better_Messages()->url . 'assets/js/modules/transcode/' . $filename;
+            return Better_Messages()->url . 'assets/js/modules/transcode/' . $filename . '?ver=' . rawurlencode( Better_Messages()->version );
         }
 
-        /**
-         * Serve libheif WASM file via admin-ajax for hosts that block .wasm files.
-         */
         public static function serve_libheif_wasm() {
             $file = isset( $_GET['file'] ) ? sanitize_file_name( $_GET['file'] ) : '';
 

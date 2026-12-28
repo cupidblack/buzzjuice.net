@@ -169,6 +169,10 @@ class BB_Activity_Post_Feature_Image {
 	 * @since 2.9.0
 	 */
 	public function bb_enqueue_assets() {
+		if ( ! bp_is_active( 'activity' ) || ! $this->bb_is_enabled() || bb_pro_should_lock_features() ) {
+			return;
+		}
+
 		$min     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 		$rtl_css = is_rtl() ? '-rtl' : '';
 		$version = bb_platform_pro()->version;

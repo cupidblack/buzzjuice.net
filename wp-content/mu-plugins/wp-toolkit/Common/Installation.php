@@ -5,12 +5,27 @@ namespace Webpros\WptkWpPlugin\WpToolkit\Common;
 
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\ApiTokenParser;
 
-class Installation
+final class Installation
 {
     /**
      * @var int|null
      */
     private $installationId;
+
+    /**
+     * @var float|null
+     */
+    private $tokenIssuedAt;
+
+    /**
+     * @var string|null
+     */
+    private $analyticsId;
+
+    /**
+     * @var string[]
+     */
+    private $hiddenFeatures;
 
     /**
      * @var Installation|null
@@ -22,8 +37,17 @@ class Installation
         try {
             $token = (new ApiTokenParser())->parse(ApiTokenParser::getTokenFromConfig());
             $this->installationId = $token->getInstallationId();
+            $this->tokenIssuedAt = $token->getNotBefore();
+            $this->analyticsId = $token->getAnalyticsId();
+            $this->hiddenFeatures = $token->getHiddenFeatures();
         } catch (\RuntimeException $e) {
             $this->installationId = null;
+            $this->tokenIssuedAt = null;
+            $this->analyticsId = null;
+            $this->hiddenFeatures = [];
+            if (\defined('WP_TOOLKIT_API_TOKEN')) {
+                error_log($e->getMessage());
+            }
         }
     }
 
@@ -45,5 +69,29 @@ class Installation
     public function getInstallationId()
     {
         return $this->installationId;
+    }
+
+    /**
+     * @return float|null
+     */
+    public function getTokenIssuedAt()
+    {
+        return $this->tokenIssuedAt;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getAnalyticsId()
+    {
+        return $this->analyticsId;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getHiddenFeatures()
+    {
+        return $this->hiddenFeatures;
     }
 }

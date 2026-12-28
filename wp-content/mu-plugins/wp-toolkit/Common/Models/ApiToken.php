@@ -3,7 +3,7 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\Common\Models;
 
-class ApiToken
+final class ApiToken
 {
     /**
      * @var int
@@ -26,21 +26,29 @@ class ApiToken
     private $notBefore;
 
     /**
-     * @param int     $installationId
-     * @param string  $apiUrl
-     * @param ?string $analyticsId
-     * @param float   $notBefore
+     * @var string[]
+     */
+    private $hiddenFeatures;
+
+    /**
+     * @param int      $installationId
+     * @param string   $apiUrl
+     * @param ?string  $analyticsId
+     * @param float    $notBefore
+     * @param string[] $hiddenFeatures
      */
     public function __construct(
         $installationId,
         $apiUrl,
         $analyticsId,
-        $notBefore
+        $notBefore,
+        array $hiddenFeatures = []
     ) {
         $this->installationId = $installationId;
         $this->apiUrl = $apiUrl;
         $this->analyticsId = $analyticsId;
         $this->notBefore = $notBefore;
+        $this->hiddenFeatures = $hiddenFeatures;
     }
 
     /**
@@ -73,5 +81,13 @@ class ApiToken
     public function getNotBefore()
     {
         return $this->notBefore;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getHiddenFeatures()
+    {
+        return $this->hiddenFeatures;
     }
 }

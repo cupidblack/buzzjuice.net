@@ -1,4 +1,14 @@
-<?php 
+<?php
+/**
+ * Customizer account-email preview wrapper.
+ *
+ * @package Customer_Email_Verification
+ *
+ * Expected variables, supplied by the including scope:
+ *
+ * @var CEV_Customizer $this The customizer object that included this template.
+ */
+
 // Exit if accessed directly
 if ( !defined('ABSPATH') ) {
 	exit;
@@ -15,6 +25,7 @@ if ( !defined('ABSPATH') ) {
 				<?php $this->preview_account_email(); ?>
 			</div>
 				<?php
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 					do_action( 'woomail_footer' );
 					wp_footer(); 
 				?>

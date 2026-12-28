@@ -1,0 +1,21 @@
+/* Replace only the WooCommerce/Payment-Bridge configuration portion of the
+ * update_payment_settings request in streams/requests.php.
+ * Do not replace unrelated payment settings handled by the same request.
+ */
+
+Wo_UpdateConfig('wow_payment', !empty($_POST['wow_payment']) ? '1' : '0');
+Wo_UpdateConfig('wow_store_url', isset($_POST['wow_store_url']) ? trim($_POST['wow_store_url']) : '');
+Wo_UpdateConfig('wow_pgb_debug', !empty($_POST['wow_pgb_debug']) ? '1' : '0');
+Wo_UpdateConfig('wow_pro_package_id', isset($_POST['wow_pro_package_id']) ? (int)$_POST['wow_pro_package_id'] : 0);
+Wo_UpdateConfig('wow_pro_package_id_2', isset($_POST['wow_pro_package_id_2']) ? (int)$_POST['wow_pro_package_id_2'] : 0);
+Wo_UpdateConfig('wow_pro_package_id_3', isset($_POST['wow_pro_package_id_3']) ? (int)$_POST['wow_pro_package_id_3'] : 0);
+Wo_UpdateConfig('wow_market_id', isset($_POST['wow_market_id']) ? (int)$_POST['wow_market_id'] : 0);
+Wo_UpdateConfig('wow_pro_package_id_4', isset($_POST['wow_pro_package_id_4']) ? (int)$_POST['wow_pro_package_id_4'] : 0);
+Wo_UpdateConfig('wow_wallet_topup_id', isset($_POST['wow_wallet_topup_id']) ? (int)$_POST['wow_wallet_topup_id'] : 0);
+Wo_UpdateConfig('wow_crowdfund_id', isset($_POST['wow_crowdfund_id']) ? (int)$_POST['wow_crowdfund_id'] : 0);
+Wo_UpdateConfig('wow_pgb_version', '18.0.0');
+
+/* Intentionally do not save/update these bridge credentials anymore:
+ * wow_api_url, wow_api_key, wow_api_secret, wow_webhook_secret.
+ * They are obsolete for the v18 browser handoff.
+ */

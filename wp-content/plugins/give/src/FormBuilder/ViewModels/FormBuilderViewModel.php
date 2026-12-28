@@ -3,7 +3,9 @@
 namespace Give\FormBuilder\ViewModels;
 
 use Give\Campaigns\Models\Campaign;
+use Give\DonationForms\Actions\GenerateDonationFormPageUrl;
 use Give\DonationForms\Actions\GenerateDonationFormPreviewRouteUrl;
+use Give\DonationForms\Actions\GenerateExternalEmbedScriptUrl;
 use Give\DonationForms\Models\DonationForm;
 use Give\DonationForms\ValueObjects\GoalProgressType;
 use Give\DonationForms\ValueObjects\GoalSource;
@@ -16,6 +18,7 @@ use Give\FormBuilder\DataTransferObjects\EmailNotificationData;
 use Give\FormBuilder\ValueObjects\FormBuilderRestRouteConfig;
 use Give\Framework\FormDesigns\FormDesign;
 use Give\Framework\FormDesigns\Registrars\FormDesignRegistrar;
+use Give\Framework\Permissions\Facades\UserPermissions;
 use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\Support\Facades\Scripts\ScriptAsset;
 use Give\Helpers\IntlTelInput;
@@ -25,6 +28,8 @@ use Give_License;
 class FormBuilderViewModel
 {
     /**
+     * @since 4.21.1.1 Add canSendTestEmailToAnyAddress and testEmailDefaultAddress keys
+     * @since 4.17.0 Add externalEmbedScriptUrl key (naming the form, so the embed script carries its skeleton) to the returned array; build permalink through GenerateDonationFormPageUrl
      * @since 4.14.0 Add countries key to the returned array
      * @since 3.12.0 Add goalProgressOptions key to the returned array
      * @since 3.9.0 Add support to intlTelInputSettings key in the returned array
@@ -36,11 +41,13 @@ class FormBuilderViewModel
     {
         /** @var DonationForm $donationForm */
         $donationForm = DonationForm::find($donationFormId);
+        $canSendTestEmailToAnyAddress = UserPermissions::settings()->canManage();
 
         return [
             'formId' => $donationFormId,
             'resourceURL' => rest_url(FormBuilderRestRouteConfig::NAMESPACE . '/form/' . $donationFormId),
             'previewURL' => (new GenerateDonationFormPreviewRouteUrl())($donationFormId),
+            'externalEmbedScriptUrl' => (new GenerateExternalEmbedScriptUrl())($donationFormId),
             'nonce' => wp_create_nonce('wp_rest'),
             'blockData' => $donationForm->blocks->toJson(),
             'settings' => $donationForm->settings->toJson(),
@@ -58,7 +65,7 @@ class FormBuilderViewModel
             'formPage' => [
                 'isEnabled' => give_is_setting_enabled(give_get_option('forms_singular')),
                 // Note: Boolean values must be nested in an array to maintain boolean type, see \WP_Scripts::localize().
-                'permalink' => add_query_arg(['p' => $donationFormId], site_url('?post_type=give_forms')),
+                'permalink' => (new GenerateDonationFormPageUrl())($donationFormId),
                 'rewriteSlug' => get_post_type_object('give_forms')->rewrite['slug'],
                 'baseUrl' => preg_replace('/^https?:\/\//', '', site_url()),
             ],
@@ -78,6 +85,10 @@ class FormBuilderViewModel
             }, apply_filters('give_email_notification_options_metabox_fields', [], $donationFormId)),
             'emailPreviewURL' => rest_url('givewp/form-builder/email-preview'),
             'emailDefaultAddress' => get_option('admin_email'),
+            'testEmailDefaultAddress' => $canSendTestEmailToAnyAddress
+                ? get_option('admin_email')
+                : wp_get_current_user()->user_email,
+            'canSendTestEmailToAnyAddress' => $canSendTestEmailToAnyAddress,
             'disallowedFieldNames' => $this->getDisallowedFieldNames(),
             'donationConfirmationTemplateTags' => $this->getDonationConfirmationPageTemplateTags(),
             'termsAndConditions' => [
@@ -85,7 +96,7 @@ class FormBuilderViewModel
                 'agreementText' => give_get_option('agreement_text'),
             ],
             'goalTypeOptions' => $this->getGoalTypeOptions(),
-            'goalSourceOptions' => $this->getGoalSourceOptions(),
+            'goalSourceOptions' => $this->getGoalSourceOptions($donationFormId),
             'goalProgressOptions' => $this->getGoalProgressOptions(),
             'nameTitlePrefixes' => give_get_option('title_prefixes', array_values(give_get_default_title_prefixes())),
             'isExcerptEnabled' => give_is_setting_enabled(give_get_option('forms_excerpt')),
@@ -206,22 +217,28 @@ class FormBuilderViewModel
     }
 
     /**
+     * @since 4.19.0 Only offer the campaign goal when the form belongs to a campaign.
      * @since 4.1.0
      */
-    public function getGoalSourceOptions(): array
+    public function getGoalSourceOptions(int $donationFormId = 0): array
     {
-        return [
-            $this->getGoalTypeOption(
-                GoalSource::CAMPAIGN,
-                __('Campaign', 'give'),
-                __('The goal for this form will automatically adjust according to the campaign goal. Change campaign goal.', 'give')
-            ),
+        $options = [
             $this->getGoalTypeOption(
                 GoalSource::FORM,
                 __('Custom', 'give'),
                 __('Set the custom goal for this form', 'give')
             ),
         ];
+
+        if ($donationFormId && Campaign::findByFormId($donationFormId)) {
+            array_unshift($options, $this->getGoalTypeOption(
+                GoalSource::CAMPAIGN,
+                __('Campaign', 'give'),
+                __('The goal for this form will automatically adjust according to the campaign goal. Change campaign goal.', 'give')
+            ));
+        }
+
+        return $options;
     }
 
     /**
@@ -258,6 +275,7 @@ class FormBuilderViewModel
     }
 
     /**
+     * @since 4.20.0 Omit access-link tags, whose links are only generated for emails.
      * @since 3.0.0
      */
     public function getDonationConfirmationPageTemplateTags(): array
@@ -294,11 +312,18 @@ class FormBuilderViewModel
             "subscription",
         ];
 
+        $emailOnlyTags = [
+            'donation_history_link',
+            'email_access_link',
+        ];
+
         array_multisort($templateTags, SORT_ASC);
 
         return array_values(
-            array_filter($templateTags, static function ($tag) use ($supportedContexts) {
-                return !empty($tag['description']) && in_array((string)$tag['context'], $supportedContexts, true);
+            array_filter($templateTags, static function ($tag) use ($supportedContexts, $emailOnlyTags) {
+                return !empty($tag['description'])
+                    && in_array((string)$tag['context'], $supportedContexts, true)
+                    && !in_array((string)$tag['tag'], $emailOnlyTags, true);
             })
         );
     }

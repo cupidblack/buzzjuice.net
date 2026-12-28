@@ -81,20 +81,13 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             add_filter( 'bp_get_message_thread_view_link',  array( $this, 'thread_link' ), 20, 2 );
 
-            // I have 0 idea why this fixes messages link when using Youzer plugin
             add_action( 'bp_ready', array( $this, 'fix_youzer' ) );
 
             add_action( 'bp_screens', array( $this, 'fix_404' ) );
 
             add_action( 'bp_core_user_updated_last_activity', array( $this, 'override_last_activity_2' ), 10, 2 );
 
-            /**
-             * Youzify button
-             */
             add_filter( 'youzify_get_send_message_button', array( $this, 'modify_youzify_button' ), 20 );
-
-            add_action('better_messages_mobile_settings', array($this, 'mobile_settings'), 5, 1);
-            add_action('bp_init', array($this, 'mobile_app_web_auth'), 10 );
 
             add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
 
@@ -122,44 +115,17 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             return $item;
         }
 
-        public function mobile_app_web_auth()
-        {
-            if( isset( $_REQUEST['bm_app_delete_account'] ) ){
-                $user_id = Better_Messages()->functions->get_current_user_id();
-                if( $user_id > 0 ) {
-                    $user_domain = bp_members_get_user_url( (int) $user_id );
-                    $delete_account_link = trailingslashit($user_domain) . 'settings/delete-account/';
-                    wp_redirect($delete_account_link);
-                    exit;
-                }
-            }
-        }
-
-        public function mobile_settings( $settings )
-        {
-            $user_is_able_to_delete_account = ! bp_disable_account_deletion();
-
-            if( $user_is_able_to_delete_account ){
-                $deleteAccountUrl = add_query_arg([
-                    'bm_app_delete_account' => true,
-                    'bm_app_auth_token' => '=',
-                ], site_url('/'));
-
-                $settings['deleteAccount'] = $deleteAccountUrl;
-            }
-
-            return $settings;
-        }
-
         public function modify_youzify_button($args){
             $args['link_href'] = $this->pm_link();
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
-                $args['link_class'] .= ' bpbm-pm-button open-mini-chat bm-no-loader bm-no-style';
+                $args['link_class'] .= ' bm-pm-button open-mini-chat bm-no-loader bm-no-style';
 
-                $user_id = bp_displayed_user_id();
+                $user_id = isset( $args['id'] ) ? (int) preg_replace( "/[^0-9]/", "", $args['id'] ) : 0;
+
                 if( ! $user_id ){
-                    $user_id = preg_replace("/[^0-9]/", "", $args['id'] );
+                    $user_id = Better_Messages()->functions->get_member_id();
                 }
+
                 $args['button_attr']['data-user-id'] = $user_id;
             }
 
@@ -202,7 +168,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1'
                 && function_exists('bp_displayed_user_id') ) {
-                echo '<a href="' . $this->pm_link() . '" class="bpbm-pm-button open-mini-chat" data-user-id="' .  $user_id . '"><span class="bm-button-text">' . __('Private Message', 'bp-better-messages') . '</span></a>';
+                echo '<a href="' . $this->pm_link() . '" class="bm-pm-button open-mini-chat" data-user-id="' .  $user_id . '"><span class="bm-button-text">' . __('Private Message', 'bp-better-messages') . '</span></a>';
             } else {
                 echo '<a href="' . $this->pm_link() . '">' . __('Private Message', 'bp-better-messages') . '</a>';
             }
@@ -219,7 +185,9 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                 && function_exists('bp_displayed_user_id')
                 && isset( $buttons['private_message'] )
             ) {
-                $buttons['private_message']['button_attr']['data-user-id'] = bp_displayed_user_id();
+                $target_id = ! empty( $user_id ) ? (int) $user_id : Better_Messages()->functions->get_member_id();
+
+                $buttons['private_message']['button_attr']['data-user-id'] = $target_id;
             }
 
             return $buttons;
@@ -232,9 +200,18 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             $args['link_href'] = $this->pm_link();
 
+            if ( isset( $args['link_class'] ) && is_string( $args['link_class'] ) && strpos( $args['link_class'], 'bb-rl-send-message-disabled' ) !== false ) {
+                $member_id   = Better_Messages()->functions->get_member_id();
+                $only_friends = apply_filters( 'better_messages_only_friends_mode', false );
+
+                if ( ! $only_friends || ( $member_id > 0 && function_exists( 'friends_check_friendship' ) && friends_check_friendship( get_current_user_id(), $member_id ) ) ) {
+                    $args['link_class'] = trim( preg_replace( '/(^|\s)bb-rl-send-message-disabled(?=\s|$)/', '$1send-message', $args['link_class'] ) );
+                }
+            }
+
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
-                $args['link_class'] .= ' bpbm-pm-button open-mini-chat bm-no-loader';
-                $args['button_attr']['data-user-id'] = bp_displayed_user_id();
+                $args['link_class'] .= ' bm-pm-button open-mini-chat bm-no-loader';
+                $args['button_attr']['data-user-id'] = Better_Messages()->functions->get_member_id();
             }
 
             return $args;
@@ -281,6 +258,11 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             if ( bp_is_messages_component() ) {
                 $link = Better_Messages()->functions->get_link();
+
+                if( ! $link ) {
+                    wp_redirect( home_url( '/' ) );
+                    exit;
+                }
 
                 if( bp_action_variable(0) !== false ){
                     $link = add_query_arg([
@@ -339,13 +321,11 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                 ];
 
                 if ($message->thread_id) {
-                    // Existing threads
                     $args['thread_id'] = $message->thread_id;
 
                     Better_Messages()->functions->new_message($args);
                     $message->recipients = [];
                 } else if (isset($message->recipients) && is_array($message->recipients) && !empty($message->recipients)) {
-                    // New threads
                     $recipients = $message->recipients;
 
                     $bm_recipients = [];
@@ -355,7 +335,11 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
                     $args['recipients'] = $bm_recipients;
 
-                    Better_Messages()->functions->new_message($args);
+                    $limit = Better_Messages()->functions->get_max_participants( (int) $message->sender_id );
+
+                    if( $limit === 0 || count( Better_Messages()->functions->new_participant_ids( $bm_recipients, array( (int) $message->sender_id ) ) ) + 1 <= $limit ) {
+                        Better_Messages()->functions->new_message($args);
+                    }
                     $message->recipients = [];
                 }
 
@@ -364,12 +348,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
         }
 
         public function making_notifications_work( $retval, $total_items, $text, $link, $item_id, $secondary_item_id ){
-            $thread_id = bp_notifications_get_meta($item_id, 'thread_id', true);
-
-            if( ! $thread_id ){
-                $message = Better_Messages()->functions->get_message( $item_id );
-                if( $message ) $thread_id = $message->thread_id;
-            }
+            $thread_id = $this->notification_thread_id( (int) $item_id );
 
             if( $thread_id ) {
                 $link = Better_Messages()->functions->get_user_messages_url( get_current_user_id(), $thread_id );
@@ -378,6 +357,61 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             }
 
             return $retval;
+        }
+
+        private $notification_threads = array();
+
+        private $notification_threads_primed = false;
+
+        private function notification_thread_id( $message_id )
+        {
+            if ( $message_id <= 0 ) {
+                return 0;
+            }
+
+            if ( ! $this->notification_threads_primed && ! empty( $this->notification_threads ) && ! array_key_exists( $message_id, $this->notification_threads ) ) {
+                $this->prime_notification_threads();
+            }
+
+            if ( ! array_key_exists( $message_id, $this->notification_threads ) ) {
+                global $wpdb;
+
+                $this->notification_threads[ $message_id ] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT `thread_id` FROM `" . bm_get_table( 'messages' ) . "` WHERE `id` = %d", $message_id ) );
+            }
+
+            return $this->notification_threads[ $message_id ];
+        }
+
+        private function prime_notification_threads()
+        {
+            global $wpdb;
+
+            $this->notification_threads_primed = true;
+
+            $user_id       = (int) get_current_user_id();
+            $notifications = bm_get_table( 'notifications' );
+
+            if ( $user_id <= 0 || ! $notifications || ! function_exists( 'buddypress' ) || ! isset( buddypress()->messages->id ) ) {
+                return;
+            }
+
+            $rows = $wpdb->get_results( $wpdb->prepare( "
+                SELECT `notifications`.`item_id`, `messages`.`thread_id`
+                FROM `{$notifications}` `notifications`
+                LEFT JOIN `" . bm_get_table( 'messages' ) . "` `messages` ON `messages`.`id` = `notifications`.`item_id`
+                WHERE `notifications`.`user_id` = %d
+                  AND `notifications`.`component_name` = %s
+                  AND `notifications`.`component_action` = 'new_message'
+                  AND `notifications`.`is_new` = 1
+                ORDER BY `notifications`.`id` DESC
+                LIMIT 100
+            ", $user_id, buddypress()->messages->id ) );
+
+            foreach ( (array) $rows as $row ) {
+                if ( ! array_key_exists( (int) $row->item_id, $this->notification_threads ) ) {
+                    $this->notification_threads[ (int) $row->item_id ] = (int) $row->thread_id;
+                }
+            }
         }
 
         public function search_friends( $result, $search, $user_id  ){
@@ -468,6 +502,8 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                         'type'       => 'thumb',
                         'html'       => false
                     ));
+
+                    $avatar = Better_Messages()->functions->avatar_url( $avatar );
 
                     $group_item = [
                         'group_id'  => $group_id,

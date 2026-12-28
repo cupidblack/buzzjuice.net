@@ -1,345 +1,168 @@
-.cev-authorization-grid__visual{
-	height: 100%;
-    width: 100%;
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 5000;
-}
-.cev-authorization-grid__holder {
-    -webkit-box-align: center;
-    -ms-flex-align: center;
-    align-items: center;
-    -webkit-box-pack: center;
-    -ms-flex-pack: center;
-    justify-content: center;
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    -webkit-box-flex: 1;
-    -ms-flex: 1 1 0px;
-    flex: 1 1 0;
-    padding: 24px 0;
-    position: relative;
-    z-index: 100;
-	height:100%;
-}
-.cev-authorization-grid__inner {
-    max-width: 460px;
-    width: 100%;
-}
-.cev-authorization {
-    border-radius: 6px;
-    border: 1px solid #eaeaea;
-    background-color: #fafafa;
-}
-.cev-authorization__holder {
-    padding: 30px 30px 10px;
-    position: relative;
-    color: rgba(0,0,0,.6);
-    font-size: 16px;
-    line-height: 24px;
-    text-align: center;
-}
-.cev-authorization__holder .cev-authorization__envelope {
-    display: inline-block;
-    vertical-align: top;
-    position: relative;
-    border-radius: 50%;
-    height: 88px;
-    margin-bottom: 10px;
-    margin-left: 19px;
-    width: 88px;
-}
-.cev-authorization__envelope:before {
-	position: absolute;
-    -webkit-transform: translateY(-50%);
-    transform: translateY(-50%);
-    top: 50%;
-    display: block;
-    height: 64px;
-    width: 96px;
-    left: -38px;
-    background-image: url(images/email-verification-icon.svg);
-    background-repeat: no-repeat;
-    background-size: contain;
-    content: '';
-}
-.cev-authorization__heading {
-    position: relative;
-}
-.cev-authorization__title {
-    display: block;
-    color: #333333;
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 40px;
-}
-.cev-authorization__description {
-    display: block;
-    margin: 10px 0;
+/**
+ * CEV — checkout / login-authentication front-end extras.
+ *
+ * The shared popup card (overlay, card, typography, OTP input, buttons,
+ * states, motion, responsive) lives in cev-popup.css and is loaded as a
+ * dependency of this file. Only checkout-specific surfaces belong here.
+ *
+ * Colours and radii come from the popup tokens — do not hardcode values a
+ * merchant can configure. See cev-popup.css section 1.
+ *
+ * @package Customer_Email_Verification_Pro
+ * @since   3.1.0
+ */
+
+/* ==========================================================================
+   Checkout — email entry step
+   ========================================================================== */
+
+#cev_verify_email input.cev_pin_box_email {
+	width: 90%;
+	height: 46px;
+	padding: 10px 12px;
+	margin: 10px 0;
 	text-align: initial;
-}
-.cev-pin-verification__failure {
-    margin-bottom: 16px;
-}
-.cev-alert:not(.cev-alert_without_rounding) {
-    border-radius: 4px;
-	margin-top: 15px;
-}
-.cev-alert_theme_red {
-    background-color: rgba(255,205,210,.4);
-    color: #e53935;
-}
-.cev-alert {
-    -webkit-box-align: center;
-    -ms-flex-align: center;
-    align-items: center;
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    overflow: hidden;
-    padding: 12px 24px;
-    position: relative;
-    font-size: 14px;
-    line-height: 24px;
-}
-.cev-alert__icon_color_red {
-    color: #f44336;
-}
-.cev-alert__icon {
-    margin-right: 16px;
-}
-.cev-icon {
-    font-size: 24px;
-    line-height: 24px;
-    display: inline-block;
-    vertical-align: top;
-}
-.cev-pin-verification__row {
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    -webkit-box-pack: center;
-    -ms-flex-pack: center;
-    justify-content: center;
-}
-.cev-field {
-    -webkit-box-sizing: border-box;
-    box-sizing: border-box;
-    display: block;
-    width: 100%;
-    position: relative;
-	direction: ltr;
+	color: var( --cev-popup-text, #0f172a );
+	border: 1.5px solid var( --cev-popup-field-border, #d8dee9 );
+	border-radius: var( --cev-popup-radius-sm, 10px );
+	background: var( --cev-popup-field-bg, #fff );
+	box-sizing: border-box;
+	display: inline-block;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.cev-pin-verification__events {
-    position: relative;
-    margin-bottom: 0px;
+#cev_verify_email input.cev_pin_box_email:focus {
+	outline: none;
+	border-color: var( --cev-popup-accent, #4338ca );
+	box-shadow: var( --cev-popup-ring, 0 0 0 4px rgba( 67, 56, 202, 0.16 ) );
 }
-.cev-button:not(.cev-button-text-normal) {
-    text-transform: none;
-	width: 100%;
-	margin-bottom: 5px;
-	line-height: initial;
-}
-.cev-authorization__footer {
-    border-radius: 0 0 6px 6px;
-    padding: 15px 0 0;
-    color: rgba(0,0,0,.8);
-    font-size: 14px;
-    line-height: 20px;
-    text-align: center;
-}
-h5.required-filed-email {
-    font-size: 15px;
-    text-align: initial;
-    font-weight: bold;
-	margin: 10px 0;
-}
-.cev-link {    
-    cursor: pointer;
-    text-decoration: none;
-	margin: 0;
-}
-.cev-button {
-    -webkit-transition: background-color .3s ease-in-out,color .15s ease-in-out,-webkit-box-shadow .3s cubic-bezier(.4,0,.2,1);
-    transition: background-color .3s ease-in-out,color .15s ease-in-out,-webkit-box-shadow .3s cubic-bezier(.4,0,.2,1);
-    transition: box-shadow .3s cubic-bezier(.4,0,.2,1),background-color .3s ease-in-out,color .15s ease-in-out;
-    transition: box-shadow .3s cubic-bezier(.4,0,.2,1),background-color .3s ease-in-out,color .15s ease-in-out,-webkit-box-shadow .3s cubic-bezier(.4,0,.2,1);
-    -webkit-box-align: center;
-    -ms-flex-align: center;
-    align-items: center;
-    border-radius: 4px;
-    -webkit-box-shadow: 0 1px 3px 0 rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.08);
-    box-shadow: 0 1px 3px 0 rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.08);
-    -webkit-box-sizing: border-box;
-    box-sizing: border-box;
-    border: none;
-    display: -webkit-inline-box;
-    display: -ms-inline-flexbox;
-    display: inline-flex;
-    -webkit-box-pack: center;
-    -ms-flex-pack: center;
-    justify-content: center;
-    outline: 0;
-    position: relative;
-    cursor: pointer;
-    letter-spacing: .5px;
-    text-align: center;
-    text-decoration: none;
-    vertical-align: top;
-    white-space: nowrap;
-    padding: 8px 16px;
-	margin: 0;	
-}
-.cev-button_color_success {
-    background-color: #212121;
-    color: #fff;
-	font-size: 15px;
-}
-.cev-field_text_center input, .cev-field_text_center textarea {
-    text-align: center;
-}
-.cev_pin_verification_form,.cev_pin_verification_form_pro{
+
+.cev_pin_verification_form_pro {
 	margin-bottom: 0;
 }
-.cev_pin_verification_form input.cev_pin_box,.cev_login_authentication_form input.cev_pin_box {
-    width: 100%;
-    height: 50px;
-    padding: 10px;
-    text-align: initial;
-    border-radius: 5px;
-    display: inline-block;
-	margin-bottom: 1em;
+
+.cev_pin_verification_form_pro input.cev_pin_box_email::-webkit-inner-spin-button,
+.cev_pin_verification_form_pro input.cev_pin_box_email::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	appearance: none;
+	margin: 0;
 }
-#cev_verify_email input.cev_pin_box_email {
-    width: 100%;
-    height: 50px;
-    padding: 10px;
-    text-align: initial;
-    border-radius: 5px;
-    display: inline-block;
-	margin: 10px 0;	    
-}
-.cev_pin_verification_form input.cev_pin_box:last-child {
-  /*margin-right: 0;*/
-}
-.cev_pin_verification_form input.cev_pin_box::-webkit-inner-spin-button, .cev_pin_verification_form input.cev_pin_box::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  appearance: none;
-  margin: 0;
-}
-a.cev-link-try-again-color,a.cev-link-try-again-color:hover {
-    color: #2196f3;
-}
+
 .cev_send_email_tag {
-    text-align: left;
-}	
-.cev_pin_verification_form_pro input.cev_pin_box_email::-webkit-inner-spin-button, .cev_pin_verification_form_pro input.cev_pin_box_email::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  appearance: none;
-  margin: 0;
+	/* Follow the popup's Content Align token (Customizer → Popup Style), so the
+	   Verify button centres with the rest of the popup content by default. */
+	text-align: var( --cev-popup-align, center );
 }
 
-
-/* Chrome, Safari, Edge, Opera */
-.js-pincode::-webkit-inner-spin-button {
-  -webkit-appearance: none;  
+/* Close (X) control on the checkout OTP step. It lives inside the OTP-step
+   heading block (.cev-show-reg-content), which is .cev-authorization__heading
+   and therefore position:relative — that anchored the absolutely-positioned
+   .back_btn to the middle of the popup instead of the card corner. Dropping
+   the positioning context here lets .back_btn anchor to the card (the
+   position:relative .cev-authorization__holder), matching the signup /
+   account-verify popups where the close sits neatly in the top-right. */
+#cev_verify_email .cev-show-reg-content {
+	position: static;
 }
 
-/* Firefox */
-.js-pincode{
-  -moz-appearance: textfield;
-}
-h5.required-filed {
-    font-size: 15px;
-    text-align: initial;
-	font-weight: normal;
-}
-.popup_image {
-    position: relative;
-    border-radius: 50%;
-	display: inline-block;
-    margin: 0 auto 15px;
-}
-a.a_cev_resend_guest_user{
-    vertical-align: unset;
-    width: 100%;
-    display: block;
-    text-align: right;
-}
-.cev-try-again-disable{
-	pointer-events: none;
-    cursor: not-allowed;
-    opacity: 0.5;	
-}
-a.cev_already_verify {
-    color: #0052ff;
-    display: block;
-    text-align: left;
-    font-size: .9em;
-	    padding: 0 0 10px;
-}
-.cev_limit_message {
-    color: red;
-    font-size: .9em;
-}
-section.cev-authorization__holder .popup_image img {
-    max-width: 100%;
+/* ==========================================================================
+   Checkout — inline verification (rendered into the checkout form)
+   ========================================================================== */
+
+input.input-text.cev_pro_chekout_input {
+	width: 100%;
+	padding: 10px 12px;
+	border: 1.5px solid var( --cev-popup-field-border, #d8dee9 );
+	border-radius: var( --cev-popup-radius-sm, 10px );
+	background: var( --cev-popup-field-bg, #fff );
+	font-size: 14px;
+	margin-bottom: 15px;
+	box-sizing: border-box;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* cev pro */
-a.a_cev_resend_checkout {
-	vertical-align: text-bottom;
+input.input-text.cev_pro_chekout_input:focus {
+	outline: none;
+	border-color: var( --cev-popup-accent, #4338ca );
+	box-shadow: var( --cev-popup-ring, 0 0 0 4px rgba( 67, 56, 202, 0.16 ) );
 }
-.cev_pro_chekout_button{
-	margin: 10px 0;	
+
+button.verify_account_email_chekout_page {
+	display: none;
+	padding: 10px 16px;
+	background-color: var( --cev-popup-accent, #4338ca );
+	color: var( --cev-popup-on-accent, #fff );
+	border: none;
+	border-radius: var( --cev-popup-radius-sm, 10px );
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.fl-wrap-input span.cev-yes-line {
-    vertical-align: middle;
+
+button.verify_account_email_chekout_page:hover {
+	transform: translateY( -1px );
+	box-shadow: 0 6px 16px -4px rgba( 15, 23, 42, 0.24 );
 }
-.cev-authorization__description p, .cev-authorization__description span, .cev-authorization__description h1, .cev-authorization__description h2, .cev-authorization__description h3, .cev-authorization__description h4, .cev-authorization__description h5, .cev-authorization__description h6 {
-    margin: 10px 0;
+
+.cev_pro_chekout_button {
+	margin: 10px 0;
 }
-button.verify_account_email_chekout_page{
-    display: none;
-    padding: 0.5rem 1rem;
-    background-color: #2563eb;
-    color: #fff;
-    border: none;
-    border-radius: 0.375rem;
-    font-size: 0.875rem;
-}
-input.input-text.cev_pro_chekout_input{
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    font-size: 0.875rem;
-    margin-bottom: 15px;
-}
-a.a_cev_resend_checkout{
-    padding: 0.5rem 1rem;
-    background-color: rgb(255, 255, 255);
-    color: rgb(37, 99, 235);
-    text-decoration: none;
-    border-radius: 0.375rem;
-    font-size: 0.875rem;
-    float: right;
-    pointer-events: auto;
-}
-span.cev_resend_timer{
-    float: right;
-     padding: 0.5rem 1rem;
-}
+
 .cev_pro_append {
-    margin-bottom: 1rem;
+	margin-bottom: 1rem;
 }
+
 small.cev_verification__failure_code_checkout {
-    display: inline-block;
-    width: 100%;
+	display: inline-block;
+	width: 100%;
 }
-span.cev_resend_timer.cev_resend_front{
-    float: none !important;
+
+/* ==========================================================================
+   Checkout — resend affordance
+   ========================================================================== */
+
+a.a_cev_resend_checkout {
+	padding: 8px 12px;
+	background-color: transparent;
+	color: var( --cev-popup-accent, #4338ca );
+	text-decoration: none;
+	border-radius: var( --cev-popup-radius-sm, 10px );
+	font-size: 14px;
+	font-weight: 500;
+	float: right;
+	vertical-align: text-bottom;
+	pointer-events: auto;
+}
+
+a.a_cev_resend_checkout:hover {
+	text-decoration: underline;
+}
+
+span.cev_resend_timer {
+	float: right;
+	padding: 8px 12px;
+}
+
+span.cev_resend_timer.cev_resend_front {
+	float: none !important;
+}
+
+/* ==========================================================================
+   Inline email-error message (spam protection + format rejections).
+   Renders below the email input inside the verification popup so we never
+   have to fall back to a native browser alert().
+   ========================================================================== */
+
+.cev_email_error_message {
+	margin: 8px 0 4px;
+	padding: 10px 12px;
+	background: var( --cev-popup-danger-soft, #fef2f2 );
+	border: 1px solid rgba( 220, 38, 38, 0.22 );
+	border-left: 3px solid var( --cev-popup-danger, #dc2626 );
+	border-radius: var( --cev-popup-radius-sm, 10px );
+	color: var( --cev-popup-danger, #dc2626 );
+	font-size: 13px;
+	line-height: 1.45;
+	text-align: left;
 }

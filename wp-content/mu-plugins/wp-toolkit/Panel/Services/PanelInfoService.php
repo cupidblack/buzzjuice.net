@@ -7,6 +7,7 @@ use Webpros\WptkWpPlugin\WpToolkit\Common\Clients\HttpClientFactoryInterface;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Clients\HttpClientInterface;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Models\WpToolkitRequest;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Services\ApiTokenParser;
+use Webpros\WptkWpPlugin\WpToolkit\Common\Services\Session\SessionInterface;
 
 class PanelInfoService
 {
@@ -31,23 +32,62 @@ class PanelInfoService
      */
     private $apiTokenParser;
 
-    public function __construct(HttpClientFactoryInterface $httpClientFactory, ApiTokenParser $apiTokenParser)
-    {
+    /**
+     * @var SessionInterface
+     */
+    private $session;
+
+    public function __construct(
+        HttpClientFactoryInterface $httpClientFactory,
+        ApiTokenParser $apiTokenParser,
+        SessionInterface $session
+    ) {
         $this->httpClientFactory = $httpClientFactory;
         $this->apiTokenParser = $apiTokenParser;
+        $this->session = $session;
     }
 
     /**
+     * Resolves the URL to send the user back to when leaving WP Admin.
+     *
      * @return string|null
      */
     public function getPanelUrl()
     {
-        $url = $this->fetchPanelUrl();
-        if ($url !== null) {
-            return $url;
+        $sessionUrl = $this->getSessionBackUrl();
+        if ($sessionUrl !== null) {
+            return $sessionUrl;
+        }
+
+        $apiUrl = $this->fetchPanelUrl();
+        if ($apiUrl !== null) {
+            return $apiUrl;
         }
 
         return $this->buildFallbackUrl();
+    }
+
+    /**
+     * Returns the panel back URL captured on the login request by
+     * BackUrlCaptureService, when present and pointing at an http(s) location.
+     *
+     * The session is opened and closed earlier in the request (see
+     * BackUrlCaptureService::hydrateSession), so the value is already available.
+     *
+     * @return string|null
+     */
+    private function getSessionBackUrl()
+    {
+        $url = $this->session->get(BackUrlCaptureService::SESSION_KEY);
+        if (!\is_string($url) || $url === '') {
+            return null;
+        }
+
+        if (!\in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            return null;
+        }
+
+        return $url;
     }
 
     /**

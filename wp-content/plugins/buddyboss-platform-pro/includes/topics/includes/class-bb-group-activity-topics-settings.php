@@ -65,17 +65,53 @@ class BB_Group_Activity_Topics_Setting extends BP_Group_Extension {
 			return;
 		}
 
-		// Adds the Activity Topics metabox to the new BuddyBoss Group Admin UI.
-		add_action( 'bp_groups_admin_meta_boxes', array( $this, 'bb_group_activity_topics_admin_ui_edit_screen' ) );
+		if ( function_exists( 'bb_feature_registry' ) ) {
+			// Settings 2.0: Register Topics tab in Group Edit modal.
+			add_action( 'bb_register_groups_meta_fields', array( $this, 'register_group_topics_tab' ), 10, 2 );
+		} else {
+			// @todo: Remove after 3 release. Legacy metabox for old Group Admin UI.
+			add_action( 'bp_groups_admin_meta_boxes', array( $this, 'bb_group_activity_topics_admin_ui_edit_screen' ) );
+		}
 
 		add_action( 'wp_ajax_bb_get_global_activity_topics', array( $this, 'bb_get_global_activity_topics' ) );
-		add_action( 'wp_ajax_nopriv_bb_get_global_activity_topics', array( $this, 'bb_get_global_activity_topics' ) );
 
 		add_filter( 'bb_topics_js_strings', array( $this, 'bb_topics_js_strings' ) );
 		add_action( 'bb_topic_before_added', array( $this, 'bb_validate_group_activity_topic_before_added' ) );
 		add_action( 'bp_after_group_activity_post_form', array( $this, 'bb_group_activity_topics_after_post_form' ) );
 
 		add_action( 'bp_activity_get_edit_data', array( $this, 'bb_activity_get_edit_group_topic_data' ), 11, 1 );
+	}
+
+	/**
+	 * Register Topics tab indicator field for Settings 2.0 Group Edit modal.
+	 *
+	 * The readonly field with empty value creates the "Topics" tab dynamically
+	 * when the group activity topics feature is active. The tab content is
+	 * handled by the GroupTopicsTab React component.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param BB_Admin_Meta_Field_Registry $registry  Meta field registry instance.
+	 * @param string                       $component Component name ('groups').
+	 */
+	public function register_group_topics_tab( $registry, $component ) {
+		$registry->register(
+			$component,
+			'topics_tab_indicator',
+			array(
+				'label'      => __( 'Topics', 'buddyboss-pro' ),
+				'type'       => 'readonly',
+				'tab'        => 'topics',
+				'order'      => 10,
+				'is_visible' => function () {
+					return function_exists( 'bb_is_enabled_group_activity_topics' )
+						&& bb_is_enabled_group_activity_topics();
+				},
+				'get_value'  => function () {
+					return '';
+				},
+			)
+		);
 	}
 
 	/**
@@ -284,11 +320,12 @@ class BB_Group_Activity_Topics_Setting extends BP_Group_Extension {
 	 */
 	public function bb_get_global_activity_topics() {
 		check_ajax_referer( 'bb_get_global_activity_topics', 'nonce' );
+
 		$topics = bb_topics_manager_instance()->bb_get_topics(
 			array(
 				'item_id'   => 0,
 				'item_type' => 'activity',
-				'per_page'  => -1,
+				'per_page'  => 500,
 			)
 		);
 		wp_send_json_success( array( 'topics' => $topics['topics'] ) );
@@ -325,6 +362,20 @@ class BB_Group_Activity_Topics_Setting extends BP_Group_Extension {
 	 */
 	public function bb_validate_group_activity_topic_before_added( $args ) {
 		if ( 'groups' === $args['item_type'] && ! empty( $args['item_id'] ) ) {
+			// Topics is registered as an activity-only feature, so groups
+			// component may be disabled at the site level. Without this guard
+			// the calls to groups_get_group()/groups_is_user_admin() below
+			// fatal with "Call to undefined function …" the moment a group-
+			// scoped topic is created or validated.
+			if ( ! function_exists( 'bp_is_active' ) || ! bp_is_active( 'groups' ) ) {
+				$error_message = __( 'Group not found.', 'buddyboss-pro' );
+				if ( 'wp_error' === $args['error_type'] ) {
+					return new WP_Error( 'bb_topic_not_allowed', $error_message );
+				}
+
+				wp_send_json_error( array( 'error' => $error_message ) );
+			}
+
 			$group = groups_get_group( $args['item_id'] );
 			if ( ! $group ) {
 				$error_message = __( 'Group not found.', 'buddyboss-pro' );

@@ -425,7 +425,6 @@ if ( ! class_exists( 'myCRED_Ranks_Plus_Module' ) ) :
 		public function save_rank_requirements() {
 
 			if (
-				! current_user_can( 'edit_posts' ) ||
 				! isset( $_POST['nonce'] ) ||
 				! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'mrp-nonce' ) ||
 				! isset( $_POST['postid'] ) ||
@@ -435,7 +434,16 @@ if ( ! class_exists( 'myCRED_Ranks_Plus_Module' ) ) :
 				wp_send_json( 'error' );
 			}
 
-			$post_id           = absint( $_POST['postid'] );
+			$post_id = absint( $_POST['postid'] );
+
+			if (
+				$post_id < 1 ||
+				MYCRED_RANK_PLUS_KEY !== get_post_type( $post_id ) ||
+				! current_user_can( 'edit_post', $post_id )
+			) {
+				wp_send_json( 'error' );
+			}
+
 			$rank_requirements = mycred_sanitize_array( wp_unslash( $_POST['requirements'] ) );
 			$is_sequential     = boolval( $_POST['is_sequential'] );
 
@@ -460,7 +468,6 @@ if ( ! class_exists( 'myCRED_Ranks_Plus_Module' ) ) :
 		public function assign_rank_to_eligible_users() {
 
 			if (
-				! current_user_can( 'edit_posts' ) ||
 				! isset( $_POST['nonce'] ) ||
 				! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'mrp-nonce' ) ||
 				! isset( $_POST['postid'] )
@@ -469,7 +476,16 @@ if ( ! class_exists( 'myCRED_Ranks_Plus_Module' ) ) :
 			}
 
 			$rank_id = absint( $_POST['postid'] );
-			$rank    = mycred_rank( $rank_id );
+
+			if (
+				$rank_id < 1 ||
+				MYCRED_RANK_PLUS_KEY !== get_post_type( $rank_id ) ||
+				! current_user_can( 'edit_post', $rank_id )
+			) {
+				wp_send_json( array( 'result' => 'error' ) );
+			}
+
+			$rank = mycred_rank( $rank_id );
 
 			if ( empty( $rank ) || empty( $rank->type->term_id ) ) {
 				wp_send_json( array( 'result' => 'error' ) );

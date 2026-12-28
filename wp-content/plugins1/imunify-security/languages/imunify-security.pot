@@ -1,15 +1,15 @@
-# Copyright (C) 2025 CloudLinux
-# This file is distributed under the same license as the Imunify Security plugin.
+# Copyright (C) 2026 CloudLinux
+# This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Imunify Security 2.0.0\n"
+"Project-Id-Version: Imunify Security 4.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/imunify-security\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-05-23T11:45:48+00:00\n"
+"POT-Creation-Date: 2026-09-17T09:20:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: imunify-security\n"
@@ -34,6 +34,175 @@ msgstr ""
 msgid "https://www.cloudlinux.com"
 msgstr ""
 
+msgid "Insufficient permissions."
+msgstr ""
+
+msgid "Invalid security token."
+msgstr ""
+
+msgid "Invalid input data."
+msgstr ""
+
+msgid "Rule ID is required."
+msgstr ""
+
+msgid "Could not update bot protection settings. Please try again."
+msgstr ""
+
+msgid "Could not update statistics settings. Please try again."
+msgstr ""
+
+msgid "request"
+msgstr ""
+
+msgid "requests"
+msgstr ""
+
+#. translators: 1: bot name, 2: formatted request count, 3: "request"/"requests"
+msgid "%1$s made %2$s %3$s"
+msgstr ""
+
+#. translators: %d: peak requests in a single minute
+msgid ", peaking at %d/min"
+msgstr ""
+
+#. translators: 1: formatted request count, 2: "request"/"requests", 3: percentage of all traffic.
+msgid "Human visitors made %1$s %2$s — %3$d%% of all traffic."
+msgstr ""
+
+msgid "; it was blocked."
+msgstr ""
+
+msgid "; rate limiting kept it from impacting your site."
+msgstr ""
+
+msgid "; all requests were allowed."
+msgstr ""
+
+msgid "Verified search engines"
+msgstr ""
+
+msgid "Verified AI crawlers"
+msgstr ""
+
+msgid "Verified SEO crawlers"
+msgstr ""
+
+msgid "Unknown automated"
+msgstr ""
+
+msgid "Unverified bots"
+msgstr ""
+
+msgid "Malicious bots"
+msgstr ""
+
+msgid "Humans"
+msgstr ""
+
+msgid "Whitelisted IPs"
+msgstr ""
+
+msgid "Monitor only"
+msgstr ""
+
+msgid "Block"
+msgstr ""
+
+msgid "No limit"
+msgstr ""
+
+#. translators: %d: requests per minute.
+msgid "%d / min"
+msgstr ""
+
+msgid "Strict"
+msgstr ""
+
+msgid "Balanced"
+msgstr ""
+
+msgid "Field Exists"
+msgstr ""
+
+msgid "Field Does Not Exist"
+msgstr ""
+
+msgid "Field Equals"
+msgstr ""
+
+msgid "Field Contains"
+msgstr ""
+
+msgid "Field Regex"
+msgstr ""
+
+msgid "XSS Detection"
+msgstr ""
+
+msgid "SQL Injection Detection"
+msgstr ""
+
+msgid "Missing Capability"
+msgstr ""
+
+msgid "Probabilistic Trigger"
+msgstr ""
+
+msgid "Not Current User"
+msgstr ""
+
+msgid "Probe"
+msgstr ""
+
+msgid "Checks if a field exists in GET or POST data."
+msgstr ""
+
+msgid "Checks that a field is absent from the request."
+msgstr ""
+
+msgid "Checks if a field equals a specific value after sanitization."
+msgstr ""
+
+msgid "Checks if a field contains a specific value."
+msgstr ""
+
+msgid "Checks if a field matches a regular expression pattern."
+msgstr ""
+
+msgid "Detects XSS (Cross-Site Scripting) attacks in field data."
+msgstr ""
+
+msgid "Detects SQL injection attacks in field data."
+msgstr ""
+
+msgid "Check if user is missing a specific WordPress capability"
+msgstr ""
+
+msgid "Triggers with a configurable probability per request."
+msgstr ""
+
+msgid "Checks if a request parameter user ID does not match the currently logged-in user."
+msgstr ""
+
+msgid "Collects diagnostic data at a configurable interval (value = seconds, default 86400 = 24 h)."
+msgstr ""
+
+msgid "Pass"
+msgstr ""
+
+msgid "Allows the action to proceed normally."
+msgstr ""
+
+msgid "Blocks the action and returns a 403 response."
+msgstr ""
+
+msgid "Imunify Security removed a malicious background worker from your browser. The page will reload once to finish cleaning up."
+msgstr ""
+
+msgid "Imunify Security keeps finding a malicious background worker on this site. The server itself still needs to be cleaned."
+msgstr ""
+
 msgctxt "scan date format"
 msgid "j M"
 msgstr ""
@@ -43,13 +212,33 @@ msgid "g:i A"
 msgstr ""
 
 #. translators: 1: Date (e.g. "25 Dec"), 2: Time (e.g. "8:00 PM")
-#, php-format
 msgctxt "scan time"
 msgid "%1$s at %2$s"
 msgstr ""
 
 msgctxt "detection date format"
 msgid "M j"
+msgstr ""
+
+#. translators: %d: number of seconds
+msgid "%d sec ago"
+msgid_plural "%d secs ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of minutes
+msgid "%d min ago"
+msgid_plural "%d mins ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of hours
+msgid "%d hr ago"
+msgid_plural "%d hrs ago"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Need help?"
 msgstr ""
 
 msgid "Enabled"
@@ -85,6 +274,272 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+msgid "Dashboard"
+msgstr ""
+
+#. translators: %d: number of bot requests blocked in the last 24 hours.
+msgid "Bot Protection (%d blocked in 24h)"
+msgstr ""
+
+msgid "Bot Protection"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Blocked (24h)"
+msgstr ""
+
+msgid "still counting"
+msgstr ""
+
+msgid "View full bot traffic report"
+msgstr ""
+
+msgid "Preset"
+msgstr ""
+
+msgid "change"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Rate limits (requests / minute)"
+msgstr ""
+
+msgid "Automated bad-bot traffic is logged but not blocked. Upgrade to Imunify360 to block bad bots."
+msgstr ""
+
+msgid "Upgrade now"
+msgstr ""
+
+msgid "Monitoring"
+msgstr ""
+
+msgid "Allowed"
+msgstr ""
+
+msgid "Rate-limited"
+msgstr ""
+
+msgid "Blocked"
+msgstr ""
+
+msgid "Bots"
+msgstr ""
+
+msgid "of all traffic · 24h"
+msgstr ""
+
+msgid "Responses · 24h"
+msgstr ""
+
+msgid "Bot Traffic page"
+msgstr ""
+
+msgid "Statistics paused"
+msgstr ""
+
+#. translators: %s: link to the Bot Traffic page.
+msgid "You can enable statistics collection on the %s. Protection and the blocked counter keep running."
+msgstr ""
+
+msgid "Turn off on this site"
+msgstr ""
+
+msgid "Turn back on"
+msgstr ""
+
+msgid "Your site can't reach itself"
+msgstr ""
+
+msgid "Your site couldn't reach itself, so scheduled tasks — including automatic bot-data updates — may not run."
+msgstr ""
+
+msgid "Re-check"
+msgstr ""
+
+msgid "Dismiss"
+msgstr ""
+
+msgid "Your site can't reach itself — scheduled updates may not run."
+msgstr ""
+
+msgid "Disabled by hosting provider"
+msgstr ""
+
+msgid "Disabled in wp-config.php"
+msgstr ""
+
+msgid "Disabled on this site"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Forbidden."
+msgstr ""
+
+msgid "Invalid action."
+msgstr ""
+
+msgid "Bot blocking requires Imunify360. This site can only monitor bot traffic."
+msgstr ""
+
+msgid "Settings could not be saved."
+msgstr ""
+
+msgid "Bot Traffic"
+msgstr ""
+
+msgid "Automated traffic Imunify Security saw on this site — classified, counted, and acted on."
+msgstr ""
+
+msgid "Bot-traffic statistics storage is currently unavailable. Protection is unaffected."
+msgstr ""
+
+#. translators: %d: number of hours in the reporting window.
+msgid "Last %d hours"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Collecting"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+#. translators: %s: formatted total request count.
+msgid "%s total requests"
+msgstr ""
+
+msgid "Protection is off"
+msgstr ""
+
+msgid "Reporting window"
+msgstr ""
+
+msgid "Statistics collection"
+msgstr ""
+
+#. translators: %s: database storage engine name, e.g. InnoDB.
+msgid "Storage healthy · %s"
+msgstr ""
+
+msgid "Storage healthy"
+msgstr ""
+
+msgid "Preset rate limits"
+msgstr ""
+
+#. translators: %d: percentage of all traffic.
+msgid "%d%% of all traffic"
+msgstr ""
+
+#. translators: %d: percentage of bot traffic.
+msgid "%d%% of bot traffic"
+msgstr ""
+
+msgid "Human visitors"
+msgstr ""
+
+#. translators: %d: number of bot categories.
+msgid "Bot requests"
+msgstr ""
+
+#. translators: %d: number of bot categories.
+msgid "across %d bot category"
+msgid_plural "across %d bot categories"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Rate-limited (429)"
+msgstr ""
+
+msgid "Blocked (403)"
+msgstr ""
+
+msgid "Bot requests over time"
+msgstr ""
+
+msgid "Hourly, last 24h · stacked by action taken"
+msgstr ""
+
+msgid "No bot requests in the last 24 hours."
+msgstr ""
+
+msgid "The timeline plots bot requests only."
+msgstr ""
+
+msgid "What happened"
+msgstr ""
+
+msgid "A short summary, generated from the aggregates"
+msgstr ""
+
+msgid "By classification"
+msgstr ""
+
+msgid "Share of all traffic by category · click the caret (›) to expand a category, then a bot for its top IPs"
+msgstr ""
+
+msgid "Nothing to classify yet — no traffic recorded."
+msgstr ""
+
+msgid "Bot"
+msgstr ""
+
+msgid "Peak / min"
+msgstr ""
+
+msgid "Requests"
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Top bots"
+msgstr ""
+
+msgid "No named bots seen in the last 24 hours."
+msgstr ""
+
+msgid "By request volume · click the caret (›) to reveal a bot's top IPs"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+#. translators: %s: formatted count of further IP addresses.
+msgid "+ %s more IP address"
+msgid_plural "+ %s more IP addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "IP address"
+msgstr ""
+
+msgid "Bot-traffic statistics collection is turned off. Protection is still active."
+msgstr ""
+
+msgid "Stop collecting bot-traffic statistics"
+msgstr ""
+
+msgid "Resume collecting bot-traffic statistics"
+msgstr ""
+
+msgid "Attacks are logged but not blocked. Upgrade to Imunify360 to enable full WAF protection."
+msgstr ""
+
 msgid "Invalid snooze duration"
 msgstr ""
 
@@ -115,11 +570,27 @@ msgstr ""
 msgid "not scheduled"
 msgstr ""
 
+msgid "Malware Protection"
+msgstr ""
+
 msgid "No malware found"
 msgstr ""
 
+#. translators: %d: number of malware items
+msgid "Malware Protection (%d)"
+msgstr ""
+
+#. translators: %d: number of WAF incidents
+msgid "Web Application Firewall (%d)"
+msgstr ""
+
+msgid "Web Application Firewall"
+msgstr ""
+
+msgid "Hide notifications"
+msgstr ""
+
 #. translators: %d: number of malware items found
-#, php-format
 msgid "%d malware found"
 msgid_plural "%d malware found"
 msgstr[0] ""
@@ -128,18 +599,35 @@ msgstr[1] ""
 msgid "Show more results"
 msgstr ""
 
-msgid "Hide notifications"
+msgid "Latest incidents (7 days)"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Component"
+msgstr ""
+
+msgid "CVE"
+msgstr ""
+
+msgid "Severity"
+msgstr ""
+
+msgid "Count"
 msgstr ""
 
 msgid "Snooze for:"
 msgstr ""
 
 #. translators: %d: number of weeks
-#, php-format
 msgid "%d week"
 msgid_plural "%d weeks"
 msgstr[0] ""
 msgstr[1] ""
 
 msgid "Snooze"
+msgstr ""
+
+msgid "Close"
 msgstr ""

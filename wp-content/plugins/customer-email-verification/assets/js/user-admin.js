@@ -4,7 +4,7 @@
  * Handles user verification actions in the WordPress admin area including
  * verify, unverify, and resend email functionality.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -35,7 +35,7 @@
 		 * @return {string} Error message.
 		 */
 		getErrorMessage: function(response, defaultMessage) {
-			defaultMessage = defaultMessage || 'An error occurred. Please try again.';
+			defaultMessage = defaultMessage || (window.cev_user_admin_i18n || {}).generic_error || 'An error occurred. Please try again.';
 			
 			if (response && response.error && response.error.message) {
 				return response.error.message;
@@ -106,10 +106,25 @@
 		/**
 		 * Show error alert.
 		 *
+		 * Uses the styled CevModal popup (loaded by admin.js on this
+		 * page) instead of the browser-native window.alert(). Falls
+		 * back to a console error if CevModal isn't available — never
+		 * shows a native dialog.
+		 *
 		 * @param {string} message - Error message to display.
 		 */
 		showErrorAlert: function(message) {
-			alert(message);
+			if ( window.CevModal && typeof window.CevModal.alert === 'function' ) {
+				window.CevModal.alert( {
+					title: 'Error',
+					body:  '<p>' + jQuery( '<div/>' ).text( String( message || '' ) ).html() + '</p>'
+				} );
+				return;
+			}
+			// Last-resort fallback — log only, no native dialog.
+			if ( window.console && console.error ) {
+				console.error( 'CEV: ' + message );
+			}
 		},
 	};
 
@@ -126,7 +141,7 @@
 		handleUnverifyResponse: function(response, $button) {
 			if (!AjaxResponseHandler.isSuccess(response)) {
 				UIHelper.unblockElement($button.parent('td'));
-				const errorMessage = AjaxResponseHandler.getErrorMessage(response, 'Failed to unverify user.');
+				const errorMessage = AjaxResponseHandler.getErrorMessage(response, (window.cev_user_admin_i18n || {}).unverify_failed || 'Failed to unverify user.');
 				UIHelper.showErrorAlert(errorMessage);
 				return;
 			}
@@ -151,7 +166,7 @@
 		handleVerifyResponse: function(response, $button) {
 			if (!AjaxResponseHandler.isSuccess(response)) {
 				UIHelper.unblockElement($button.parent('td'));
-				const errorMessage = AjaxResponseHandler.getErrorMessage(response, 'Failed to verify user.');
+				const errorMessage = AjaxResponseHandler.getErrorMessage(response, (window.cev_user_admin_i18n || {}).verify_failed || 'Failed to verify user.');
 				UIHelper.showErrorAlert(errorMessage);
 				return;
 			}
@@ -199,12 +214,12 @@
 				UIHelper.unblockElement($td);
 				const errorMessage = AjaxResponseHandler.getErrorMessage(
 					xhr.responseJSON,
-					'An error occurred. Please try again.'
+					(window.cev_user_admin_i18n || {}).generic_error || 'An error occurred. Please try again.'
 				);
 				UIHelper.showErrorAlert(errorMessage);
 			}
 		});
-	});	
+	});
 
 	/**
 	 * Handle verify user action
@@ -237,10 +252,11 @@
 				UIHelper.unblockElement($td);
 				const errorMessage = AjaxResponseHandler.getErrorMessage(
 					xhr.responseJSON,
-					'An error occurred. Please try again.'
+					(window.cev_user_admin_i18n || {}).generic_error || 'An error occurred. Please try again.'
 				);
 				UIHelper.showErrorAlert(errorMessage);
 			}
 		});
-	});	
-})(jQuery);	
+	});
+
+})(jQuery);

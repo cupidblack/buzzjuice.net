@@ -5,7 +5,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
     class Better_Messages_Functions
     {
-        private  $multisite_resolved = null;
+        private $held_locks = array();
 
         public static function instance()
         {
@@ -33,16 +33,57 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             do_action_ref_array( 'better_messages_before_message_send', array( &$args, &$errors ));
         }
 
-        /**
-         * @param int $user_id
-         * @param string $subject
-         * @param string $message
-         * @param bool $fast_start
-         * @param bool $scrollToContainer
-         * @return string
-         *
-         * @since 2.0.60
-         */
+        public function before_message_edit_filter( &$args, &$errors ){
+            do_action_ref_array( 'better_messages_before_message_edit', array( &$args, &$errors ));
+        }
+
+        public function before_subject_change_filter( &$args, &$errors ){
+            do_action_ref_array( 'better_messages_before_subject_change', array( &$args, &$errors ));
+        }
+
+        public function before_add_participants_filter( &$args, &$errors ){
+            do_action_ref_array( 'better_messages_before_add_participants', array( &$args, &$errors ));
+        }
+
+        public function get_max_participants( $user_id, $thread_id = 0 ){
+            $setting = (int) Better_Messages()->settings['maxParticipants'];
+
+            if( $setting <= 0 ){
+                return 0;
+            }
+
+            $user_id = (int) $user_id;
+
+            if( $user_id > 0 && user_can( $user_id, 'bm_can_administrate' ) ){
+                return 0;
+            }
+
+            $limit = (int) apply_filters( 'better_messages_max_participants', max( 2, $setting ), $user_id, (int) $thread_id );
+
+            return $limit > 0 ? max( 2, $limit ) : 0;
+        }
+
+        public function new_participant_ids( $user_ids, $exclude = array() ){
+            $exclude = array_map( 'intval', (array) $exclude );
+            $ids     = array();
+
+            foreach( (array) $user_ids as $user_id ){
+                if( ! is_scalar( $user_id ) ){
+                    continue;
+                }
+
+                $user_id = (int) $user_id;
+
+                if( $user_id === 0 || in_array( $user_id, $exclude, true ) ){
+                    continue;
+                }
+
+                $ids[ $user_id ] = $user_id;
+            }
+
+            return array_values( $ids );
+        }
+
         public function create_conversation_link( int $user_id, string $subject = '', string $message = '', bool $fast_start = false, bool $scrollToContainer = true ): string
         {
             $args = [
@@ -69,41 +110,29 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
         }
 
-        /**
-         * @param int $user_id
-         * @return string
-         *
-         * @since 2.0.60
-         */
         public function private_message_link(int $user_id ): string
         {
             return $this->create_conversation_link( $user_id, '', '', Better_Messages()->settings['fastStart'] == '1' );
         }
 
-        /**
-         * @param int $thread_id
-         * @param int $user_id
-         * @return string
-         *
-         * @since 2.0.63
-         */
         public function get_user_messages_url( int $user_id, ?int $thread_id = null ): string {
+            $link = Better_Messages()->functions->get_link( $user_id );
+
+            if( ! is_string( $link ) || $link === '' ) {
+                return '';
+            }
+
             if( $thread_id ) {
                 return Better_Messages()->functions->add_hash_arg('conversation/' . $thread_id, [
                     'scrollToContainer' => ''
-                ], Better_Messages()->functions->get_link($user_id));
+                ], $link);
             } else {
                 return Better_Messages()->functions->add_hash_arg('', [
                     'scrollToContainer' => ''
-                ], Better_Messages()->functions->get_link($user_id) );
+                ], $link );
             }
         }
 
-        /**
-         * @param $user_id
-         * @param $thread_id
-         * @return array|string[]
-         */
         public function can_reply_in_conversation($user_id, $thread_id ): array
         {
             $can_send = $this->can_send_message_filter( Better_Messages()->functions->check_access( $thread_id ), $user_id, $thread_id );
@@ -115,7 +144,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             } else {
                 $_errors = [];
                 global $bp_better_messages_restrict_send_message;
-                if( count($bp_better_messages_restrict_send_message) > 0 ){
+                if( is_array( $bp_better_messages_restrict_send_message ) && count($bp_better_messages_restrict_send_message) > 0 ){
                     foreach( $bp_better_messages_restrict_send_message as $error ){
                         $_errors[] = $error;
                     }
@@ -129,19 +158,15 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
 
-        /**
-         * @param $starter_id
-         * @param array $recipients
-         * @return array
-         */
-        public function can_start_conversation($starter_id, array $recipients = [], $uniqueKey = null ): array
+        public function can_start_conversation($starter_id, array $recipients = [], $uniqueKey = null, $creating = false ): array
         {
             $args = array(
                 'sender_id'     => $starter_id,
                 'new_thread'    => true,
                 'error_type'    => 'wp_error',
                 'append_thread' => false,
-                'recipients'    => $recipients
+                'recipients'    => $recipients,
+                'action'        => $creating ? 'start' : 'probe'
             );
 
             if( $uniqueKey ){
@@ -197,8 +222,32 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function can_invite( $user_id, $thread_id ){
             $type = $this->get_thread_type( $thread_id );
-            if( $type === 'chat-room' ) return false;
-            if( $type === 'group' || $type === 'course' ) return false;
+
+            if( $type === 'chat-room' ){
+                if( $user_id <= 0 ) return false;
+
+                $chat_id = (int) $this->get_thread_meta( $thread_id, 'chat_id' );
+
+                if( ! $chat_id || Better_Messages_Chats()->is_ephemeral_chat( $chat_id ) ){
+                    return false;
+                }
+
+                if( user_can( $user_id, 'bm_can_administrate' ) ){
+                    return apply_filters( 'better_messages_can_invite', true, $user_id, $thread_id );
+                }
+
+                if( $this->is_thread_moderator( $thread_id, $user_id ) ){
+                    $settings = Better_Messages_Chats()->get_chat_settings( $chat_id );
+
+                    if( $settings['moderators_can_invite'] === '1' ){
+                        return apply_filters( 'better_messages_can_invite', true, $user_id, $thread_id );
+                    }
+                }
+
+                return apply_filters( 'better_messages_can_invite', false, $user_id, $thread_id );
+            }
+
+            if( $type === 'group' || $type === 'course' || $type === 'booking' ) return false;
             if( $user_id <= 0 ) return false;
 
             $participants = $this->get_participants( $thread_id );
@@ -229,7 +278,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         {
             $type = $this->get_thread_type( $thread_id );
             if( $type === 'chat-room' ) return false;
-            if( $type === 'group' || $type === 'course' ) return false;
+            if( $type === 'group' || $type === 'course' || $type === 'booking' ) return false;
 
             if( Better_Messages()->settings['allowGroupLeave'] === '1' ) {
                 $participants = $this->get_participants( $thread_id );
@@ -266,7 +315,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function clear_thread( $thread_id ){
-            // Can be alot of messages!
             set_time_limit(0);
 
             global $wpdb;
@@ -281,17 +329,79 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $time = bp_core_current_time();
 
-            // Updating users unread counters in local db
-            $wpdb->prepare(
-            "UPDATE " . bm_get_table('recipients') . " 
+            $wpdb->query( $wpdb->prepare(
+            "UPDATE " . bm_get_table('recipients') . "
             SET unread_count = 0,
             last_read = %s,
             last_delivered = %s
             WHERE thread_id = %d",
-            $time, $time, $thread_id );
+            $time, $time, $thread_id ) );
+
+            $wpdb->query( $wpdb->prepare( "DELETE FROM `" . bm_get_table('mentions') . "` WHERE `thread_id` = %d", $thread_id ) );
 
             do_action( 'better_messages_thread_updated', $thread_id );
             do_action( 'better_messages_thread_cleared', $thread_id );
+        }
+
+        public function delete_message_files( $message_id, $attachment_ids ){
+            foreach( (array) $attachment_ids as $attachment_id ){
+                $attachment_id = (int) $attachment_id;
+
+                if ( $attachment_id <= 0 ) {
+                    continue;
+                }
+
+                $message_refs = get_post_meta( $attachment_id, 'bp-better-messages-message-id' );
+                if( count( $message_refs ) > 1 ) {
+                    delete_post_meta( $attachment_id, 'bp-better-messages-message-id', $message_id );
+                } else {
+                    $file_path = get_attached_file( $attachment_id );
+                    wp_delete_attachment( $attachment_id, true );
+                    if ( $file_path ) {
+                        Better_Messages()->files->cleanup_empty_directories( $file_path );
+                    }
+                }
+            }
+        }
+
+        public function get_message_attachment_ids( $message_id ){
+            global $wpdb;
+
+            $message_id = (int) $message_id;
+            $listed     = $this->get_message_meta( $message_id, 'attachments', true );
+            $candidates = is_array( $listed ) ? array_keys( $listed ) : array();
+
+            foreach ( array( 'bpbm_voice_messages', 'bpbm_video_messages' ) as $meta_key ) {
+                $candidates[] = $this->get_message_meta( $message_id, $meta_key, true );
+            }
+
+            $candidates = array_values( array_unique( array_filter( array_map( 'intval', $candidates ), function ( $id ) {
+                return $id > 0;
+            } ) ) );
+
+            if ( $message_id <= 0 || empty( $candidates ) ) {
+                return array();
+            }
+
+            $placeholders = implode( ',', array_fill( 0, count( $candidates ), '%d' ) );
+
+            return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
+                "SELECT `posts`.`ID`
+                 FROM `{$wpdb->posts}` `posts`
+                 INNER JOIN `{$wpdb->postmeta}` `marker`
+                     ON `posts`.`ID` = `marker`.`post_id`
+                     AND `marker`.`meta_key` = 'bp-better-messages-attachment'
+                     AND `marker`.`meta_value` = '1'
+                 INNER JOIN `{$wpdb->postmeta}` `link`
+                     ON `posts`.`ID` = `link`.`post_id`
+                     AND `link`.`meta_key` = 'bp-better-messages-message-id'
+                     AND `link`.`meta_value` = %s
+                 WHERE `posts`.`ID` IN ({$placeholders})
+                 AND `posts`.`post_type` = 'attachment'
+                 AND `posts`.`post_status` IN ('inherit','private')
+                 GROUP BY `posts`.`ID`",
+                array_merge( array( (string) $message_id ), $candidates )
+            ) ) );
         }
 
         public function delete_message( $message_id, $thread_id = false, $update_thread = true, $deleteMethod = null ){
@@ -309,36 +419,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             do_action( 'better_messages_before_message_delete', $message_id, $thread_id, $deleteMethod );
 
-            $sql = $wpdb->prepare("SELECT {$wpdb->posts}.ID
-                    FROM {$wpdb->posts}
-                    INNER JOIN {$wpdb->postmeta}
-                    ON ( {$wpdb->posts}.ID = {$wpdb->postmeta}.post_id )
-                    INNER JOIN {$wpdb->postmeta} AS mt1
-                    ON ( {$wpdb->posts}.ID = mt1.post_id )
-                    WHERE 1=1
-                    AND ( ( {$wpdb->postmeta}.meta_key = 'bp-better-messages-attachment'
-                            AND {$wpdb->postmeta}.meta_value = '1' )
-                        AND ( mt1.meta_key = 'bp-better-messages-message-id'
-                            AND mt1.meta_value = %d ) )
-                    AND {$wpdb->posts}.post_type = 'attachment'
-                    AND (({$wpdb->posts}.post_status = 'inherit'))
-                    GROUP BY {$wpdb->posts}.ID
-                    ORDER BY {$wpdb->posts}.post_date DESC", $message_id);
+            $attachments = $this->get_message_attachment_ids( $message_id );
 
-            $attachments = $wpdb->get_col( $sql );
-
-            foreach( $attachments as $attachment_id ){
-                $message_refs = get_post_meta( $attachment_id, 'bp-better-messages-message-id' );
-                if( count( $message_refs ) > 1 ) {
-                    delete_post_meta( $attachment_id, 'bp-better-messages-message-id', $message_id );
-                } else {
-                    $file_path = get_attached_file( $attachment_id );
-                    wp_delete_attachment( $attachment_id, true );
-                    if ( $file_path ) {
-                        Better_Messages()->files->cleanup_empty_directories( $file_path );
-                    }
-                }
+            if ( $deleteMethod !== 'replace' ) {
+                $attachments = array_values( array_unique( array_merge( $attachments, Better_Messages()->moderation->review_copy_files( $message_id ) ) ) );
             }
+
+            $this->delete_message_files( $message_id, $attachments );
 
             if( $deleteMethod === 'replace' ) {
                 Better_Messages()->functions->update_message([
@@ -354,7 +441,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $time = Better_Messages()->functions->get_microtime();
 
                 $sql = $wpdb->prepare("UPDATE `" . bm_get_table('recipients') . "`
-                SET unread_count = GREATEST(unread_count - 1, 0), 
+                SET unread_count = IF(unread_count < 0, unread_count, GREATEST(unread_count - 1, 0)),
                     last_update = %d
                 WHERE `thread_id` = %d
                 AND `last_read` < ( SELECT date_sent FROM `" . bm_get_table('messages') . "` WHERE `id` = %d )", $time, $thread_id, $message_id );
@@ -365,6 +452,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $wpdb->query($sql);
                 $sql = $wpdb->prepare("DELETE FROM `" . bm_get_table('meta') . "` WHERE bm_message_id = %d", $message_id);
                 $wpdb->query($sql);
+
+                $this->forget_emptied_thread( $message->thread_id );
 
                 do_action('bp_better_messages_message_deleted', $message_id );
 
@@ -403,8 +492,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $time = Better_Messages()->functions->get_microtime();
 
-            $sql = $wpdb->prepare("UPDATE " . bm_get_table('recipients') . " 
-                SET unread_count = GREATEST(unread_count - %d, 0), 
+            $sql = $wpdb->prepare("UPDATE " . bm_get_table('recipients') . "
+                SET unread_count = IF(unread_count < 0, unread_count, GREATEST(unread_count - %d, 0)),
                 last_update = %d
                 WHERE `thread_id` = %d
                 AND `user_id` IN (" . implode(',', $user_ids ) . ")
@@ -461,6 +550,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                         return Better_Messages_Fluent_Community_Spaces::instance()->user_can_moderate( $group_id, $user_id );
                     }
                 }
+
+                if( class_exists('Better_Messages_Profile_Grid_Groups') ) {
+                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'pg_group_id');
+                    if( !! $group_id ){
+                        return Better_Messages_Profile_Grid_Groups::instance()->user_can_moderate( $group_id, $user_id );
+                    }
+                }
             }
 
             if( $type === 'thread' ) {
@@ -471,6 +567,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
                     if( count( $moderators ) > 0 ){
                         return in_array( intval($user_id), $moderators );
+                    } else if ( metadata_exists( 'bm_thread', $thread_id, 'moderators' ) ) {
+                        return false;
+                    } else if ( ( $stored = $this->get_thread( $thread_id ) ) && $stored->type !== 'thread' ) {
+                        return false;
                     } else {
                         global $wpdb;
 
@@ -482,6 +582,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                             ORDER BY `" . bm_get_table('messages') . "`.`created_at` ASC
                             LIMIT 0, 1
                         ", $thread_id ));
+
+                        if( $admin_user === 0 ){
+                            return false;
+                        }
 
                         Better_Messages()->functions->add_moderator( $thread_id, $admin_user );
 
@@ -530,19 +634,23 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 LIMIT 0, 1
             ", $thread_id ) );
 
+            $subject = Better_Messages()->encryption->open_subject( $subject, $thread_id );
+
             return $this->clean_no_subject( wp_unslash( esc_attr( $subject )) );
         }
 
         public function change_thread_subject($thread_id, $new_subject){
             global $wpdb;
 
-            $old_subject = $wpdb->get_var( $wpdb->prepare( "SELECT subject FROM " . bm_get_table('threads') . " WHERE id = %d LIMIT 1", $thread_id ) );
+            $old_subject = Better_Messages()->encryption->open_subject( $wpdb->get_var( $wpdb->prepare( "SELECT subject FROM " . bm_get_table('threads') . " WHERE id = %d LIMIT 1", $thread_id ) ), $thread_id );
 
             $wpdb->update(
                 bm_get_table('threads'),
-                array( 'subject' => $new_subject ),
+                array( 'subject' => Better_Messages()->encryption->seal_subject( $new_subject, $thread_id ) ),
                 array( 'id' => $thread_id ), array( '%s' ), array( '%d' )
             );
+
+            Better_Messages()->encryption->index_subject( $thread_id, $new_subject );
 
             do_action( 'better_messages_thread_updated', $thread_id );
             do_action( 'better_messages_info_changed', $thread_id );
@@ -555,11 +663,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
 
-        /**
-         * @param $user_id
-         * @param $exclude_threads
-         * @return array
-         */
         public function get_threads($user_id = false )
         {
             if( $user_id === false ) $user_id = Better_Messages()->functions->get_current_user_id();
@@ -586,11 +689,37 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function get_message( $message_id ){
             global $wpdb;
 
-            return $wpdb->get_row( $wpdb->prepare( "
+            return Better_Messages()->encryption->open_row( $wpdb->get_row( $wpdb->prepare( "
             SELECT *
             FROM  " . bm_get_table('messages') . "
             WHERE `id` = %d
-            ", $message_id ) );
+            ", $message_id ) ) );
+        }
+
+        public function get_valid_reply_to( $value, $thread_id, $new_thread = false ){
+            if( $new_thread || (int) $thread_id <= 0 ){
+                return 0;
+            }
+
+            if( is_int( $value ) ){
+                $message_id = $value;
+            } else if( is_string( $value ) && $value !== '' && ctype_digit( $value ) ){
+                $message_id = (int) $value;
+            } else {
+                return 0;
+            }
+
+            if( $message_id <= 0 ){
+                return 0;
+            }
+
+            $replied = $this->get_message( $message_id );
+
+            if( ! $replied || (int) $replied->thread_id !== (int) $thread_id ){
+                return 0;
+            }
+
+            return $message_id;
         }
 
         public function get_messages( $thread_id, $message = false, $action = 'last_messages', $count = 50 ){
@@ -634,7 +763,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     break;
             }
 
-            return $wpdb->get_results( $query );
+            return Better_Messages()->encryption->open_rows( $wpdb->get_results( $query ) );
         }
 
         public function is_message_starred( $message_id, $user_id ){
@@ -654,6 +783,14 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $recipients = false;
             if( $cache ){
                 $recipients = wp_cache_get( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
+
+                if ( is_array( $recipients ) && ! empty( $recipients ) ) {
+                    $first = current( $recipients );
+
+                    if ( ! is_object( $first ) || ! isset( $first->user_id ) || ! is_int( $first->user_id ) ) {
+                        $recipients = false;
+                    }
+                }
             }
 
             if ( false === $recipients ) {
@@ -669,23 +806,12 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $results    = $wpdb->get_results( $sql );
 
                 foreach ( (array) $results as $recipient ) {
-                    $recipients[ $recipient->user_id ] = $recipient;
+                    $recipients[ $recipient->user_id ] = (object) array_map( 'intval', (array) $recipient );
                 }
 
                 wp_cache_set( 'bm_thread_recipients_' . $thread_id, $recipients, 'bm_messages' );
             }
 
-            // Cast all items from the messages DB table as integers.
-            foreach ( (array) $recipients as $key => $data ) {
-                $recipients[ $key ] = (object) array_map( 'intval', (array) $data );
-            }
-
-            /**
-             * Filters the recipients of a message thread.
-             *
-             * @param array $recipients Array of recipient objects.
-             * @param int   $thread_id  ID of the current thread.
-             */
             return apply_filters( 'bm_messages_thread_get_recipients', $recipients, $thread_id );
         }
 
@@ -724,15 +850,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return array_merge( $sorted, $missing );
         }
 
-        /**
-         * Get all thread user ids including currently logged-in user
-         *
-         * @param int $thread_id
-         * @param boolean $cache
-         * @return array
-         *
-         * @since 2.0.55
-         */
         public function get_recipients_ids( int $thread_id, bool $cache = true ): array
         {
             $recipients = $this->get_recipients( $thread_id, $cache );
@@ -905,8 +1022,15 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
             }
 
-            if( Better_Messages()->settings['chatPage'] !== '0' ){
-                return get_permalink( Better_Messages()->settings['chatPage'] );
+            if( is_numeric( Better_Messages()->settings['chatPage'] ) && Better_Messages()->settings['chatPage'] !== '0' ){
+                $chat_page_id = (int) Better_Messages()->settings['chatPage'];
+
+                if( Better_Messages()->notifications->is_sending_notifications() && has_filter( 'wpml_user_language' ) ){
+                    $chat_page_id = (int) apply_filters( 'wpml_object_id', $chat_page_id, 'page', true );
+                }
+
+                $chat_page_link = get_permalink( $chat_page_id );
+                return $chat_page_link ? $chat_page_link : '';
             }
 
             if( is_user_logged_in() || wp_doing_cron() ) {
@@ -937,18 +1061,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             if ( !isset( $processedUrls ) ) $processedUrls = array();
 
-            $message = apply_filters( 'bp_better_messages_pre_format_message', $message, $message_id, $context, $user_id );
+            if ( Better_Messages_Encryption::is_sealed( $message ) ) {
+                $stored  = $message_id ? $this->get_message( $message_id ) : null;
+                $message = $stored && ! Better_Messages_Encryption::is_sealed( $stored->message ) ? $stored->message : Better_Messages_Encryption::unreadable();
+            }
 
-            // Removing slashes
-            //$message = wp_unslash( $message );
+            $message = apply_filters( 'bp_better_messages_pre_format_message', $message, $message_id, $context, $user_id );
 
             if ( $context == 'site' ) {
                 $message = $this->truncate( $message, 100 );
             } else {
-                // New line to html <br>
-                //var_dump( 'before', $message );
-                //$message = nl2br( $message );
-                //var_dump( 'after', $message );
             }
 
             $message = apply_filters( 'bp_better_messages_after_format_message', $message, $message_id, $context, $user_id );
@@ -1004,6 +1126,88 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $content;
         }
 
+        public function markdown_to_plain_text( $text ) {
+            static $converted = array();
+
+            $text = (string) $text;
+
+            if ( $text === '' || strlen( $text ) > 20000 ) {
+                return $text;
+            }
+
+            if ( isset( $converted[ $text ] ) ) {
+                return $converted[ $text ];
+            }
+
+            $lines = preg_split( "/\r\n|\r|\n/", $text );
+            $out   = array();
+            $fence = false;
+
+            foreach ( $lines as $line ) {
+                if ( preg_match( '/^ {0,3}(`{3,}|~{3,})/', $line ) ) {
+                    $fence = ! $fence;
+                    continue;
+                }
+
+                if ( $fence || strlen( $line ) > 2000 ) {
+                    $out[] = $line;
+                    continue;
+                }
+
+                $line = preg_replace( '/^( {0,3})#{1,6} +(.*?)(?: +#+ *)?$/', '$1$2', $line );
+                $line = preg_replace( '/^ {0,3}> ?/', '', $line );
+
+                $line = preg_replace_callback( '/(!?)\[((?:\\\\.|[^\\\\\]])*)\]\(\s*<?([^\s)>]+)>?\s*\)/', function ( $match ) {
+                    $label = trim( preg_replace( '/\\\\([\\\\\[\]])/', '$1', $match[2] ) );
+                    $href  = $match[3];
+
+                    if ( $match[1] === '!' ) {
+                        return $label;
+                    }
+
+                    $shown = preg_match( '/^(mailto|tel):/i', $href ) ? preg_replace( '/^(mailto|tel):/i', '', $href ) : $href;
+
+                    if ( $label === '' || $label === $href || $label === $shown || 'https://' . $label === $href || 'http://' . $label === $href ) {
+                        return $shown;
+                    }
+
+                    return $label . ' (' . $shown . ')';
+                }, $line );
+
+                $urls = array();
+                $line = preg_replace_callback( '#(?:https?://|mailto:|tel:)[^\s()<>]+#i', function ( $match ) use ( &$urls ) {
+                    $urls[] = $match[0];
+                    return "\x1A" . ( count( $urls ) - 1 ) . "\x1A";
+                }, $line );
+
+                $line = preg_replace( '/`([^`]+)`/', '$1', $line );
+
+                $plain = preg_replace( '/(\*{1,3}|~~)(?=\S)(.*?\S)\1/u', '$2', $line );
+                if ( $plain !== null ) {
+                    $line = $plain;
+                }
+
+                $plain = preg_replace( '/(^|[^\p{L}\p{N}_])(_{1,3})(?=\S)(.*?\S)\2(?![\p{L}\p{N}_])/u', '$1$3', $line );
+                if ( $plain !== null ) {
+                    $line = $plain;
+                }
+
+                $line = preg_replace_callback( '/\x1A(\d+)\x1A/', function ( $match ) use ( $urls ) {
+                    return isset( $urls[ (int) $match[1] ] ) ? $urls[ (int) $match[1] ] : '';
+                }, $line );
+
+                $out[] = $line;
+            }
+
+            if ( count( $converted ) >= 20 ) {
+                $converted = array();
+            }
+
+            $converted[ $text ] = implode( "\n", $out );
+
+            return $converted[ $text ];
+        }
+
         public function message_text_length( $content ) {
             $text = html_entity_decode( (string) $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
             $text = trim( wp_strip_all_tags( $text ) );
@@ -1024,7 +1228,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
 
         function truncate( $text, $length ) {
-            $is_sticker  = strpos( $text, '<span class="bpbm-sticker">', 0 ) === 0;
+            $is_sticker  = ( strpos( $text, '<span class="bm-sticker">', 0 ) === 0 || strpos( $text, '<span class="bpbm-sticker">', 0 ) === 0 );
             $file_icon   = strpos( $text, '<i class="fas fa-file">' );
             $is_file     = $file_icon !== false;
             $bottom_html = false;
@@ -1077,10 +1281,231 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     $user_id = 0;
                 }
 
-                return apply_filters( 'bp_better_messages_display_name', $name, $user_id );
+                return $this->sanitize_display_name( apply_filters( 'bp_better_messages_display_name', $name, $user_id ) );
             } else {
-                return apply_filters( 'better_messages_guest_display_name', "", $user_id );
+                return $this->sanitize_display_name( apply_filters( 'better_messages_guest_display_name', "", $user_id ) );
             }
+        }
+
+        public function display_name_allowed_html(){
+            $global = array(
+                'class'  => true,
+                'id'     => true,
+                'title'  => true,
+                'style'  => true,
+                'dir'    => true,
+                'lang'   => true,
+                'role'   => true,
+                'data-*' => true,
+                'aria-*' => true,
+            );
+
+            $allowed = array(
+                'img'    => array_merge( $global, array( 'src' => true, 'srcset' => true, 'sizes' => true, 'alt' => true, 'width' => true, 'height' => true, 'loading' => true, 'decoding' => true ) ),
+                'a'      => array_merge( $global, array( 'href' => true, 'target' => true, 'rel' => true ) ),
+                'abbr'   => $global,
+                'b'      => $global,
+                'bdi'    => $global,
+                'br'     => array(),
+                'em'     => $global,
+                'i'      => $global,
+                'mark'   => $global,
+                's'      => $global,
+                'small'  => $global,
+                'span'   => $global,
+                'strong' => $global,
+                'sub'    => $global,
+                'sup'    => $global,
+                'u'      => $global,
+            );
+
+            return apply_filters( 'better_messages_display_name_allowed_html', $allowed );
+        }
+
+        private function display_name_attribute_allowed( $allowed_for_tag, $attribute ){
+            $attribute = strtolower( $attribute );
+
+            if( strpos( $attribute, 'on' ) === 0 ) return false;
+            if( $attribute === 'srcdoc' || $attribute === 'formaction' ) return false;
+
+            if( ! empty( $allowed_for_tag[ $attribute ] ) ) return true;
+
+            foreach( $allowed_for_tag as $pattern => $enabled ){
+                if( empty( $enabled ) ) continue;
+                if( substr( $pattern, -1 ) !== '*' ) continue;
+                if( strpos( $attribute, substr( $pattern, 0, -1 ) ) === 0 ) return true;
+            }
+
+            return false;
+        }
+
+        private static $display_name_cache = array();
+
+        private static $display_name_dropped_tags = array(
+            'script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet',
+            'template', 'noscript', 'svg', 'math', 'link', 'meta', 'base', 'title',
+            'form', 'input', 'textarea', 'select', 'button', 'option',
+            'audio', 'video', 'source', 'track', 'canvas', 'portal', 'dialog',
+        );
+
+        private static $display_name_control_classes = array(
+            'bm-pm-button', 'bpbm-pm-button', 'bm-lc-button', 'bm-self-button',
+        );
+
+        private function strip_display_name_controls( $html ){
+            if( stripos( $html, 'class' ) === false ) return $html;
+
+            return preg_replace_callback( '/(\sclass\s*=\s*)(["\'])(.*?)\2/is', function( $match ){
+                $tokens = preg_split( '/\s+/', trim( $match[3] ) );
+                $kept   = array();
+
+                foreach( $tokens as $token ){
+                    if( $token === '' ) continue;
+                    if( in_array( strtolower( $token ), self::$display_name_control_classes, true ) ) continue;
+                    $kept[] = $token;
+                }
+
+                if( empty( $kept ) ) return '';
+
+                return $match[1] . $match[2] . implode( ' ', $kept ) . $match[2];
+            }, $html );
+        }
+
+        public function sanitize_display_name( $name ){
+            $name = (string) $name;
+
+            if( $name === '' ) return '';
+
+            $key = md5( $name );
+
+            if( isset( self::$display_name_cache[ $key ] ) ){
+                return self::$display_name_cache[ $key ];
+            }
+
+            $result = $this->strip_display_name_controls( $this->build_sanitized_display_name( $name ) );
+
+            if( count( self::$display_name_cache ) > 500 ){
+                self::$display_name_cache = array();
+            }
+
+            self::$display_name_cache[ $key ] = $result;
+
+            return $result;
+        }
+
+        private function build_sanitized_display_name( $name ){
+            for( $pass = 0; $pass < 5; $pass ++ ){
+                $decoded = html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+                if( $decoded === $name ) break;
+                $name = $decoded;
+            }
+
+            if( strpos( $name, '<' ) === false ){
+                return esc_html( $name );
+            }
+
+            $name = preg_replace( '#<(?![a-zA-Z!?]|/[a-zA-Z])#', '&lt;', $name );
+
+            $allowed = $this->display_name_allowed_html();
+
+            if( ! class_exists( 'DOMDocument' ) ){
+                return wp_kses( $name, $allowed );
+            }
+
+            $document = new DOMDocument();
+            $internal = libxml_use_internal_errors( true );
+
+            $loaded = $document->loadHTML(
+                '<?xml encoding="UTF-8"?><html><body>' . $name . '</body></html>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+
+            libxml_clear_errors();
+            libxml_use_internal_errors( $internal );
+
+            $body = $loaded ? $document->getElementsByTagName( 'body' )->item( 0 ) : null;
+
+            if( ! $body ){
+                return wp_kses( $name, $allowed );
+            }
+
+            $surviving = array();
+
+            $this->scrub_display_name_node( $body, $allowed, $surviving );
+
+            $html = '';
+
+            foreach( $body->childNodes as $child ){
+                $html .= $document->saveHTML( $child );
+            }
+
+            foreach( $surviving as $tag => $attributes ){
+                $allowed[ $tag ] = isset( $allowed[ $tag ] ) ? array_merge( $allowed[ $tag ], $attributes ) : $attributes;
+            }
+
+            return wp_kses( $html, $allowed );
+        }
+
+        private function scrub_display_name_node( $node, $allowed, &$surviving ){
+            $children = array();
+
+            foreach( $node->childNodes as $child ){
+                $children[] = $child;
+            }
+
+            foreach( $children as $child ){
+                if( $child->nodeType === XML_COMMENT_NODE || $child->nodeType === XML_PI_NODE ){
+                    $node->removeChild( $child );
+                    continue;
+                }
+
+                if( $child->nodeType !== XML_ELEMENT_NODE ) continue;
+
+                $tag = strtolower( $child->nodeName );
+
+                if( in_array( $tag, self::$display_name_dropped_tags, true ) ){
+                    $node->removeChild( $child );
+                    continue;
+                }
+
+                if( ! isset( $allowed[ $tag ] ) ){
+                    $this->scrub_display_name_node( $child, $allowed, $surviving );
+
+                    while( $child->firstChild ){
+                        $node->insertBefore( $child->firstChild, $child );
+                    }
+
+                    $node->removeChild( $child );
+                    continue;
+                }
+
+                $names = array();
+
+                foreach( $child->attributes as $attribute ){
+                    $names[] = $attribute->nodeName;
+                }
+
+                foreach( $names as $attribute_name ){
+                    if( ! $this->display_name_attribute_allowed( $allowed[ $tag ], $attribute_name ) ){
+                        $child->removeAttribute( $attribute_name );
+                        continue;
+                    }
+
+                    $surviving[ $tag ][ strtolower( $attribute_name ) ] = true;
+                }
+
+                $this->scrub_display_name_node( $child, $allowed, $surviving );
+            }
+        }
+
+        public function get_plain_name( $user_id ){
+            $user = $this->rest_user_item( $user_id, false );
+            $name = isset( $user['name'] ) ? (string) $user['name'] : '';
+            $name = wp_strip_all_tags( $name );
+            $name = wp_strip_all_tags( html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+            $name = preg_replace( '/\s+/u', ' ', $name );
+
+            return trim( $name );
         }
 
 
@@ -1092,6 +1517,20 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             return $user['avatar'];
+        }
+
+        public function avatar_url( $url ){
+            if( ! is_string( $url ) || $url === '' ){
+                return $url;
+            }
+
+            $url = html_entity_decode( $url, ENT_QUOTES, 'UTF-8' );
+
+            if( strpos( $url, '//' ) === 0 ){
+                $url = 'https://' . substr( $url, 2 );
+            }
+
+            return $url;
         }
 
         public function get_avatar($user_id, $size, $args = array()){
@@ -1122,7 +1561,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             );
 
             $r = wp_parse_args( $args, $defaults );
-            $r['class'] .= ' bpbm-avatar-user-id-' . $_user_id;
+            $r['class'] .= ' bm-avatar-user-id-' . $_user_id;
 
             extract( $r, EXTR_SKIP );
 
@@ -1146,6 +1585,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     )
             ), $r );
 
+            if( $r['html'] !== true ){
+                return $this->avatar_url( $avatar );
+            }
+
             if( strpos($avatar, '//', 0) === 0 ){
                 $avatar = 'https://' . substr( $avatar, 2 );
             }
@@ -1154,13 +1597,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
 
-        /**
-         * @param int $thread_id
-         * @param int $user_id
-         * @return bool
-         *
-         * @since 2.0.55
-         */
         public function is_user_participant(int $thread_id, int $user_id ): bool
         {
             if( ! $this->is_conversation_exists( $thread_id ) || ! $this->is_user_exists( $user_id ) ){
@@ -1176,20 +1612,12 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             ", $user_id, $thread_id));
         }
 
-        /**
-         * Add user to specific conversation
-         *
-         * @param int $thread_id
-         * @param int $user_id
-         * @return bool
-         */
         public function add_participant_to_thread( int $thread_id, int $user_id, string $context = '' ): bool
         {
             if( ! $this->is_conversation_exists( $thread_id ) || ! $this->is_user_exists( $user_id ) ){
                 return false;
             }
 
-            // Prevent adding AI bots to E2E encrypted threads
             if ( $user_id < 0 && class_exists( 'Better_Messages_E2E_Encryption' ) && Better_Messages_E2E_Encryption::is_e2e_thread( $thread_id ) ) {
                 if ( isset( Better_Messages()->ai ) && Better_Messages()->ai->get_bot_id_from_user( $user_id ) ) {
                     return false;
@@ -1198,10 +1626,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             global $wpdb;
 
-            $userIsParticipant = $this->is_user_participant( $thread_id, $user_id );
+            $added = $this->with_lock( 'thread_participants|' . $thread_id, function () use ( $wpdb, $thread_id, $user_id, $context ) {
+                if( $this->is_user_participant( $thread_id, $user_id ) ) {
+                    return false;
+                }
 
-            if( ! $userIsParticipant ) {
-                $return = $wpdb->insert(
+                if( ! apply_filters( 'better_messages_can_add_participant', true, $thread_id, $user_id, $context ) ) {
+                    return false;
+                }
+
+                return (bool) $wpdb->insert(
                     bm_get_table('recipients'),
                     array(
                         'user_id' => $user_id,
@@ -1210,23 +1644,18 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                         'is_deleted' => 0
                     )
                 );
+            } );
 
-                if( $return ) {
-                    do_action('better_messages_thread_updated', $thread_id);
-                    do_action('better_messages_info_changed', $thread_id, [ $user_id ] );
-                    do_action('better_messages_participant_added', $thread_id, $user_id, $context );
-                    return true;
-                }
+            if( $added ) {
+                do_action('better_messages_thread_updated', $thread_id);
+                do_action('better_messages_info_changed', $thread_id, [ $user_id ], [ 'added' => [ $user_id ] ] );
+                do_action('better_messages_participant_added', $thread_id, $user_id, $context );
+                return true;
             }
 
             return false;
         }
 
-        /**
-         * @param int $thread_id
-         * @param int $user_id
-         * @return bool
-         */
         public function remove_participant_from_thread(int $thread_id, int $user_id ): bool
         {
             if( ! $this->is_conversation_exists( $thread_id ) || ! $this->is_user_exists( $user_id ) ){
@@ -1238,18 +1667,28 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             global $wpdb;
 
-            $result = $wpdb->delete(
-                bm_get_table('recipients'),
-                array(
-                    'user_id' => $user_id,
-                    'thread_id' => $thread_id
-                ),
-                array( '%d', '%d' )
-            );
+            $result = $this->with_lock( 'thread_participants|' . $thread_id, function () use ( $wpdb, $thread_id, $user_id ) {
+                for ( $try = 1; ; $try++ ) {
+                    $deleted = $wpdb->delete(
+                        bm_get_table('recipients'),
+                        array(
+                            'user_id' => $user_id,
+                            'thread_id' => $thread_id
+                        ),
+                        array( '%d', '%d' )
+                    );
+
+                    if ( $deleted !== false || $try >= 3 || stripos( $wpdb->last_error, 'deadlock' ) === false ) {
+                        return $deleted;
+                    }
+
+                    usleep( 50000 );
+                }
+            } );
 
             if( $result ) {
                 do_action('better_messages_thread_updated', $thread_id);
-                do_action('better_messages_info_changed', $thread_id);
+                do_action('better_messages_info_changed', $thread_id, [], [ 'removed' => [ $user_id ] ] );
                 do_action('better_messages_participant_removed', $thread_id, $user_id );
                 return true;
             }
@@ -1277,17 +1716,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             if (empty($threads_excluded)) {
                 $threads_excluded = '0';
-            }
-
-            $bulk_excluded = $wpdb->get_col("
-                SELECT bjt.thread_id
-                FROM " . bm_get_table('bulk_job_threads') . " AS bjt
-                INNER JOIN " . bm_get_table('bulk_jobs') . " AS bj ON bj.id = bjt.job_id
-                WHERE bj.disable_reply = 1
-            ");
-
-            if ( ! empty( $bulk_excluded ) ) {
-                $threads_excluded .= ',' . implode( ',', array_map( 'intval', $bulk_excluded ) );
             }
 
             if( $exclude_deleted === null ){
@@ -1318,6 +1746,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             AND `threadsmeta`.`meta_value` IS NULL
             {$exclude_e2e_where}
             AND threads.id NOT IN (" . $threads_excluded . ")
+            AND NOT EXISTS (
+                SELECT 1
+                FROM " . bm_get_table('bulk_job_threads') . " AS bjt
+                INNER JOIN " . bm_get_table('bulk_jobs') . " AS bj ON bj.id = bjt.job_id
+                WHERE bjt.thread_id = threads.id
+                AND bj.disable_reply = 1
+            )
             GROUP BY recipients.thread_id
             HAVING COUNT(recipients.thread_id) = 2", $from, $to);
 
@@ -1337,7 +1772,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
 
                 if( ! $exclude_deleted ){
-                    // If deleted included, need to sort not deleted to be first
                     $sql = $wpdb->prepare("SELECT thread_id
                     FROM " . bm_get_table('recipients') . " as recipients
                     WHERE recipients.thread_id IN (" . implode( ',', $thread_ids ) . ")
@@ -1351,16 +1785,20 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $thread_ids;
         }
 
-        /**
-         * @param int $to
-         * @param int|null $from
-         * @param bool $create
-         * @param string $subject
-         * @return array
-         *
-         * @since 2.0.64
-         */
         public function get_private_conversation_id( int $to, ?int $from = null, bool $create = true, string $subject = '', $uniqueKey = null): array{
+            if( ! $create ) {
+                return $this->find_or_create_private_conversation( $to, $from, $create, $subject, $uniqueKey );
+            }
+
+            $pair = array( $to, (int) ( $from ?: $this->get_current_user_id() ) );
+            sort( $pair );
+
+            return $this->with_lock( 'private_conversation|' . implode( '|', $pair ) . '|' . (string) $uniqueKey, function () use ( $to, $from, $create, $subject, $uniqueKey ) {
+                return $this->find_or_create_private_conversation( $to, $from, $create, $subject, $uniqueKey );
+            } );
+        }
+
+        private function find_or_create_private_conversation( int $to, ?int $from, bool $create, string $subject, $uniqueKey ): array{
             if( ! Better_Messages()->functions->is_user_authorized() ) {
                 return [
                     'result' => 'not_allowed',
@@ -1395,7 +1833,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
             }
 
-            $can_start = $this->can_start_conversation( $from, [ $to ], $uniqueKey );
+            $creating  = $create && ( ! $uniqueKey || ! $this->find_unique_conversation_id( [ $from, $to ], $uniqueKey ) );
+            $can_start = $this->can_start_conversation( $from, [ $to ], $uniqueKey, $creating );
 
             if( $can_start['result'] === 'new_thread' && $create ){
                 if( ! $uniqueKey ){
@@ -1420,12 +1859,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $can_start;
         }
 
-        /**
-         * @param int $to
-         * @param int|null $from
-         * @param bool $create
-         * @return array
-         */
         public function get_pm_thread_id( int $to, ?int $from = null, bool $create = true, string $subject = '' ): array
         {
             return $this->get_private_conversation_id( $to, $from, $create, $subject );
@@ -1438,15 +1871,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
 
-        /**
-         * Create new empty conversation
-         *
-         * @param array $user_ids
-         * @param string $subject
-         * @return int
-         *
-         * @since 2.0.55
-         */
         public function create_new_conversation( array $user_ids, string $subject = '' ){
             if( ! is_array( $user_ids ) || count( $user_ids ) === 0 ){
                 return false;
@@ -1454,11 +1878,18 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             global $wpdb;
 
-            if( ! $wpdb->insert( bm_get_table('threads'), [ 'type' => 'thread', 'subject' => trim($subject) ], [ '%s', '%s' ] ) ){
+            $seal_subject = Better_Messages()->encryption->on() && '' !== trim( $subject );
+
+            if( ! $wpdb->insert( bm_get_table('threads'), [ 'type' => 'thread', 'subject' => $seal_subject ? '' : trim($subject) ], [ '%s', '%s' ] ) ){
                 return false;
             }
 
             $new_thread_id = (int) $wpdb->insert_id;
+
+            if ( $seal_subject ) {
+                $wpdb->update( bm_get_table('threads'), [ 'subject' => Better_Messages()->encryption->seal_subject( trim( $subject ), $new_thread_id ) ], [ 'id' => $new_thread_id ], [ '%s' ], [ '%d' ] );
+                Better_Messages()->encryption->index_subject( $new_thread_id, trim( $subject ) );
+            }
 
             $wpdb->query($wpdb->prepare("DELETE FROM " . bm_get_table('threadsmeta') . " WHERE `bm_thread_id` = %d", $new_thread_id));
             $wpdb->query($wpdb->prepare("DELETE FROM " . bm_get_table('recipients') . " WHERE `thread_id` = %d", $new_thread_id));
@@ -1475,21 +1906,41 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $new_thread_id;
         }
 
-        /**
-         * Get existing or creating new unique conversation based on unique key and user ids
-         *
-         * @param array  $user_ids
-         * @param string $unique_key
-         * @param string $subject
-         * @return int
-         *
-         * @since 2.0.67
-         */
         public function get_unique_conversation_id( array $user_ids, string $unique_key, string $subject = '' ){
             if( ! is_array( $user_ids ) || count( $user_ids ) === 0 ){
                 return false;
             }
 
+            $members = array_map( 'intval', array_unique( $user_ids ) );
+            sort( $members );
+
+            return $this->with_lock( 'unique_conversation|' . $unique_key . '|' . implode( '|', $members ), function () use ( $user_ids, $unique_key, $subject ) {
+                return $this->find_or_create_unique_conversation( $user_ids, $unique_key, $subject );
+            } );
+        }
+
+        public function find_unique_conversation_id( array $user_ids, string $unique_key ){
+            global $wpdb;
+
+            $user_ids = array_unique( array_map( 'intval', $user_ids ) );
+            $where    = [];
+            $args     = [ $unique_key . '|%' ];
+
+            foreach( $user_ids as $user_id ){
+                $where[] = "AND `meta_value` LIKE '%s'";
+                $args[]  = '%|' . $user_id . '|%';
+            }
+
+            return (int) $wpdb->get_var( $wpdb->prepare( "
+                SELECT `bm_thread_id`
+                FROM " . bm_get_table('threadsmeta') . "
+                WHERE `meta_key` = 'unique_tag'
+                AND `meta_value` LIKE %s
+                " . implode( ' ', $where ) . "
+                LIMIT 0, 1", $args ) );
+        }
+
+        private function find_or_create_unique_conversation( array $user_ids, string $unique_key, string $subject ){
             global $wpdb;
 
             $user_ids = array_unique( $user_ids );
@@ -1541,13 +1992,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $thread = $this->get_thread( $thread_id );
 
                 if( $thread ) {
-                    // Skip E2E threads when E2E is disabled globally,
-                    // so users can create a new non-encrypted conversation
                     if ( Better_Messages()->settings['e2eEncryption'] !== '1'
                         && class_exists( 'Better_Messages_E2E_Encryption' )
                         && Better_Messages_E2E_Encryption::is_e2e_thread( $thread_id )
                     ) {
-                        // Fall through to create new conversation below
                     } else {
                         return $thread_id;
                     }
@@ -1569,7 +2017,9 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             if( function_exists('bp_get_member_user_id') ) {
-                if( ! function_exists('bp_is_user_profile') || ! bp_is_user_profile() ) {
+                global $members_template;
+
+                if( ! empty( $members_template->in_the_loop ) ) {
                     $loop_user_id = bp_get_member_user_id();
                     if ( !! $loop_user_id ) return $loop_user_id;
                 }
@@ -1587,11 +2037,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return false;
         }
 
-        /**
-         * Check if conversation exists
-         * @param int $thread_id
-         * @return bool
-         */
         public function is_conversation_exists(int $thread_id ) : bool {
             $thread = $this->get_thread( $thread_id );
 
@@ -1602,11 +2047,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return false;
         }
 
-        /**
-         * Check if user exists
-         * @param int $user_id
-         * @return bool
-         */
         public function is_user_exists(int $user_id ) : bool {
             if( $user_id >= 0 ) {
                 $user = get_userdata($user_id);
@@ -1630,10 +2070,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function clean_string( $string )
         {
-            //$string = str_replace( PHP_EOL, ' ', $string );
-            //$string = preg_replace( '/[\r\n]+/', "\n", $string );
-            //$string = preg_replace( '/[ \t]+/', ' ', $string );
-            //$string = preg_replace( '<br>', '', $string );
             return trim($string);
         }
 
@@ -1652,16 +2088,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $default = 'rgb(0,0,0)';
 
-            //Return default if no color provided
             if(empty($color))
                 return $default;
 
-            //Sanitize $color if "#" is provided
             if ($color[0] == '#' ) {
                 $color = substr( $color, 1 );
             }
 
-            //Check if color has 6 or 3 characters and get values
             if (strlen($color) == 6) {
                 $hex = array( $color[0] . $color[1], $color[2] . $color[3], $color[4] . $color[5] );
             } elseif ( strlen( $color ) == 3 ) {
@@ -1670,10 +2103,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 return $default;
             }
 
-            //Convert hexadec to rgb
             $rgb =  array_map('hexdec', $hex);
 
-            //Check if opacity is set(rgba or rgb)
             if($opacity){
                 if(abs($opacity) > 1)
                     $opacity = 1.0;
@@ -1682,7 +2113,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $output = 'rgb('.implode(",",$rgb).')';
             }
 
-            //Return rgb(a) color string
             return $output;
         }
 
@@ -1702,20 +2132,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $undeleted;
         }
 
-        /**
-         * @param int $thread_id
-         * @return string
-         *
-         * @since 2.0.55
-         */
         public function get_conversation_layout(int $thread_id ){
-            $initialHeight = (int) apply_filters( 'bp_better_messages_max_height', Better_Messages()->settings['messagesHeight'] );
-            return '<div class="bp-messages-single-thread-wrap" style="height: ' . $initialHeight . 'px" data-thread-id="' . $thread_id . '">' . Better_Messages()->functions->container_placeholder() . '</div>';
+            $initialHeight = $this->initial_container_height();
+            return '<div class="bm-single-thread-wrap" style="height: ' . esc_attr( $initialHeight ) . '" data-thread-id="' . $thread_id . '">' . Better_Messages()->functions->container_placeholder() . '</div>';
         }
 
         public function get_page( $args = [] ){
             if (defined('WP_DEBUG') && true === WP_DEBUG) {
-                // some debug to add later
             } else {
                 error_reporting(0);
             }
@@ -1723,23 +2146,30 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             if( ! is_array( $args ) ) $args = [];
 
             $args = wp_parse_args( $args, [
-               'full_screen' => false
+               'full_screen' => false,
+               'host_sized'  => false
             ] );
-
-            $initialHeight = (int) apply_filters( 'bp_better_messages_max_height', Better_Messages()->settings['messagesHeight'] );
 
             $full_screen = $args['full_screen'] ? '1' : '0';
 
+            $host_sized = ! empty( $args['host_sized'] ) && 'false' !== $args['host_sized'] && '0' !== $args['host_sized'];
+            $host_sized = (bool) apply_filters( 'better_messages_host_sized_messenger', $host_sized, $args );
+
+            $class = 'bm-wrap-main' . ( $host_sized ? ' bm-host-sized' : '' );
+            $style = $host_sized ? '' : ' style="height: ' . esc_attr( $this->initial_container_height() ) . '"';
+
+            $fill = Better_Messages_Design::instance()->get_design_option( 'messengerFill', false )
+                ? ' data-fill-window="1"' : '';
+
             ob_start();
             do_action('bp_better_messages_before_main_template_rendered');
-            echo '<div class="bp-messages-wrap-main" style="height: ' . $initialHeight . 'px" data-full-screen="' . $full_screen . '">' . Better_Messages()->functions->container_placeholder( true ) . '</div>';
+            echo '<div class="' . $class . '"' . $style . $fill . ' data-full-screen="' . $full_screen . '">' . Better_Messages()->functions->container_placeholder( true ) . '</div>';
             do_action('bp_better_messages_after_main_template_rendered');
             return ob_get_clean();
         }
 
         public function get_group_page( $group_id ){
             if (defined('WP_DEBUG') && true === WP_DEBUG) {
-                // some debug to add later
             } else {
                 error_reporting(0);
             }
@@ -1747,13 +2177,11 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $thread_id = Better_Messages()->groups->get_group_thread_id( $group_id );
             ob_start();
             $is_in_groups_now = bm_bp_is_current_component('groups');
-            $initialHeight = (int) apply_filters( 'bp_better_messages_max_height', Better_Messages()->settings['messagesHeight'] );
+            $initialHeight = $this->initial_container_height();
             ?>
-            <div style="height:<?php echo $initialHeight; ?>px" class="bp-messages-wrap-group <?php if( $is_in_groups_now ) { echo 'bp-messages-group-thread'; }; ?> <?php Better_Messages()->functions->messages_classes($thread_id, 'group'); ?>" data-thread-id="<?php esc_attr_e($thread_id); ?>"><?php echo Better_Messages()->functions->container_placeholder(); ?></div>
+            <div style="height:<?php echo esc_attr( $initialHeight ); ?>" class="bm-wrap-group <?php if( $is_in_groups_now ) { echo 'bm-group-thread'; }; ?> <?php Better_Messages()->functions->messages_classes($thread_id, 'group'); ?>" data-thread-id="<?php esc_attr_e($thread_id); ?>"><?php echo Better_Messages()->functions->container_placeholder( false, 'group' ); ?></div>
             <?php
-            $content = ob_get_clean();
-
-            return Better_Messages()->functions->minify_html( $content );
+            return ob_get_clean();
         }
 
         public function get_threads_html( $user_id = null, $height = 400 ){
@@ -1762,8 +2190,88 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function get_conversations_layout( $height = 400 ){
             ob_start();
-            echo '<div class="bp-messages-wrap bm-threads-list" style="height:' . $height . 'px"></div>';
+            echo '<div class="bm-wrap bm-threads-list" style="height:' . $height . 'px"></div>';
             return ob_get_clean();
+        }
+
+        public function lock( $key, $timeout = 10 ) {
+            global $wpdb;
+
+            $name = 'bm_' . md5( DB_NAME . '|' . $wpdb->base_prefix . '|' . $key );
+            $got  = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, $timeout ) );
+
+            if ( $got === null ) {
+                return null;
+            }
+
+            return (int) $got === 1 ? $name : false;
+        }
+
+        public function unlock( $lock ) {
+            global $wpdb;
+
+            if ( is_string( $lock ) && $lock !== '' ) {
+                $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+            }
+        }
+
+        public function with_lock( $key, callable $work, $timeout = 10 ) {
+            $lock = $this->lock( $key, $timeout );
+
+            try {
+                return $work();
+            } finally {
+                $this->unlock( $lock );
+            }
+        }
+
+        public function hold_lock( $key, $timeout = 10 ) {
+            if ( isset( $this->held_locks[ $key ] ) ) {
+                return true;
+            }
+
+            $lock = $this->lock( $key, $timeout );
+
+            if ( ! is_string( $lock ) ) {
+                return $lock;
+            }
+
+            if ( empty( $this->held_locks ) ) {
+                add_action( 'shutdown', array( $this, 'release_held_locks' ), 0 );
+            }
+
+            $this->held_locks[ $key ] = $lock;
+
+            return true;
+        }
+
+        public function release_lock( $key ) {
+            if ( ! isset( $this->held_locks[ $key ] ) ) {
+                return;
+            }
+
+            $this->unlock( $this->held_locks[ $key ] );
+            unset( $this->held_locks[ $key ] );
+        }
+
+        public function release_held_locks() {
+            foreach ( $this->held_locks as $lock ) {
+                $this->unlock( $lock );
+            }
+
+            $this->held_locks = array();
+        }
+
+        public function claim_transient( $transient, $expiration ) {
+            return $this->with_lock( 'transient|' . $transient, function () use ( $transient, $expiration ) {
+                if ( get_transient( $transient ) ) {
+                    return false;
+                }
+
+                set_transient( $transient, 1, $expiration );
+
+                return true;
+            } );
         }
 
         public function get_thread_meta( $thread_id, $key = '' ) {
@@ -1801,6 +2309,28 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $retval;
         }
 
+        public function filter_client_message_meta( $meta ) {
+            if ( ! is_array( $meta ) ) {
+                return array();
+            }
+
+            $allowed = (array) apply_filters( 'better_messages_client_message_meta_keys', array(
+                'reply_to',
+                'location',
+                'e2eFileKeys'
+            ) );
+
+            $keys = array();
+
+            foreach ( $allowed as $key ) {
+                if ( is_string( $key ) || is_int( $key ) ) {
+                    $keys[ $key ] = true;
+                }
+            }
+
+            return array_intersect_key( $meta, $keys );
+        }
+
         public function get_user_muted_threads( $user_id ){
             if( Better_Messages()->settings['allowMuteThreads'] !== '1' ) {
                 return [];
@@ -1812,7 +2342,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $sql = $wpdb->prepare("SELECT thread_id
             FROM `" . bm_get_table('recipients') . "`
-            WHERE `is_muted` = 1 AND `user_id` = %d", $user_id);
+            WHERE `is_muted` IN (1, 4, 5) AND `user_id` = %d", $user_id);
 
             $results = $wpdb->get_col( $sql );
 
@@ -1826,34 +2356,29 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
 
-        /**
-         * @param int $thread_id
-         * @return BM_Thread | false
-         */
         public function get_thread(int $thread_id ){
             global $wpdb;
 
             $thread = wp_cache_get( 'thread_' . $thread_id, 'bm_messages' );
 
-            if( $thread ){
-                return $thread;
+            if( ! $thread ){
+                $thread = $wpdb->get_row( $wpdb->prepare("SELECT * FROM " . bm_get_table('threads') . " WHERE id = %d", $thread_id ) );
+
+                if( ! $thread ) {
+                    $thread = false;
+                }
+
+                wp_cache_set('thread_' . $thread_id, $thread, 'bm_messages');
             }
 
-            $thread = $wpdb->get_row( $wpdb->prepare("SELECT * FROM " . bm_get_table('threads') . " WHERE id = %d", $thread_id ) );
-
-            if( ! $thread ) {
-                $thread = false;
+            if ( $thread && isset( $thread->subject ) && Better_Messages_Encryption::is_sealed( $thread->subject ) ) {
+                $thread          = clone $thread;
+                $thread->subject = Better_Messages()->encryption->open_subject( $thread->subject, $thread_id );
             }
-
-            wp_cache_set('thread_' . $thread_id, $thread, 'bm_messages');
 
             return $thread;
         }
 
-        /**
-         * @param int $thread_id
-         * @return string
-         */
         public function get_thread_type( int $thread_id ): string {
             $thread_type = wp_cache_get( 'thread_' . $thread_id . '_type', 'bm_messages' );
 
@@ -1882,6 +2407,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 if( $is_valid_course ){
                     $thread_type = 'course';
                 }
+            } else if( $thread->type === 'booking' ) {
+                $thread_type = 'booking';
             } else {
                 $chat_id = Better_Messages()->functions->get_thread_meta($thread_id, 'chat_id');
 
@@ -1898,7 +2425,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function is_group_like_thread_type( $type ){
-            return $type === 'group' || $type === 'course';
+            return $type === 'group' || $type === 'course' || $type === 'booking';
         }
 
         public function get_thread_title( int $thread_id ){
@@ -2009,13 +2536,26 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $existence_sql = '( '
                 . '( bm_u.`ID` > 0 AND wp_u.`ID` IS NOT NULL )'
                 . ' OR ( bm_u.`ID` < 0 AND bm_g.`id` IS NOT NULL AND bm_g.`deleted_at` IS NULL'
-                .       ' AND ( bm_g.`ip` IS NULL OR bm_g.`ip` NOT LIKE %s ) )'
+                .       ' AND bm_g.`bot_id` = 0 )'
                 . ' )';
 
             if ( $mode === 'roles' ) {
-                $roles = isset( Better_Messages()->settings['widgetUsersRoles'] ) && is_array( Better_Messages()->settings['widgetUsersRoles'] )
-                    ? array_values( array_filter( array_map( 'strval', Better_Messages()->settings['widgetUsersRoles'] ) ) )
-                    : array();
+                $roles = $this->role_list_roles( 'widgetUsersRoles' );
+
+                if ( $this->role_list_mode( 'widgetUsersRoles' ) === 'restrict' ) {
+                    if ( empty( $roles ) ) return true;
+
+                    $placeholders = implode( ',', array_fill( 0, count( $roles ), '%s' ) );
+                    $sql = "SELECT 1 FROM `{$users_table}` bm_u
+                            LEFT JOIN `{$wpdb->users}` wp_u ON wp_u.`ID` = bm_u.`ID`
+                            LEFT JOIN `{$guests_table}` bm_g ON bm_g.`id` = -bm_u.`ID`
+                            WHERE {$existence_sql}
+                            AND NOT EXISTS ( SELECT 1 FROM `{$roles_table}` bm_rx WHERE bm_rx.`user_id` = bm_u.`ID` AND bm_rx.`role` IN ({$placeholders}) ){$exclude_self_sql}
+                            LIMIT 1";
+                    $found = $wpdb->get_var( $wpdb->prepare( $sql, $roles ) );
+                    return ! empty( $found );
+                }
+
                 if ( empty( $roles ) ) return false;
 
                 $placeholders = implode( ',', array_fill( 0, count( $roles ), '%s' ) );
@@ -2025,7 +2565,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                         INNER JOIN `{$roles_table}` bm_r ON bm_r.`user_id` = bm_u.`ID`
                         WHERE {$existence_sql} AND bm_r.`role` IN ({$placeholders}){$exclude_self_sql}
                         LIMIT 1";
-                $found = $wpdb->get_var( $wpdb->prepare( $sql, array_merge( array( 'ai-chat-bot-%' ), $roles ) ) );
+                $found = $wpdb->get_var( $wpdb->prepare( $sql, $roles ) );
                 return ! empty( $found );
             }
 
@@ -2040,7 +2580,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     LEFT JOIN `{$guests_table}` bm_g ON bm_g.`id` = -bm_u.`ID`
                     WHERE {$existence_sql} AND bm_u.`ID` IN ({$placeholders}){$exclude_self_sql}
                     LIMIT 1";
-            $found = $wpdb->get_var( $wpdb->prepare( $sql, array_merge( array( 'ai-chat-bot-%' ), $ids ) ) );
+            $found = $wpdb->get_var( $wpdb->prepare( $sql, $ids ) );
             return ! empty( $found );
         }
 
@@ -2081,8 +2621,24 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function user_has_chat_rooms( $user_id ) {
-            if ( $user_id === 0 ) return false;
+            if ( $user_id !== 0 ) {
+                return $this->scan_user_chat_rooms( $user_id );
+            }
 
+            $cached = get_transient( 'bm_guest_has_chat_rooms' );
+
+            if ( $cached === '1' || $cached === '0' ) {
+                return $cached === '1';
+            }
+
+            $has_rooms = $this->scan_user_chat_rooms( 0 );
+
+            set_transient( 'bm_guest_has_chat_rooms', $has_rooms ? '1' : '0', 10 * MINUTE_IN_SECONDS );
+
+            return $has_rooms;
+        }
+
+        private function scan_user_chat_rooms( $user_id ) {
             $display_mode = isset( Better_Messages()->settings['widgetChatRoomsDisplayMode'] )
                 ? Better_Messages()->settings['widgetChatRoomsDisplayMode']
                 : 'all';
@@ -2090,44 +2646,85 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 ? array_map( 'intval', Better_Messages()->settings['widgetChatRoomsIds'] )
                 : array();
 
+            if ( $display_mode === 'specific' && empty( $allowed_ids ) ) return false;
+
+            if ( ! isset( Better_Messages()->chats ) ) return false;
+            $chats = Better_Messages()->chats;
+
+            global $wpdb;
+
+            $joined_sql = "SELECT 1
+                FROM `" . bm_get_table( 'recipients' ) . "` `recipients`
+                INNER JOIN `" . bm_get_table( 'threadsmeta' ) . "` `meta`
+                    ON `meta`.`bm_thread_id` = `recipients`.`thread_id`
+                    AND `meta`.`meta_key` = 'chat_id'
+                INNER JOIN `{$wpdb->posts}` `posts`
+                    ON `posts`.`ID` = `meta`.`meta_value`
+                    AND `posts`.`post_type` = 'bpbm-chat'
+                    AND `posts`.`post_status` = 'publish'
+                WHERE `recipients`.`user_id` = %d";
+
+            $joined_params = array( $user_id );
+
+            if ( $display_mode === 'specific' ) {
+                $joined_sql .= ' AND `posts`.`ID` IN (' . implode( ',', array_map( 'intval', $allowed_ids ) ) . ')';
+            }
+
+            $joined_sql .= ' LIMIT 1';
+
+            if ( (bool) $wpdb->get_var( $wpdb->prepare( $joined_sql, $joined_params ) ) ) {
+                return true;
+            }
+
             $args = array(
                 'post_type'        => 'bpbm-chat',
                 'post_status'      => 'publish',
-                'posts_per_page'   => 100,
+                'posts_per_page'   => 200,
                 'fields'           => 'ids',
                 'no_found_rows'    => true,
                 'suppress_filters' => true,
             );
 
             if ( $display_mode === 'specific' ) {
-                if ( empty( $allowed_ids ) ) return false;
                 $args['post__in'] = $allowed_ids;
                 $args['orderby']  = 'post__in';
             }
 
-            if ( ! isset( Better_Messages()->chats ) ) return false;
-            $chats = Better_Messages()->chats;
+            foreach ( array( 'publish', 'draft' ) as $status ) {
+                $closed = $status === 'draft';
+                $args['post_status'] = $status;
+                $paged = 1;
 
-            global $wpdb;
-            $recipients_table = bm_get_table( 'recipients' );
+                while ( true ) {
+                    $args['paged'] = $paged;
 
-            $post_ids = get_posts( $args );
-            foreach ( $post_ids as $chat_id ) {
-                $thread_id = (int) $chats->get_chat_thread_id( $chat_id );
-                if ( ! $thread_id ) continue;
+                    $post_ids = get_posts( $args );
+                    if ( empty( $post_ids ) ) break;
 
-                if ( $user_id !== 0 ) {
-                    $is_joined = (bool) $wpdb->get_var( $wpdb->prepare(
-                        "SELECT 1 FROM `{$recipients_table}` WHERE `thread_id` = %d AND `user_id` = %d LIMIT 1",
-                        $thread_id, $user_id
-                    ) );
-                    if ( $is_joined ) return true;
-                }
+                    update_meta_cache( 'post', $post_ids );
 
-                if ( $chats->user_can_join( $user_id, $chat_id ) ) {
-                    return true;
+                    foreach ( $post_ids as $chat_id ) {
+                        if ( $closed && ! $chats->is_listed_while_closed( $chat_id ) ) continue;
+
+                        $listed = ! $chats->is_guest_kept_out( $user_id, $chat_id ) && ( $chats->is_ephemeral_chat( $chat_id )
+                            ? $chats->user_can_read( $user_id, $chat_id )
+                            : $chats->user_can_join( $user_id, $chat_id, $closed ) );
+
+                        if ( ! $listed && $closed && $user_id !== 0 ) {
+                            $listed = $this->is_user_participant( (int) $chats->get_chat_thread_id( $chat_id ), $user_id );
+                        }
+
+                        if ( $listed || $chats->is_shown_to_guest( $user_id, $chat_id ) ) {
+                            return true;
+                        }
+                    }
+
+                    if ( count( $post_ids ) < $args['posts_per_page'] ) break;
+
+                    $paged++;
                 }
             }
+
             return false;
         }
 
@@ -2161,7 +2758,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $item = [
                 'id'         => (string) $user_id,
                 'user_id'    => (int) $user_id,
-                'name'       => html_entity_decode( Better_Messages()->functions->get_name( $user_id ) ),
+                'name'       => Better_Messages()->functions->get_name( $user_id ),
                 'avatar'     => Better_Messages()->functions->get_avatar( $user_id, 100, ['html' => false] ),
                 'url'        => $url,
                 'verified'   => (int) $this->is_verified( $user_id ),
@@ -2193,14 +2790,15 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
             }
 
-            return apply_filters( 'better_messages_rest_user_item', $item, $user_id, $include_personal );
+            $item = apply_filters( 'better_messages_rest_user_item', $item, $user_id, $include_personal );
+
+            if( isset( $item['name'] ) ){
+                $item['name'] = $this->sanitize_display_name( $item['name'] );
+            }
+
+            return $item;
         }
 
-        /**
-         * Build encrypted and HMAC-signed user profile for WebSocket server caching.
-         * The server stores the encrypted data opaquely and verifies the signature
-         * before caching to prevent client-side tampering.
-         */
         public function build_ws_profile( $user_id, $user_data = null ) {
             if ( ! $user_data ) {
                 $user_data = $this->rest_user_item( $user_id, false );
@@ -2208,24 +2806,43 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $role_hashes = $this->get_user_role_hashes( $user_id );
 
-            $plaintext = [
-                'user_id'     => (int) $user_id,
-                'name'        => $user_data['name'],
-                'avatar'      => $user_data['avatar'],
-                'url'         => $user_data['url'] ?? '',
-                'verified'    => (int) ( $user_data['verified'] ?? 0 ),
-                'role_hashes' => $role_hashes,
-            ];
+            $sealing = Better_Messages_WebSocket()->relay_encryption_enabled();
+            $profile = $sealing ? Better_Messages_Relay_Keys()->profile( $user_id ) : null;
 
-            $hash = md5( json_encode( $plaintext ) );
+            if ( null !== $profile ) {
+                $encrypted = $profile['pd'];
+                $hash      = $profile['pdh'];
 
-            $encrypted = [
-                'user_id'  => (int) $user_id,
-                'name'     => Better_Messages_WebSocket()->encrypt_message_for_website( $user_data['name'] ),
-                'avatar'   => Better_Messages_WebSocket()->encrypt_message_for_website( $user_data['avatar'] ),
-                'url'      => $user_data['url'] ? Better_Messages_WebSocket()->encrypt_message_for_website( $user_data['url'] ) : '',
-                'verified' => (int) ( $user_data['verified'] ?? 0 ),
-            ];
+                unset( $encrypted['role_hashes'] );
+            } else if ( $sealing ) {
+                $encrypted = [
+                    'user_id'  => (int) $user_id,
+                    'verified' => (int) ( $user_data['verified'] ?? 0 ),
+                ];
+
+                $hash = md5( json_encode( [ (int) $user_id, $role_hashes ] ) );
+            } else {
+                $plaintext = [
+                    'user_id'     => (int) $user_id,
+                    'name'        => $user_data['name'],
+                    'avatar'      => $user_data['avatar'],
+                    'url'         => $user_data['url'] ?? '',
+                    'verified'    => (int) ( $user_data['verified'] ?? 0 ),
+                    'role_hashes' => $role_hashes,
+                ];
+
+                $bot = ! empty( $user_data['is_bot'] ) ? [ 'is_bot' => 1, 'botActive' => (int) ( $user_data['botActive'] ?? 0 ) ] : [];
+
+                $hash = md5( json_encode( $plaintext + $bot ) );
+
+                $encrypted = [
+                    'user_id'  => (int) $user_id,
+                    'name'     => $user_data['name'],
+                    'avatar'   => $user_data['avatar'],
+                    'url'      => $user_data['url'] ? $user_data['url'] : '',
+                    'verified' => (int) ( $user_data['verified'] ?? 0 ),
+                ] + $bot;
+            }
 
             if ( isset( $user_data['status'] ) ) {
                 $encrypted['status'] = $user_data['status'];
@@ -2275,8 +2892,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         private function role_hash_secret() {
             $license_secret = '';
-            if ( class_exists( 'Better_Messages_WebSocket' ) ) {
-                $license_secret = (string) Better_Messages_WebSocket()->secret_key;
+            if ( class_exists( 'Better_Messages_License' ) ) {
+                $license_secret = (string) Better_Messages_License::instance()->get_key();
             }
             if ( $license_secret !== '' ) return $license_secret;
             return wp_salt( 'auth' );
@@ -2415,15 +3032,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             if(trim($input) === "") return $input;
             return preg_replace(
                 array(
-                    // Remove comment(s)
                     '#\s*("(?:[^"\\\]++|\\\.)*+"|\'(?:[^\'\\\\]++|\\\.)*+\')\s*|\s*\/\*(?!\!|@cc_on)(?>[\s\S]*?\*\/)\s*|\s*(?<![\:\=])\/\/.*(?=[\n\r]|$)|^\s*|\s*$#',
-                    // Remove white-space(s) outside the string and regex
                     '#("(?:[^"\\\]++|\\\.)*+"|\'(?:[^\'\\\\]++|\\\.)*+\'|\/\*(?>.*?\*\/)|\/(?!\/)[^\n\r]*?\/(?=[\s.,;]|[gimuy]|$))|\s*([!%&*\(\)\-=+\[\]\{\}|;:,.<>?\/])\s*#s',
-                    // Remove the last semicolon
                     '#;+\}#',
-                    // Minify object attribute(s) except JSON attribute(s). From `{'foo':'bar'}` to `{foo:'bar'}`
                     '#([\{,])([\'])(\d+|[a-z_][a-z0-9_]*)\2(?=\:)#i',
-                    // --ibid. From `foo['bar']` to `foo.bar`
                     '#([a-z0-9_\)\]])\[([\'"])([a-z_][a-z0-9_]*)\2\]#i'
                 ),
                 array(
@@ -2440,26 +3052,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             if(trim($input) === "") return $input;
             return preg_replace(
                 array(
-                    // Remove comment(s)
                     '#("(?:[^"\\\]++|\\\.)*+"|\'(?:[^\'\\\\]++|\\\.)*+\')|\/\*(?!\!)(?>.*?\*\/)|^\s*|\s*$#s',
-                    // Remove unused white-space(s)
                     '#("(?:[^"\\\]++|\\\.)*+"|\'(?:[^\'\\\\]++|\\\.)*+\'|\/\*(?>.*?\*\/))|\s*+;\s*+(})\s*+|\s*+([*$~^|]?+=|[{};,>~]|\s(?![0-9\.])|!important\b)\s*+|([[(:])\s++|\s++([])])|\s++(:)\s*+(?!(?>[^{}"\']++|"(?:[^"\\\]++|\\\.)*+"|\'(?:[^\'\\\\]++|\\\.)*+\')*+{)|^\s++|\s++\z|(\s)\s+#si',
-                    // Replace `0(cm|em|ex|in|mm|pc|pt|px|vh|vw|%)` with `0`
                     '#(?<=[\s:])(0)(cm|em|ex|in|mm|pc|pt|px|vh|vw|%)#si',
-                    // Replace `:0 0 0 0` with `:0`
                     '#:(0\s+0|0\s+0\s+0\s+0)(?=[;\}]|\!important)#i',
-                    // Replace `background-position:0` with `background-position:0 0`
                     '#(background-position):0(?=[;\}])#si',
-                    // Replace `0.6` with `.6`, but only when preceded by `:`, `,`, `-` or a white-space
                     '#(?<=[\s:,\-])0+\.(\d+)#s',
-                    // Minify string value
                     '#(\/\*(?>.*?\*\/))|(?<!content\:)([\'"])([a-z_][a-z0-9\-_]*?)\2(?=[\s\{\}\];,])#si',
                     '#(\/\*(?>.*?\*\/))|(\burl\()([\'"])([^\s]+?)\3(\))#si',
-                    // Minify HEX color code
                     '#(?<=[\s:,\-]\#)([a-f0-6]+)\1([a-f0-6]+)\2([a-f0-6]+)\3#i',
-                    // Replace `(border|outline):none` with `(border|outline):0`
                     '#(?<=[\{;])(border|outline):none(?=[;\}\!])#',
-                    // Remove empty selector(s)
                     '#(\/\*(?>.*?\*\/))|(^|[\{\}])(?:[^\s\{\}]+)\{\}#s'
                 ),
                 array(
@@ -2478,76 +3080,14 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $input);
         }
 
-        public function minify_html($input) {
-            if(trim($input) === "") return $input;
-
-            return $input;
-            // Remove extra white-space(s) between HTML attribute(s)
-
-            $input = preg_replace_callback('#<([^\/\s<>!]+)(?:\s+([^<>]*?)\s*|\s*)(\/?)>#s', function($matches) {
-                return '<' . $matches[1] . preg_replace('#([^\s=]+)(\=([\'"]?)(.*?)\3)?(\s+|$)#s', ' $1$2', $matches[2]) . $matches[3] . '>';
-            }, str_replace("\r", "", $input));
-
-            // Minify inline CSS declaration(s)
-            if(strpos($input, ' style=') !== false) {
-                $input = preg_replace_callback('#<([^<]+?)\s+style=([\'"])(.*?)\2(?=[\/\s>])#s', function($matches) {
-                    return '<' . $matches[1] . ' style=' . $matches[2] . $this->minify_css($matches[3]) . $matches[2];
-                }, $input);
-            }
-            if(strpos($input, '</style>') !== false) {
-                $input = preg_replace_callback('#<style(.*?)>(.*?)</style>#is', function($matches) {
-                    return '<style' . $matches[1] .'>'. $this->minify_css($matches[2]) . '</style>';
-                }, $input);
-            }
-
-            if(strpos($input, '</script>') !== false) {
-                $input = preg_replace_callback('#<script(.*?)>(.*?)</script>#is', function($matches) {
-                    return '<script' . $matches[1] .'>'. $this->minify_js($matches[2]) . '</script>';
-                }, $input);
-            }
-
-            return preg_replace(
-                array(
-                    // t = text
-                    // o = tag open
-                    // c = tag close
-                    // Keep important white-space(s) after self-closing HTML tag(s)
-                    '#<(img|input)(>| .*?>)#s',
-                    // Remove a line break and two or more white-space(s) between tag(s)
-                    '#(<!--.*?-->)|(>)(?:\n*|\s{2,})(<)|^\s*|\s*$#s',
-                    '#(<!--.*?-->)|(?<!\>)\s+(<\/.*?>)|(<[^\/]*?>)\s+(?!\<)#s', // t+c || o+t
-                    '#(<!--.*?-->)|(<[^\/]*?>)\s+(<[^\/]*?>)|(<\/.*?>)\s+(<\/.*?>)#s', // o+o || c+c
-                    '#(<!--.*?-->)|(<\/.*?>)\s+(\s)(?!\<)|(?<!\>)\s+(\s)(<[^\/]*?\/?>)|(<[^\/]*?\/?>)\s+(\s)(?!\<)#s', // c+t || t+o || o+t -- separated by long white-space(s)
-                    '#(<!--.*?-->)|(<[^\/]*?>)\s+(<\/.*?>)#s', // empty tag
-                    '#<(img|input)(>| .*?>)<\/\1>#s', // reset previous fix
-                    '#(&nbsp;)&nbsp;(?![<\s])#', // clean up ...
-                    '#(?<=\>)(&nbsp;)(?=\<)#', // --ibid
-                    // Remove HTML comment(s) except IE comment(s)
-                    '#\s*<!--(?!\[if\s).*?-->\s*|(?<!\>)\n+(?=\<[^!])#s'
-                ),
-                array(
-                    '<$1$2</$1>',
-                    '$1$2$3',
-                    '$1$2$3',
-                    '$1$2$3$4$5',
-                    '$1$2$3$4$5$6$7',
-                    '$1$2$3',
-                    '<$1$2',
-                    '$1 ',
-                    '$1',
-                    ""
-                ),
-                $input);
-        }
-
         public function license_proposal( $return = false ){
             ob_start();
             if( ! Better_Messages()->functions->can_use_premium_code() ) {
-                echo '<a style="font-size: 10px;" href="' .  admin_url('admin.php?page=bp-better-messages-pricing') . '">' . __('Get WebSocket License', 'bp-better-messages') . '</a>';
+                echo '<a style="font-size: 10px;" href="' .  admin_url('admin.php?page=better-messages-pricing') . '">' . __('Get WebSocket License', 'bp-better-messages') . '</a>';
             } else {
-                if( ! bpbm_fs()->is_premium() ){
-                    $url = bpbm_fs()->_get_latest_download_local_url();
-                    $string = sprintf(__('<a href="%s" target="_blank">Download</a> and install Premium version of plugin to use this feature', 'bp-better-messages'), $url);
+                if( ! $this->is_websocket_build() ){
+                    $url = Better_Messages_License::ACCOUNT_URL;
+                    $string = sprintf(__('<a href="%s" target="_blank">Download</a> and install the WebSocket version of the plugin to use this feature', 'bp-better-messages'), $url);
                     echo '<span style="display: block;margin: 10px 0;max-width: 200px;padding: 10px;color: #721c24;background-color: #f8d7da;border: 1px solid #f5c6cb;">' . $string . '</span>';
                 }
             }
@@ -2585,12 +3125,12 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $chat_settings = Better_Messages()->chats->get_chat_settings( $chat_id );
 
                 if( $chat_settings['template'] === 'default' ){
-                    $class = 'bpbm-template-' . Better_Messages()->settings['template'];
+                    $class = 'bm-template-' . Better_Messages()->settings['template'];
                 } else {
-                    $class = 'bpbm-template-' . $chat_settings['template'];
+                    $class = 'bm-template-' . $chat_settings['template'];
                 }
 
-                if( $class === 'bpbm-template-modern' ) {
+                if( $class === 'bm-template-modern' ) {
                     if( $chat_settings['modernLayout'] === 'default' ) {
                         $classes[] = $class . '-' . Better_Messages()->settings['modernLayout'];
                     } else {
@@ -2599,7 +3139,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
 
             } else {
-                $class = 'bpbm-template-' . Better_Messages()->settings['template'];
+                $class = 'bm-template-' . Better_Messages()->settings['template'];
 
                 if (Better_Messages()->settings['template'] === 'modern') {
                     $classes[] = $class . '-' . Better_Messages()->settings['modernLayout'];
@@ -2609,7 +3149,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $classes[] = $class;
 
             if( ! is_user_logged_in() ) {
-                $classes[] = 'bpbm-not-logged-in';
+                $classes[] = 'bm-not-logged-in';
             }
 
             $bpbmCurrentClass = implode(' ',  $classes);
@@ -2636,30 +3176,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $text = __( 'No Subject', 'buddypress' );
             }
 
-            if( trim( $subject ) === $text ){
+            if( trim( $subject ) === $text || ! preg_match( '/[^\p{Z}\p{C}]/u', (string) $subject ) ){
                 return '';
             } else {
                 return $subject;
             }
         }
 
-        /*
-         * Inserts a new key/value before the key in the array.
-         *
-         * @param $key
-         *   The key to insert before.
-         * @param $array
-         *   An array to insert in to.
-         * @param $new_key
-         *   The key to insert.
-         * @param $new_value
-         *   An value to insert.
-         *
-         * @return
-         *   The new array if the key exists, FALSE otherwise.
-         *
-         * @see array_insert_after()
-         */
         function array_insert_before($key, array &$array, $new_key, $new_value) {
             if (array_key_exists($key, $array)) {
                 $new = array();
@@ -2674,23 +3197,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return FALSE;
         }
 
-        /*
-         * Inserts a new key/value after the key in the array.
-         *
-         * @param $key
-         *   The key to insert after.
-         * @param $array
-         *   An array to insert in to.
-         * @param $new_key
-         *   The key to insert.
-         * @param $new_value
-         *   An value to insert.
-         *
-         * @return
-         *   The new array if the key exists, FALSE otherwise.
-         *
-         * @see array_insert_before()
-         */
         function array_insert_after($key, array &$array, $new_key, $new_value) {
             if (array_key_exists ($key, $array)) {
                 $new = array();
@@ -2712,10 +3218,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $user_id = Better_Messages()->functions->get_current_user_id();
             }
 
-            $current_unread = (int) $wpdb->get_var( $wpdb->prepare("SELECT unread_count FROM " . bm_get_table('recipients') . " WHERE user_id = %d AND thread_id = %d", $user_id, $thread_id) );
+            $row = $wpdb->get_row( $wpdb->prepare("SELECT unread_count, is_muted FROM " . bm_get_table('recipients') . " WHERE user_id = %d AND thread_id = %d", $user_id, $thread_id) );
+
+            if( $row && (int) $row->is_muted === Better_Messages_Message_Requests::REQUEST ){
+                return false;
+            }
+
+            $current_unread = $row ? (int) $row->unread_count : 0;
 
             $mysql_time = bp_core_current_time();
-            if( $current_unread > 0 ){
+            if( $current_unread !== 0 ){
                 $time = Better_Messages()->functions->get_microtime();
                 $wpdb->query( $wpdb->prepare( "UPDATE " . bm_get_table('recipients'). " SET unread_count = 0, last_update = %d, last_read = %s, last_delivered = %s WHERE user_id = %d AND thread_id = %d", $time, $mysql_time, $mysql_time, $user_id, $thread_id ) );
             } else {
@@ -2723,12 +3235,36 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
-            wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bp_messages' );
+            wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
             wp_cache_delete( $user_id, 'bp_messages_unread_count' );
+
+            if( $current_unread < 0 ){
+                do_action( 'better_messages_set_user_thread_unread_count', $user_id, $thread_id, 0 );
+            }
 
             $this->clean_thread_notifications( $thread_id, $user_id );
 
             do_action('better_messages_mark_thread_read', $thread_id, $user_id );
+
+            return true;
+        }
+
+        public function mark_thread_unread( $thread_id, $user_id, $only_read = false ){
+            if( ( Better_Messages()->settings['markUnread'] ?? '1' ) !== '1' ){
+                return false;
+            }
+
+            if( Better_Messages_Chats()->is_ephemeral_thread( $thread_id ) || ! $this->is_thread_participant( $user_id, $thread_id ) ){
+                return false;
+            }
+
+            if( $only_read && (int) $this->get_user_unread_for_thread( $user_id, $thread_id ) > 0 ){
+                return false;
+            }
+
+            $this->set_user_unread_count_for_thread( $user_id, $thread_id, -1 );
+
+            do_action( 'better_messages_thread_marked_unread', $thread_id, $user_id );
 
             return true;
         }
@@ -2747,61 +3283,15 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function can_use_premium_code_premium_only(){
-            if( $this->is_network_subsite_and_has_license() ) {
-                return true;
-            }
-
-            return bpbm_fs()->can_use_premium_code__premium_only();
+            return $this->is_websocket_build() && $this->can_use_premium_code();
         }
 
         public function can_use_premium_code(){
-            if( $this->is_network_subsite_and_has_license() ) {
-                return true;
-            }
-
-            return bpbm_fs()->can_use_premium_code();
+            return Better_Messages_License::instance()->is_active();
         }
 
-        public function is_network_subsite_and_has_license(){
-            if( defined('MULTISITE') && defined('SUBDOMAIN_INSTALL') && MULTISITE === true && SUBDOMAIN_INSTALL === false ) {
-                if( $this->multisite_resolved !== null ){
-                    return $this->multisite_resolved;
-                }
-
-                if( is_plugin_active_for_network(basename(Better_Messages()->path) . '/bp-better-messages.php') ) {
-                    $network = get_network();
-                    $main_site_id = (int)$network->site_id;
-                    $main_blog_id = (int)$network->blog_id;
-                    if (get_current_blog_id() !== $main_blog_id) {
-                        $fs_blog = get_blog_option($main_blog_id, 'fs_accounts', false);
-                        if (isset($fs_blog['sites']['bp-better-messages'])) {
-                            $site = $fs_blog['sites']['bp-better-messages'];
-
-                            if (isset($site->license_id)) {
-                                $license_id = $site->license_id;
-
-                                $fs_network = get_network_option($main_site_id, 'fs_accounts', false);
-                                if (isset($fs_network['all_licenses']['1557']) && is_array($fs_network['all_licenses']['1557'])) {
-                                    foreach ($fs_network['all_licenses']['1557'] as $_license) {
-                                        if ( (int)$license_id === (int)$_license->id ) {
-                                            define('BP_BETTER_MESSAGES_FORCE_LICENSE_KEY', $_license->secret_key);
-                                            define('BP_BETTER_MESSAGES_FORCE_DOMAIN', $site->url);
-                                            $this->multisite_resolved = true;
-                                            return true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                $this->multisite_resolved = false;
-
-                return false;
-            }
-
-            return false;
+        public function is_websocket_build(){
+            return better_messages_is_websocket_build();
         }
 
         public function render_login_form(){
@@ -2811,11 +3301,11 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             ?>
             <style type="text/css">
                 .bm-login-form{
-                    background: rgba(var(--bm-bg-color), 1);
-                    border: 1px solid rgba(var(--bm-border-color), 1);
-                    border-radius: var(--bm-border-radius);
-                    color: rgba(var(--bm-text-color), 1);
-                    font-family: var(--bm-font-family);
+                    background: rgba(var(--bm-color-bg), 1);
+                    border: 1px solid rgba(var(--bm-color-border), 1);
+                    border-radius: var(--bm-radius-button);
+                    color: rgba(var(--bm-color-text-primary), 1);
+                    font-family: var(--bm-messenger-font, inherit);
                     padding: 28px 32px;
                     margin: 20px auto;
                     width: 100%;
@@ -2832,7 +3322,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
 
                 .bm-login-form .bm-login-text{
-                    color: rgba(var(--bm-text-color), 1);
+                    color: rgba(var(--bm-color-text-primary), 1);
                     font-size: 18px;
                     line-height: 1.3;
                     margin: 0 0 22px;
@@ -2851,7 +3341,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     width: 100%;
                     margin: 0 0 6px;
                     padding: 0;
-                    color: rgba(var(--bm-text-color), 0.85);
+                    color: rgba(var(--bm-color-text-primary), 0.85);
                     font-size: 13px;
                     font-weight: 500;
                     line-height: 1.4;
@@ -2865,10 +3355,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     height: auto;
                     margin: 0;
                     padding: 9px 12px;
-                    background: rgba(var(--bm-bg-secondary), 1);
-                    border: 1px solid rgba(var(--bm-border-color), 1);
-                    border-radius: var(--bm-border-radius);
-                    color: rgba(var(--bm-text-color), 1);
+                    background: rgba(var(--bm-color-bg-secondary), 1);
+                    border: 1px solid rgba(var(--bm-color-border), 1);
+                    border-radius: var(--bm-radius-button);
+                    color: rgba(var(--bm-color-text-primary), 1);
                     font-family: inherit;
                     font-size: 14px;
                     line-height: 1.4;
@@ -2882,8 +3372,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 .bm-login-form form input[type="text"]:focus,
                 .bm-login-form form input[type="password"]:focus,
                 .bm-login-form form input[type="email"]:focus{
-                    border-color: rgba(var(--main-bm-color), 1);
-                    box-shadow: 0 0 0 3px rgba(var(--main-bm-color), 0.15);
+                    border-color: rgba(var(--bm-color-accent), 1);
+                    box-shadow: 0 0 0 3px rgba(var(--bm-color-accent), 0.15);
                 }
 
                 .bm-login-form form .login-remember{
@@ -2896,7 +3386,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     gap: 8px;
                     margin: 0;
                     font-size: 13px;
-                    color: rgba(var(--bm-text-color), 0.8);
+                    color: rgba(var(--bm-color-text-primary), 0.8);
                     cursor: pointer;
                 }
 
@@ -2905,7 +3395,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     width: 16px;
                     height: 16px;
                     flex-shrink: 0;
-                    accent-color: rgba(var(--main-bm-color), 1);
+                    accent-color: rgba(var(--bm-color-accent), 1);
                 }
 
                 .bm-login-form form .login-submit{
@@ -2918,9 +3408,9 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     width: 100%;
                     margin: 0;
                     padding: 10px 16px;
-                    background: rgba(var(--main-bm-color), 1);
-                    border: 1px solid rgba(var(--main-bm-color), 1);
-                    border-radius: var(--bm-border-radius);
+                    background: rgba(var(--bm-color-accent), 1);
+                    border: 1px solid rgba(var(--bm-color-accent), 1);
+                    border-radius: var(--bm-radius-button);
                     color: #ffffff;
                     font-family: inherit;
                     font-size: 14px;
@@ -2943,33 +3433,33 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
                 .bm-login-form form input[type="submit"]:focus,
                 .bm-login-form form button[type="submit"]:focus{
-                    box-shadow: 0 0 0 3px rgba(var(--main-bm-color), 0.3);
+                    box-shadow: 0 0 0 3px rgba(var(--bm-color-accent), 0.3);
                 }
 
                 body.bm-messages-dark .bm-login-form form input[type="text"],
                 body.bm-messages-dark .bm-login-form form input[type="password"],
                 body.bm-messages-dark .bm-login-form form input[type="email"]{
-                    background: rgba(var(--bm-bg-color), 1);
-                    border-color: rgba(var(--bm-border-color), 0.5);
+                    background: rgba(var(--bm-color-bg), 1);
+                    border-color: rgba(var(--bm-color-border), 0.5);
                 }
 
                 body.bm-messages-dark .bm-login-form form input[type="text"]:focus,
                 body.bm-messages-dark .bm-login-form form input[type="password"]:focus,
                 body.bm-messages-dark .bm-login-form form input[type="email"]:focus{
-                    border-color: rgba(var(--bm-border-color), 1);
-                    box-shadow: 0 0 0 3px rgba(var(--bm-border-color), 0.4);
+                    border-color: rgba(var(--bm-color-border), 1);
+                    box-shadow: 0 0 0 3px rgba(var(--bm-color-border), 0.4);
                 }
 
                 body.bm-messages-dark .bm-login-form form input[type="submit"],
                 body.bm-messages-dark .bm-login-form form button[type="submit"]{
-                    background: rgba(var(--bm-bg-secondary), 1);
-                    border: 1px solid rgba(var(--bm-border-color), 0.5);
-                    color: rgba(var(--bm-text-color), 1);
+                    background: rgba(var(--bm-color-bg-secondary), 1);
+                    border: 1px solid rgba(var(--bm-color-border), 0.5);
+                    color: rgba(var(--bm-color-text-primary), 1);
                 }
 
                 body.bm-messages-dark .bm-login-form form input[type="submit"]:focus,
                 body.bm-messages-dark .bm-login-form form button[type="submit"]:focus{
-                    box-shadow: 0 0 0 3px rgba(var(--bm-border-color), 0.5);
+                    box-shadow: 0 0 0 3px rgba(var(--bm-color-border), 0.5);
                 }
             </style>
             <div class="bm-login-form">
@@ -3008,28 +3498,18 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function after_template_include(){
-            #add_filter( 'the_content', 'convert_smilies', 20 );
         }
 
         public function archive_thread( $user_id, $thread_id ){
             global $wpdb;
-            /**
-             * Fires before a message thread is marked as deleted.
-             *
-             * @since 2.2.0
-             * @since 2.7.0 The $user_id parameter was added.
-             *
-             * @param int $thread_id ID of the thread being deleted.
-             * @param int $user_id   ID of the user that the thread is being deleted for.
-             */
             do_action( 'bp_messages_thread_before_mark_delete', $thread_id, $user_id );
 
             $time = Better_Messages()->functions->get_microtime();
 
-            // Mark messages as deleted
             $wpdb->query( $wpdb->prepare( "UPDATE " . bm_get_table('recipients') . " SET is_deleted = 1, last_update = %d WHERE thread_id = %d AND user_id = %d", $time, $thread_id, $user_id ) );
 
             do_action( 'better_messages_thread_updated', $thread_id );
+            do_action( 'better_messages_thread_self_update', $thread_id, $user_id );
         }
 
         public function new_message( $args = '' ) {
@@ -3041,22 +3521,22 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $microtime = Better_Messages()->functions->get_microtime();
 
-            // Parse the default arguments.
             $r = bp_parse_args( $args, array(
                 'sender_id'        => Better_Messages()->functions->get_current_user_id(),
-                'thread_id'        => false,   // False for a new message, thread id for a reply to a thread.
-                'recipients'       => array(), // Can be an array of usernames, user_ids or mixed.
+                'thread_id'        => false,
+                'recipients'       => array(),
                 'subject'          => false,
                 'content'          => false,
                 'send_push'        => true,
                 'mobile_push'      => true,
-                'count_unread'     => true, // If false - no sound notification will be also played
+                'count_unread'     => true,
                 'show_on_site'     => true,
                 'meta'             => false,
                 'notification'     => false,
                 'send_global'      => true,
                 'bulk_hide'        => false,
-                'is_pending'       => 0,
+                'is_pending'       => null,
+                'skip_moderation'  => false,
                 'date_sent'        => bp_core_current_time(),
                 'created_at'       => $microtime,
                 'updated_at'       => $microtime,
@@ -3070,9 +3550,12 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 'ai_moderation_provider' => null,
                 'ai_moderation_deferred' => false,
                 'suppress_new_thread_created' => false,
+                'process_mentions' => true,
+                'notify_everyone'  => false,
+                'notify_exclude'   => [],
+                'unread_exclude'   => [],
             ), 'bm_new_message' );
 
-            // Bail if no sender or no content.
             if ( ( ! is_numeric( $r['sender_id'] ) || $r['sender_id'] === false ) || empty( $r['content'] ) ) {
                 if ( 'wp_error' === $r['error_type'] ) {
                     if ( ! is_numeric( $r['sender_id'] ) || $r['sender_id'] === false ) {
@@ -3090,7 +3573,37 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
             }
 
-            // Create a new message object.
+            if ( ! empty( $r['temp_id'] ) && ! empty( $r['thread_id'] ) && (int) $r['sender_id'] !== 0 && ! $r['is_update'] ) {
+                $existing_message_id = Better_Messages_Rest_Api()->get_temp_id_message( (int) $r['thread_id'], $r['temp_id'], (int) $r['sender_id'] );
+
+                if ( $existing_message_id > 0 ) {
+                    if ( $r['return'] === 'message_id' ) {
+                        return $existing_message_id;
+                    }
+
+                    if ( $r['return'] === 'both' ) {
+                        return [
+                            'thread_id'  => (int) $r['thread_id'],
+                            'message_id' => $existing_message_id
+                        ];
+                    }
+
+                    return (int) $r['thread_id'];
+                }
+            }
+
+            if ( $r['is_pending'] === null ) {
+                $r['is_pending'] = 0;
+
+                if ( ! $r['skip_moderation'] && (int) $r['sender_id'] !== 0 ) {
+                    $r['is_pending'] = (int) Better_Messages()->moderation->is_moderation_enabled(
+                        (int) $r['sender_id'],
+                        empty( $r['thread_id'] ) ? null : (int) $r['thread_id'],
+                        empty( $r['thread_id'] )
+                    );
+                }
+            }
+
             $message                = new BM_Messages_Message;
             $message->thread_id     = $r['thread_id'];
             $message->sender_id     = $r['sender_id'];
@@ -3101,6 +3614,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $message->updated_at    = $r['updated_at'];
             $message->temp_id       = $r['temp_id'];
             $message->is_pending    = $r['is_pending'];
+            $message->skip_moderation = (bool) $r['skip_moderation'];
             $message->bulk_hide     = $r['bulk_hide'];
             $message->send_global   = $r['send_global'];
             $message->count_unread  = (bool) $r['count_unread'];
@@ -3113,26 +3627,24 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $message->ai_moderation_result = $r['ai_moderation_result'];
             $message->ai_moderation_provider = $r['ai_moderation_provider'];
             $message->ai_moderation_deferred = $r['ai_moderation_deferred'];
+            $message->notify_everyone = (bool) $r['notify_everyone'];
+            $message->notify_exclude  = array_map( 'intval', (array) $r['notify_exclude'] );
+            $message->unread_exclude  = array_values( array_filter( array_map( 'intval', (array) $r['unread_exclude'] ) ) );
 
             $is_pending = $message->is_pending;
             $new_thread = false;
 
-            // If we have a thread ID...
             if ( ! empty( $r['thread_id'] ) ) {
                 $message->recipients = Better_Messages()->functions->get_recipients( $r['thread_id'] );
 
-                // Strip the sender from the recipient list, and unset them if they are
-                // not alone. If they are alone, let them talk to themselves.
                 if ( isset( $message->recipients[ $r['sender_id'] ] ) && ( count( $message->recipients ) > 1 ) ) {
                     unset( $message->recipients[ $r['sender_id'] ] );
                 }
 
-                // Set a default reply subject if none was sent.
                 if ( empty( $message->subject ) && isset( $thread->messages[0] ) ) {
                     $message->subject = sprintf( __( 'Re: %s', 'bp-better-messages' ), $thread->messages[0]->subject );
                 }
 
-                // ...otherwise use the recipients passed
             } else {
                 if ( empty( $r['recipients'] ) ) {
                     if ( 'wp_error' === $r['error_type'] ) {
@@ -3145,10 +3657,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 if( ! is_array( $r['recipients'] ) ){
                     $r['recipients'] = [$r['recipients']];
                 }
-                // Remove duplicates & bail if no recipients.
                 $recipient_ids = array_map( 'intval', array_unique( $r['recipients'] ) );
 
-                // Format this to match existing recipients.
                 if( ! $message->recipients ) $message->recipients = [];
 
                 foreach ( (array) $recipient_ids as $i => $recipient_id ) {
@@ -3166,76 +3676,26 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     $chat_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'chat_id');
 
                     if ( ! empty($chat_id) ) {
+                        if ( Better_Messages_Chats()->is_ephemeral_chat( $chat_id ) ) {
+                            $message->count_unread = false;
+                            $message->send_global  = false;
+                            $message->send_push    = false;
+                            $message->mobile_push  = false;
+                        }
+
                         $excluded_from_thread_list = Better_Messages()->functions->get_thread_meta($message->thread_id, 'exclude_from_threads_list');
                         if (!empty($excluded_from_thread_list)) {
                             $message->count_unread = false;
                             $message->send_global = false;
-                        } else {
-                            $notifications_enabled = Better_Messages()->functions->get_thread_meta($message->thread_id, 'enable_notifications');
-                            if ($notifications_enabled !== '1') {
-                                $message->send_push = false;
-                                $message->mobile_push = false;
-                            }
+                            $message->send_push = false;
+                            $message->mobile_push = false;
                         }
                     }
                 }
-
-               if( $type === 'group' ) {
-                   if ( Better_Messages()->settings['enableGroupsPushs'] !== '1' ) {
-                       $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'group_id');
-
-                       if ( ! empty( $group_id ) ) {
-                           $message->send_push = false;
-                           $message->mobile_push = false;
-                       }
-                   }
-
-                   if ( Better_Messages()->settings['PSenableGroupsPushs'] !== '1' ) {
-                       $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'peepso_group_id');
-
-                       if ( ! empty( $group_id ) ) {
-                           $message->send_push = false;
-                           $message->mobile_push = false;
-                       }
-                   }
-
-                   if ( Better_Messages()->settings['UMenableGroupsPushs'] !== '1' ) {
-                       $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'um_group_id');
-
-                       if ( ! empty( $group_id ) ) {
-                           $message->send_push = false;
-                           $message->mobile_push = false;
-                       }
-                   }
-
-                   if( Better_Messages()->settings['FCenableGroupsPushs'] !== '1' ){
-                       $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'fluentcommunity_group_id');
-
-                       if ( ! empty( $group_id ) ) {
-                           $message->send_push = false;
-                           $message->mobile_push = false;
-                       }
-                   }
-               }
-
-               if( $type === 'course' ) {
-                   if ( Better_Messages()->settings['enableCoursesPushs'] !== '1' ) {
-                       $message->send_push = false;
-                       $message->mobile_push = false;
-                   }
-               }
             }
-
-            /*if( $is_pending !== 0 ){
-                $message->count_unread = false;
-                $message->send_global = false;
-                $message->send_push = false;
-                $message->mobile_push = false;
-            }*/
 
             $message->new_thread = (bool) $new_thread;
 
-            // Bail if message failed to send.
             $send = $message->send();
 
             if ( false === is_int( $send ) ) {
@@ -3261,6 +3721,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             $this->delete_all_message_meta( $message->id );
+
+            if( isset( $args['meta_data'] ) && is_array( $args['meta_data'] ) && array_key_exists( 'reply_to', $args['meta_data'] ) ){
+                $valid_reply_to = $this->get_valid_reply_to( $args['meta_data']['reply_to'], (int) $message->thread_id, $new_thread );
+
+                if( $valid_reply_to > 0 ){
+                    $args['meta_data']['reply_to'] = $valid_reply_to;
+                } else {
+                    unset( $args['meta_data']['reply_to'] );
+                }
+            }
 
             if( isset($args['meta_data']) && is_array( $args['meta_data'] ) && count( $args['meta_data'] ) > 0 ){
                 $sanitize_meta_value = function( $value ) use ( &$sanitize_meta_value ) {
@@ -3311,46 +3781,28 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 }
             }
 
-            Better_Messages()->mentions->process_mentions( $message->thread_id, $message->id, $message->message );
-
-            // Force push notifications for mentioned users even when push was suppressed
-            if ( Better_Messages()->settings['mentionsForceNotifications'] === '1' ) {
-                $mentioned_users = Better_Messages()->mentions->get_mentions_for_message( $message->thread_id, $message->id );
-                if ( ! empty( $mentioned_users ) ) {
-                    if ( ! $message->send_push ) {
-                        $message->send_push = true;
-                        $message->mentions_only_push = true;
-                    }
-                    if ( ! $message->mobile_push ) {
-                        $message->mobile_push = true;
-                        $message->mentions_only_mobile_push = true;
-                    }
-                    if ( ! isset( $message->send_global ) || ! $message->send_global ) {
-                        $message->send_global = true;
-                        $message->mentions_only_push = true;
-                    }
-                }
+            if ( function_exists( 'Better_Messages_Message_Addresses' ) ) {
+                Better_Messages_Message_Addresses()->record( (int) $message->id, (int) $message->sender_id );
             }
 
-            //do_action( 'better_messages_thread_updated', $message->thread_id );
+            if ( ! empty( $r['temp_id'] ) && ! empty( $r['thread_id'] ) ) {
+                Better_Messages_Rest_Api()->release_temp_id_lock( (int) $r['thread_id'], (int) $r['sender_id'], $r['temp_id'] );
+            }
 
-            /**
-             * Fires after a message has been successfully sent.
-             *
-             * @since 1.1.0
-             *
-             * @param BP_Messages_Message $message Message object. Passed by reference.
-             */
+            if( $r['process_mentions'] ) {
+                Better_Messages()->mentions->process_mentions( $message->thread_id, $message->id, $message->message );
+            }
 
             if( $is_pending !== 1 ){
-                // is_pending=2: waiting for AI moderation — deliver via websocket but suppress push notifications
                 if( $is_pending === 2 ){
-                    $message->send_push = false;
+                    $message->push_intent        = (bool) $message->send_push;
+                    $message->mobile_push_intent = (bool) $message->mobile_push;
+                    $message->push_deferred      = true;
+                    $message->send_push          = false;
                 }
 
                 do_action_ref_array( 'better_messages_message_sent', array( &$message ) );
 
-                // Fire reply hook when message is a reply to another message
                 if( isset( $args['meta_data']['reply_to'] ) && ! empty( $args['meta_data']['reply_to'] ) ){
                     $replied_to_message_id = (int) $args['meta_data']['reply_to'];
                     $replied_to_message = $this->get_message( $replied_to_message_id );
@@ -3378,11 +3830,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     'message_id' => (int) $message->id
                 ];
             }
-            // Return the thread ID.
             return (int) $message->thread_id;
         }
 
-        public function send_system_message( $thread_id, $type, $data = [] ) {
+        public function send_system_message( $thread_id, $type, $data = [], $overrides = [] ) {
             $content = '<!-- BM-SYSTEM-MESSAGE:' . sanitize_key( $type ) . ' -->';
 
             $args = [
@@ -3398,6 +3849,16 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 'return'       => 'message_id',
                 'meta_data'    => [ 'system_data' => $data ],
             ];
+
+            foreach ( array( 'count_unread', 'show_on_site', 'send_push', 'mobile_push', 'notification', 'notify_everyone', 'notify_exclude', 'unread_exclude', 'created_at', 'temp_id' ) as $key ) {
+                if ( array_key_exists( $key, (array) $overrides ) ) {
+                    $args[ $key ] = $overrides[ $key ];
+                }
+            }
+
+            if ( ! empty( $overrides['meta_data'] ) && is_array( $overrides['meta_data'] ) ) {
+                $args['meta_data'] = array_merge( $args['meta_data'], $overrides['meta_data'] );
+            }
 
             return $this->new_message( $args );
         }
@@ -3431,7 +3892,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function update_message( $args = '' ){
             global $wpdb;
 
-            // Parse the default arguments.
             $r = bp_parse_args( $args, array(
                 'sender_id'    => Better_Messages()->functions->get_current_user_id(),
                 'thread_id'    => false,
@@ -3448,17 +3908,20 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             $message = new BM_Messages_Message( $r['message_id'] );
 
+            if( empty( $message->id ) ){
+                return false;
+            }
+
             if( (int) $r['sender_id'] !== (int) $message->sender_id ) {
                 return false;
             }
 
-            #$message->recipients = $message->get_recipients();
             $message->recipients = Better_Messages()->functions->get_recipients( $message->thread_id );
 
             $message->message = apply_filters( 'better_messages_message_content_before_save', $r['content'], $message->id );
 
             $wpdb->update(bm_get_table('messages'), [
-                'message' => $message->message
+                'message' => Better_Messages()->encryption->seal_message( $message->message, $message->thread_id )
             ], [
                 'id' => $message->id
             ], ['%s'], ['%d']);
@@ -3471,7 +3934,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
             do_action( 'better_messages_thread_updated', $message->thread_id );
 
-            Better_Messages()->mentions->process_mentions( $message->thread_id, $message->id, $message->message );
+            Better_Messages()->mentions->process_mentions( $message->thread_id, $message->id, $message->message, true );
 
             if( function_exists('Better_Messages_WebSocket') ) {
                 $message->count_unread     = $r['count_unread'] ? true : false;
@@ -3522,6 +3985,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 return $this->check_chat_room_access( $thread_id, $user_id, $acccess_type );
             }
 
+            if( $user_id !== 0 && isset( Better_Messages()->moderation ) && Better_Messages()->moderation->is_banned( (int) $thread_id, (int) $user_id ) ){
+                return false;
+            }
+
             if( $type === 'group' || $type === 'course' ){
                 return apply_filters( 'better_messages_has_access_to_group_chat', false, $thread_id, $user_id );
             }
@@ -3544,16 +4011,20 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function get_user_unread_count( $user_id )
         {
             global $wpdb;
-            return (int) $wpdb->get_var($wpdb->prepare( "SELECT SUM(unread_count) FROM  " . bm_get_table('recipients') . " WHERE user_id = %d AND is_deleted = 0 ", $user_id ));
+            return (int) $wpdb->get_var($wpdb->prepare( "SELECT SUM(unread_count) FROM  " . bm_get_table('recipients') . " WHERE user_id = %d AND is_deleted = 0 AND unread_count > 0 AND is_muted NOT IN (4, 5) ", $user_id ));
         }
 
         public function set_user_unread_count_for_thread( $user_id, $thread_id, $unread_count = 0 )
         {
-            if( $unread_count < 0 ) $unread_count = 0;
+            if( $unread_count < -1 ) $unread_count = -1;
 
             global $wpdb;
 
             $wpdb->query( $wpdb->prepare( "UPDATE " . bm_get_table('recipients') . " SET unread_count = %d WHERE user_id = %d AND thread_id = %d", $unread_count, $user_id, $thread_id ) );
+
+            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
+            wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
+            wp_cache_delete( $user_id, 'bp_messages_unread_count' );
 
             do_action('better_messages_set_user_thread_unread_count', $user_id, $thread_id, $unread_count );
 
@@ -3561,7 +4032,21 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function check_chat_room_access( $thread_id, $user_id, $type ){
+            if( $user_id <= 0 && ! $this->is_ai_bot_user( $user_id ) ){
+                $chat_id  = (int) $this->get_thread_meta( $thread_id, 'chat_id' );
+                $settings = $chat_id ? Better_Messages_Chats()->get_chat_settings( $chat_id ) : array();
+
+                if( ! isset( $settings['allow_guests'] ) || $settings['allow_guests'] !== '1' ){
+                    return false;
+                }
+            }
+
             if( $type === 'reply' ){
+                if( Better_Messages_Chats()->is_ephemeral_thread( $thread_id ) ){
+                    $chat_id = (int) $this->get_thread_meta( $thread_id, 'chat_id' );
+                    return Better_Messages_Chats()->user_can_reply( $user_id, $chat_id );
+                }
+
                 $recipients = $this->get_recipients( $thread_id );
 
                 if ( isset( $recipients[ $user_id ] ) ) {
@@ -3585,6 +4070,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 return true;
             }
 
+            if( Better_Messages_Chats()->is_ephemeral_chat( $chat_id ) ){
+                return Better_Messages_Chats()->user_can_read( $user_id, $chat_id );
+            }
+
             $settings = Better_Messages_Chats()->get_chat_settings( $chat_id );
 
             if( $settings['only_joined_can_read'] !== '1' ){
@@ -3604,6 +4093,44 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return isset( $recipients[ $user_id ] );
         }
 
+        public function can_list_participants( $thread_id, $user_id ){
+            if( $this->get_thread_type( $thread_id ) !== 'chat-room' ){
+                return true;
+            }
+
+            $chat_id = (int) $this->get_thread_meta( $thread_id, 'chat_id' );
+
+            if( ! $chat_id ){
+                return true;
+            }
+
+            if( $user_id > 0 && user_can( $user_id, 'manage_options' ) ){
+                return true;
+            }
+
+            if( $this->is_thread_moderator( $thread_id, $user_id ) ){
+                return true;
+            }
+
+            $settings = Better_Messages_Chats()->get_chat_settings( $chat_id );
+
+            if( Better_Messages_Chats()->is_ephemeral_chat( $chat_id ) ){
+                if( ! Better_Messages_Chats()->user_can_read( $user_id, $chat_id ) ){
+                    return false;
+                }
+
+                return $settings['hide_participants'] !== '1';
+            }
+
+            $recipients = $this->get_recipients( $thread_id );
+
+            if( ! isset( $recipients[ $user_id ] ) ){
+                return false;
+            }
+
+            return $settings['hide_participants'] !== '1';
+        }
+
         public function user_has_role( $user_id, $roles = [] ){
             if( ! $this->is_valid_user_id( $user_id ) ) {
                 return false;
@@ -3620,6 +4147,102 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             return $has_role;
+        }
+
+        public function role_lists(){
+            $lists = array(
+                'restrictNewThreads'      => 'restrict',
+                'restrictNewReplies'      => 'restrict',
+                'restrictViewMessages'    => 'restrict',
+                'restrictMobilePopup'     => 'restrict',
+                'restrictBlockUsers'      => 'restrict',
+                'restrictBlockUsersImmun' => 'restrict',
+                'restrictCalls'           => 'restrict',
+                'restrictGroupCallsStart' => 'restrict',
+                'restrictGroupCallsJoin'  => 'restrict',
+                'restrictVoiceMessages'   => 'restrict',
+                'restrictVideoMessages'   => 'restrict',
+                'locationRestrictRoles'   => 'restrict',
+                'pollsRestrictRoles'      => 'restrict',
+                'scheduledRestrictRoles'  => 'restrict',
+                'transcriptRestrictRoles' => 'allow',
+            );
+
+            foreach ( array( 'Mini', 'Side', 'Mobile' ) as $context ) {
+                foreach ( array( 'Threads', 'Friends', 'Groups', 'AIBots', 'ChatRooms', 'Users', 'Courses' ) as $widget ) {
+                    $lists[ 'restrictView' . $context . $widget ] = 'restrict';
+                }
+            }
+
+            $lists['invisibleModeRoles'] = 'allow';
+            $lists['aiTranslationRoles'] = 'allow';
+            $lists['widgetUsersRoles']   = 'allow';
+
+            return $lists;
+        }
+
+        public function role_list_roles( $key ){
+            $roles = Better_Messages()->settings[ $key ] ?? array();
+
+            return is_array( $roles ) ? array_values( array_filter( array_map( 'strval', $roles ) ) ) : array();
+        }
+
+        public function role_list_mode( $key ){
+            $lists = $this->role_lists();
+
+            if ( ! isset( $lists[ $key ] ) ) {
+                return 'restrict';
+            }
+
+            $modes = Better_Messages()->settings['roleListModes'] ?? array();
+
+            if ( is_array( $modes ) && isset( $modes[ $key ] ) && in_array( $modes[ $key ], array( 'restrict', 'allow' ), true ) ) {
+                return $modes[ $key ];
+            }
+
+            if ( $key === 'aiTranslationRoles' ) {
+                return empty( $this->role_list_roles( $key ) ) ? 'restrict' : 'allow';
+            }
+
+            return $lists[ $key ];
+        }
+
+        public function role_list_active( $key ){
+            return $this->role_list_mode( $key ) === 'allow' || ! empty( $this->role_list_roles( $key ) );
+        }
+
+        public function role_list_allows( $key, $user_id ){
+            $user_id    = (int) $user_id;
+            $mode       = $this->role_list_mode( $key );
+            $roles      = $this->role_list_roles( $key );
+            $user_roles = array_map( 'strval', (array) $this->get_user_roles( $user_id ) );
+            $has_role   = count( array_intersect( $user_roles, $roles ) ) > 0;
+
+            if ( $key === 'aiTranslationRoles' && $user_id > 0 && ( in_array( 'administrator', $user_roles, true ) || user_can( $user_id, 'manage_options' ) ) ) {
+                return true;
+            }
+
+            if ( $mode !== 'allow' ) {
+                return ! $has_role;
+            }
+
+            if ( $has_role ) {
+                return true;
+            }
+
+            if ( in_array( $key, array( 'invisibleModeRoles', 'aiTranslationRoles', 'widgetUsersRoles' ), true ) ) {
+                return false;
+            }
+
+            if ( count( array_intersect( $user_roles, array( 'administrator', 'bm-bot' ) ) ) > 0 ) {
+                return true;
+            }
+
+            return $user_id > 0 && user_can( $user_id, 'manage_options' );
+        }
+
+        public function role_list_restricts( $key, $user_id ){
+            return ! $this->role_list_allows( $key, $user_id );
         }
 
         public function get_microtime(){
@@ -3711,7 +4334,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             wp_parse_str( $query, $qs );
-            $qs = urlencode_deep( $qs ); // This re-URL-encodes things that were already in the query string.
+            $qs = urlencode_deep( $qs );
             $hash_args = [];
             if ( is_array( $args[0] ) ) {
                 foreach ( $args[0] as $k => $v ) {
@@ -3792,10 +4415,18 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $moderators = [];
             }
 
-            return (array) array_map( 'intval', array_values($moderators) );
+            $moderators = array_map( 'intval', array_values($moderators) );
+
+            return (array) array_values( array_filter( $moderators, function( $moderator_id ){
+                return $moderator_id > 0;
+            } ) );
         }
 
         public function add_moderator( $thread_id, $user_id ){
+            if( (int) $user_id <= 0 ){
+                return;
+            }
+
             $moderators = $this->get_moderators( $thread_id );
 
             if ( ! in_array( ( int ) $user_id, $moderators) ) {
@@ -3807,11 +4438,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
         }
 
-        /**
-         * @param $thread_id
-         * @param $user_id
-         * @return string
-         */
         public function get_user_thread_url($thread_id, $user_id ): string
         {
             return $this->get_user_messages_url( $user_id, $thread_id );
@@ -3830,10 +4456,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         }
 
-        /**
-         *
-         * @return string
-         */
         public function plugin_mode(){
             if( class_exists('BuddyPress') ){
                 return 'buddypress';
@@ -3859,9 +4481,9 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $exclude_sender = $type_sql = '';
 
             if ( $type === 'unread' ) {
-                $type_sql = 'AND unread_count != 0';
+                $type_sql = 'AND unread_count > 0';
             } elseif ( $type === 'read' ) {
-                $type_sql = 'AND unread_count = 0';
+                $type_sql = 'AND unread_count <= 0';
             }
 
             return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(thread_id) FROM " . bm_get_table('recipients') . " WHERE user_id = %d AND is_deleted = 0 {$exclude_sender} {$type_sql}", $user_id ) );
@@ -3896,7 +4518,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 $range = [ $lastMax, min( $preRange ) ];
                 $lastMax = max( $preRange );
                 $ranges[] = $range;
-                //$ranges[] = [min($preRange), max($preRange)];
             }
 
 
@@ -3928,80 +4549,290 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return $wpdb->get_col($query);
         }
 
-        public function threads_placeholder( $loop_times = 10 ){
-            ob_start();
+        public function threads_placeholder( $loop_times = 8 ){
+            $rows = '';
 
-            echo '<div class="threads-list" style="padding-top:0; margin-top:0;opacity: 0.6; overflow: hidden;">';
-            for ($k = 0 ; $k < $loop_times; $k++){
-                echo '<div class="thread"><div class="pic" style="top: 0;"><span class="avatar bbpm-avatar"><div class="bm-placeholder-wrapper" style="position: relative; width: 30px; height: 30px; border-radius: 4px; overflow: hidden;"><div class="bm-placeholder"><div class="bm-animated-background"></div></div></div></span></div><div class="bm-info"><h4 class="name"><div class="bm-placeholder-wrapper" style="position: relative; width: 100px; height: 15px; border-radius: 4px; overflow: hidden;"><div class="bm-placeholder"><div class="bm-animated-background"></div></div></div></h4><h4><div class="bm-placeholder-wrapper" style="position: relative; width: 80px; height: 10px; border-radius: 4px; overflow: hidden;"><div class="bm-placeholder"><div class="bm-animated-background"></div></div></div></h4><div class="last-message"><div class="bm-last-message-content"><div class="bm-placeholder-wrapper" style="position: relative; min-width: 150px; max-width: 350px; width: 100%; height: 15px; border-radius: 4px; overflow: hidden;"><div class="bm-placeholder"><div class="bm-animated-background"></div></div></div></div></div></div><div class="time"><span class="time-wrapper"><div class="bm-placeholder-wrapper" style="position: relative; width: 50px; height: 15px; border-radius: 4px; overflow: hidden;"><div class="bm-placeholder"><div class="bm-animated-background"></div></div></div></span></div><div class="actions"><span class="delete"></span></div></div>';
+            for ( $i = 0; $i < $loop_times; $i++ ) {
+                $name    = 46 + ( ( $i * 13 ) % 30 );
+                $preview = 52 + ( ( $i * 13 ) % 36 );
+
+                $rows .= '<div class="bm-thread-row">'
+                    . '<div class="bm-thread-row__avatar"><span class="bm-skel bm-skel--avatar" style="width:40px;height:40px"></span></div>'
+                    . '<div class="bm-thread-row__body">'
+                    . '<div class="bm-thread-row-title">'
+                    . '<span class="bm-thread-row-title__name bm-skel-text" style="--bm-skel-w:' . $name . '%"><span class="bm-thread-row-title__name-text">&nbsp;</span></span>'
+                    . '<span class="bm-thread-row-title__time bm-skel-text" style="width:52px">&nbsp;</span>'
+                    . '</div>'
+                    . '<div class="bm-thread-row-preview">'
+                    . '<span class="bm-thread-row-preview__text bm-skel-text bm-skel--dim" style="--bm-skel-w:' . $preview . '%">&nbsp;</span>'
+                    . '</div>'
+                    . '</div>'
+                    . '</div>';
             }
-            echo '</div>';
 
-            return ob_get_clean();
+            return '<div class="bm-skel-list" aria-hidden="true">' . $rows . '</div>';
         }
 
-        public function header_placeholder(){
-            ob_start();
-            ?>
-            <div class="chat-header">
-                <div style="position: relative; width:200px; height: 20px; margin-left: 10px; border-radius: 4px; overflow: hidden">
-                    <div class="bm-placeholder"><div class="bm-animated-background"></div></div>
-                </div>
-                <div style="position: relative; width:100px; height: 20px; margin-left: auto;margin-right:10px;border-radius: 4px; overflow: hidden">
-                    <div class="bm-placeholder"><div class="bm-animated-background"></div></div>
-                </div>
-            </div>
-            <?php
-            return ob_get_clean();
+        public function header_placeholder( $with_thread = false, $with_avatar = true ){
+            $icon    = '<span class="bm-skel" style="width:18px;height:18px"></span>';
+            $actions = '';
+
+            for ( $i = 0; $i < ( $with_thread ? 4 : 3 ); $i++ ) {
+                $actions .= '<span class="bm-btn bm-icon-btn">' . $icon . '</span>';
+            }
+
+            $avatar = ( $with_thread && $with_avatar )
+                ? '<span class="bm-btn bm-thread-header__avatar-btn"><span class="bm-skel bm-skel--avatar" style="width:44px;height:44px"></span></span>'
+                : '';
+
+            $body = $with_thread
+                ? '<div class="bm-thread-header__body">'
+                    . '<div class="bm-thread-header__title"><span class="bm-thread-header__name bm-skel-text" style="width:150px">&nbsp;</span></div>'
+                    . '<div class="bm-thread-header__subtitle"><span class="bm-skel-text" style="width:92px">&nbsp;</span></div>'
+                    . '</div>'
+                : '<div class="bm-thread-header__body"></div>';
+
+            return '<header class="bm-thread-header">'
+                . $avatar
+                . $body
+                . '<div class="bm-thread-header__actions expandingButtons">' . $actions . '</div>'
+                . '</header>';
         }
 
-        public function container_placeholder( $with_sidebar = false ){
-            $initialHeight = (int) apply_filters( 'bp_better_messages_max_height', Better_Messages()->settings['messagesHeight'] );
-            $combinedView = $with_sidebar && Better_Messages()->settings['combinedView'] === '1';
+        private function messages_placeholder( $thread_type = 'thread', $bubbles = null ){
+            $design = Better_Messages_Design::instance();
 
-            ob_start();
+            if ( $bubbles === null ) {
+                $maxHeight = (int) apply_filters( 'bp_better_messages_max_height', $design->get_design_var_int( '--bm-max-height' ) );
+                $bubbles   = max( 7, min( 40, (int) ceil( $maxHeight / 64 ) + 1 ) );
+            }
 
-            if( $combinedView ){
-                $compactMode = Better_Messages()->settings['sidebarCompactMode'];
-                $sideWidth   = (int) Better_Messages()->settings['sideThreadsWidth'];
+            $layout = $design->get_design_option( 'messagesLayout', 'default' );
+            $fill   = $design->get_design_option( 'bubbleFill', 'filled' );
+            $mode   = $design->get_design_option( 'avatarsList', 'show' );
+            $self   = (bool) $design->get_design_option( 'showAvatarSelf', true );
 
-                $wrapClass = 'bp-messages-wrap bm-no-transition';
+            $private = $thread_type === 'thread';
+            $hide    = $private
+                ? ( $mode === 'hide_private' || $mode === 'hide' )
+                : ( $mode === 'hide_groups' || $mode === 'hide' );
 
-                if( $compactMode === 'always_compact' ){
-                    $wrapClass .= ' bm-side-compact';
-                    $sideWidthValue = '60px';
+            $stacks = array();
+            $mine   = false;
+            $left   = $bubbles;
+            $i      = 0;
+
+            while ( $left > 0 ) {
+                $count = min( $left, ( $i % 2 === 0 ) ? 2 : 1 );
+                $stacks[] = array( $mine, $count );
+                $left -= $count;
+                $mine = ! $mine;
+                $i++;
+            }
+
+            $html = '';
+            $n    = 0;
+
+            foreach ( $stacks as $index => $stack ) {
+                list( $is_mine, $count ) = $stack;
+
+                if ( $layout === 'single' ) {
+                    $side = 'left';
                 } else {
-                    $sideWidthValue = $sideWidth . 'px';
+                    $side = ( $is_mine !== ( $layout === 'reversed' ) ) ? 'right' : 'left';
                 }
-                ?>
-                <div class="<?php echo esc_attr( $wrapClass ); ?>" style="height:<?php echo $initialHeight; ?>px; --bm-side-width:<?php echo esc_attr( $sideWidthValue ); ?>">
-                    <div class="bp-messages-threads-wrapper" style="height:<?php echo $initialHeight; ?>px">
-                        <div class="bp-messages-side-threads">
-                            <div class="chat-header side-header">
-                                <div style="position: relative; width:200px; height: 20px; margin-left: 10px; border-radius: 4px; overflow: hidden">
-                                    <div class="bm-placeholder"><div class="bm-animated-background"></div></div>
-                                </div>
-                            </div>
-                            <div class="bm-side-content">
-                                <?php echo $this->threads_placeholder(); ?>
-                            </div>
-                        </div>
-                        <div class="bp-messages-column">
-                            <?php echo $this->header_placeholder(); ?>
-                        </div>
-                    </div>
-                </div>
-                <?php
-            } else {
-                ?>
-                <div class="bp-messages-wrap" style="height:<?php echo $initialHeight; ?>px">
-                    <?php echo $this->header_placeholder(); ?>
-                    <?php echo $this->threads_placeholder(); ?>
-                </div>
-                <?php
+
+                $avatar = '';
+
+                if ( ! $hide && ( $self || ! $is_mine ) ) {
+                    $avatar = '<div class="bm-msg-stack__avatar"><span class="bm-skel bm-skel--avatar" style="width:32px;height:32px"></span></div>';
+                }
+
+                $bodies = '';
+
+                for ( $b = 0; $b < $count; $b++ ) {
+                    $width = 38 + ( ( $n * 13 ) % 46 );
+                    $n++;
+
+                    $bodies .= '<div class="bm-msg-body" style="width:' . $width . '%">'
+                        . '<div class="bm-msg-main"><div class="bm-msg-bubble">'
+                        . '<div class="bm-msg-bubble__text bm-skel-text">&nbsp;</div>'
+                        . '</div></div>'
+                        . '</div>';
+                }
+
+                $html .= '<div class="bm-msg-stack"' . ( $is_mine ? ' data-is-me="1"' : '' ) . ' data-side="' . esc_attr( $side ) . '" data-bubble="' . esc_attr( $fill ) . '">'
+                    . $avatar
+                    . '<div class="bm-msg-stack__bubbles">'
+                    . '<div class="bm-msg-stack__info"><span class="bm-skel-text" style="width:' . ( 58 + ( $index % 3 ) * 14 ) . 'px">&nbsp;</span></div>'
+                    . $bodies
+                    . '</div>'
+                    . '</div>';
             }
 
-            return ob_get_clean();
+            return '<div class="bm-skel-msgs" aria-hidden="true"><div class="bm-msg-day">' . $html . '</div></div>';
+        }
+
+        private function room_gate_placeholder(){
+            return '<div class="bm-room-gate">'
+                . '<div class="bm-room-gate__text"><span class="bm-skel-text bm-skel-text--sized" style="width:220px">&nbsp;</span></div>'
+                . '<div class="bm-room-gate__actions"><span class="bm-btn bm-room-gate__btn bm-room-gate__btn--primary"><span class="bm-skel-text" style="width:76px">&nbsp;</span></span></div>'
+                . '</div>';
+        }
+
+        private function composer_placeholder(){
+            $icon = '<span class="bm-skel" style="width:18px;height:18px"></span>';
+
+            return '<div class="bm-composer"><div class="bm-composer__row">'
+                . '<div class="bm-composer__attach-wrap"><span class="bm-btn bm-icon-btn">' . $icon . '</span></div>'
+                . '<div class="bm-editor bm-composer__editor"><span class="bm-skel-text bm-skel-text--sized" style="width:140px">&nbsp;</span></div>'
+                . '<span class="bm-btn bm-icon-btn">' . $icon . '</span>'
+                . '<span class="bm-btn bm-icon-btn">' . $icon . '</span>'
+                . '<span class="bm-btn bm-icon-btn">' . $icon . '</span>'
+                . '</div></div>';
+        }
+
+        private function side_tabs_count(){
+            $vars = Better_Messages()->script_variables;
+
+            if ( empty( $vars ) ) {
+                $vars = Better_Messages()->get_script_variables();
+            }
+
+            $logged = is_user_logged_in();
+            $count  = 1;
+
+            $tabs = array(
+                array( 'friends', 'combinedFriends' ),
+                array( 'groups',  'combinedGroups' ),
+                array( 'courses', 'combinedCourses' ),
+                array( '',        'combinedAIBots' ),
+                array( '',        'combinedChatRooms' ),
+                array( '',        'combinedUsers' ),
+            );
+
+            foreach ( $tabs as $tab ) {
+                list( $feature, $flag ) = $tab;
+
+                if ( $feature !== '' && ( ! $logged || ( $vars[ $feature ] ?? '0' ) !== '1' ) ) {
+                    continue;
+                }
+
+                if ( ( $vars[ $flag ] ?? '0' ) !== '1' ) {
+                    continue;
+                }
+
+                $count++;
+            }
+
+            return $count + Better_Messages()->navigation->has_tabs_on( 'side' );
+        }
+
+        private function side_tabs_placeholder(){
+            $count = $this->side_tabs_count();
+
+            if ( $count < 2 ) {
+                return '';
+            }
+
+            $icons_only = isset( Better_Messages()->settings['sidePanelIconsOnly'] ) && Better_Messages()->settings['sidePanelIconsOnly'] === '1';
+            $tab_class  = 'bm-btn bm-ei-tab' . ( $icons_only ? '' : ' bm-tab-labeled' );
+            $tabs       = '';
+
+            for ( $i = 0; $i < $count; $i++ ) {
+                $tabs .= '<span class="' . $tab_class . '">'
+                    . '<span class="bm-ei-tab__icon-wrap"><span class="bm-skel" style="width:17px;height:17px"></span></span>'
+                    . ( $icons_only ? '' : '<span class="bm-ei-tab__label bm-skel-text" style="width:52px">&nbsp;</span>' )
+                    . '</span>';
+            }
+
+            return '<div class="bm-ei-tabs bm-side-tabs" data-surface="side"' . ( $icons_only ? ' data-icons-only="1"' : '' ) . '>' . $tabs . '</div>';
+        }
+
+        private function inbox_search_placeholder(){
+            $icon = '<span class="bm-skel" style="width:18px;height:18px"></span>';
+
+            $favorites_in_list = ( ! isset( Better_Messages()->settings['disableFavoriteMessages'] ) || Better_Messages()->settings['disableFavoriteMessages'] != '1' )
+                && Better_Messages_Design::instance()->get_design_option( 'favoritesButton', 'list' ) !== 'index';
+
+            return '<div class="bm-ei-search">'
+                . '<span class="bm-btn bm-icon-btn bm-ei-search__lead">' . $icon . '</span>'
+                . '<div class="bm-ei-search__pinned">'
+                . '<span class="bm-skel" style="width:14px;height:14px"></span>'
+                . '<span class="bm-skel-text" style="width:74px">&nbsp;</span>'
+                . '</div>'
+                . ( $favorites_in_list ? '<span class="bm-btn bm-icon-btn bm-ei-search__boot-favorites">' . $icon . '</span>' : '' )
+                . '<span class="bm-btn bm-icon-btn">' . $icon . '</span>'
+                . '</div>';
+        }
+
+        private function footer_me_placeholder(){
+            return '<div class="bm-footer-me"><div class="bm-footer-me__row">'
+                . '<span class="bm-btn bm-footer-me__me">'
+                . '<span class="bm-footer-me__avatar-wrap"><span class="bm-skel bm-skel--avatar" style="width:32px;height:32px"></span></span>'
+                . '<span class="bm-footer-me__lines">'
+                . '<span class="bm-footer-me__name bm-skel-text" style="--bm-skel-w:64%">&nbsp;</span>'
+                . '<span class="bm-footer-me__status-label bm-skel-text" style="width:44px">&nbsp;</span>'
+                . '</span>'
+                . '</span>'
+                . '<span class="bm-btn bm-icon-btn"><span class="bm-skel" style="width:18px;height:18px"></span></span>'
+                . '</div></div>';
+        }
+
+        public function initial_container_height(){
+            $design    = Better_Messages_Design::instance();
+            $minHeight = $design->get_design_var_int( '--bm-min-height' );
+            $maxToken  = $design->get_design_var_int( '--bm-max-height' );
+            $maxHeight = (int) apply_filters( 'bp_better_messages_max_height', $maxToken );
+
+            $viewport = '100vh - var(--bm-viewport-offset, 0px)';
+
+            if( is_admin_bar_showing() && ! $design->is_preview_mode() ){
+                $viewport .= ' - var(--wp-admin--admin-bar--height, 32px)';
+            }
+
+            $min = 'var(--bm-min-height, ' . $minHeight . 'px)';
+            $max = $maxHeight === $maxToken ? 'var(--bm-max-height, ' . $maxToken . 'px)' : $maxHeight . 'px';
+
+            return 'calc(clamp(' . $min . ', ' . $viewport . ', ' . $max . ') - 20px)';
+        }
+
+        public function container_placeholder( $with_sidebar = false, $thread_type = 'thread', $can_reply = true, $with_avatar = true ){
+            $card = $with_sidebar
+                ? 'bm-card bm-threads-wrapper bm-chat-content wp-exclude-emoji'
+                : 'bm-card bm-card--thread-embed bm-chat-content wp-exclude-emoji';
+
+            $inbox         = '';
+            $single_column = '';
+
+            if ( $with_sidebar ) {
+                $below         = Better_Messages_Design::instance()->preview_side_list_min_width();
+                $single_column = ' data-single-column-below="' . ( $below > 0 ? (int) $below : 'always' ) . '"';
+
+                $inbox = '<aside class="bm-embedded-inbox"' . ( $this->side_tabs_count() >= 2 ? ' data-tabs-top="1"' : '' ) . '>'
+                    . $this->inbox_search_placeholder()
+                    . $this->side_tabs_placeholder()
+                    . ( $this->side_tabs_count() >= 2
+                        ? '<div class="bm-inbox-panel" data-active="1">' . $this->threads_placeholder() . '</div>'
+                        : $this->threads_placeholder() )
+                    . $this->footer_me_placeholder()
+                    . '</aside>';
+            }
+
+            $column = $with_sidebar
+                ? $this->header_placeholder() . '<div class="bm-msg-list-wrap"></div>'
+                : $this->header_placeholder( true, $with_avatar )
+                    . '<div class="bm-thread-col__split"><div class="bm-thread-col__main">'
+                    . '<div class="bm-msg-list-wrap"><div class="bm-msg-list">' . $this->messages_placeholder( $thread_type ) . '</div></div>'
+                    . ( $can_reply ? $this->composer_placeholder() : $this->room_gate_placeholder() )
+                    . '</div></div>';
+
+            return '<div class="' . esc_attr( $card ) . '"' . $single_column . '>'
+                . $inbox
+                . '<section class="bm-thread-col">'
+                . $column
+                . '</section>'
+                . '</div>';
         }
 
         public function generateRandomString($length = 25) {
@@ -4040,7 +4871,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return "MAX({$created_at_ref})";
         }
 
-        public function threads_order_sql(){
+        public function threads_order_sql( $with_emptied = false ){
             if( Better_Messages()->settings['pinnedThreads'] == '1' ) {
                 $sql = "GROUP BY `threads`.`id`, `recipients`.`is_pinned`
                     ORDER BY is_pinned DESC, created_at DESC";
@@ -4049,7 +4880,64 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     ORDER BY created_at DESC";
             }
 
+            if( $with_emptied && $this->keeps_emptied_threads() ){
+                $sql .= ", MAX( CAST( `emptiedmeta`.`meta_value` AS UNSIGNED ) ) DESC";
+            }
+
             return $sql;
+        }
+
+        public function keeps_emptied_threads(){
+            return Better_Messages()->settings['keepEmptiedThreads'] === '1';
+        }
+
+        public function note_emptied_thread( $thread_id, $last_created_at ){
+            global $wpdb;
+
+            $thread_id = (int) $thread_id;
+
+            if( $thread_id <= 0 || $this->get_thread_type( $thread_id ) !== 'thread' ) return;
+
+            $has_messages = $wpdb->get_var( $wpdb->prepare(
+                "SELECT `id` FROM `" . bm_get_table('messages') . "` WHERE `thread_id` = %d LIMIT 1",
+                $thread_id
+            ) );
+
+            if( $has_messages ) return;
+
+            $this->update_thread_meta( $thread_id, 'auto_emptied_at', (string) $last_created_at );
+        }
+
+        public function forget_emptied_thread( $thread_id ){
+            $thread_id = (int) $thread_id;
+
+            if( $thread_id > 0 && $this->get_thread_meta( $thread_id, 'auto_emptied_at' ) !== '' ){
+                $this->delete_thread_meta( $thread_id, 'auto_emptied_at' );
+            }
+        }
+
+        public function get_thread_emptied_at( $thread_id ){
+            if( ! $this->keeps_emptied_threads() ) return 0;
+
+            return (int) $this->get_thread_meta( $thread_id, 'auto_emptied_at' );
+        }
+
+        public function threads_emptied_join_sql(){
+            if( ! $this->keeps_emptied_threads() ) return '';
+
+            return "LEFT JOIN " . bm_get_table('threadsmeta') . " emptiedmeta ON
+                    ( emptiedmeta.`bm_thread_id` = threads.`id`
+                AND emptiedmeta.meta_key = 'auto_emptied_at' )";
+        }
+
+        public function threads_listed_sql(){
+            $sql = "`messages`.`id` IS NOT NULL OR `threads`.`type` IN ('chat-room', 'group')";
+
+            if( $this->keeps_emptied_threads() ){
+                $sql .= " OR `emptiedmeta`.`meta_value` IS NOT NULL";
+            }
+
+            return "({$sql})";
         }
 
         public function record_message_edit_history( $message_id, $old_message, $edited_by = false ){
@@ -4103,10 +4991,31 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function is_ai_bot_user( $user_id ){
             if( $user_id >= 0 ) return false;
 
-            $guest = Better_Messages()->guests->get_guest_user( $user_id );
-            if( ! $guest || empty( $guest->ip ) ) return false;
+            return Better_Messages()->guests->get_bot_id( $user_id ) > 0;
+        }
 
-            return str_starts_with( $guest->ip, 'ai-chat-bot-' );
+        public function has_voice_messages_addon(){
+            return class_exists( 'BP_Better_Messages_Voice_Messages' );
+        }
+
+        public function voice_messages_addon_supported(){
+            if( ! $this->has_voice_messages_addon() ) return false;
+
+            return method_exists( 'BP_Better_Messages_Voice_Messages', 'video_messages_script_vars' );
+        }
+
+        public function voice_messages_addon_licensed(){
+            if( ! $this->has_voice_messages_addon() ) return false;
+
+            if( class_exists( 'Better_Messages_Voice_License' ) ) {
+                return Better_Messages_Voice_License::instance()->is_active();
+            }
+
+            return ! class_exists( 'Better_Messages_Legacy_Voice_Addon' ) || ! Better_Messages_Legacy_Voice_Addon::adopted() || Better_Messages_Legacy_Voice_Addon::is_licensed();
+        }
+
+        public function voice_messages_addon_usable(){
+            return $this->voice_messages_addon_supported() && $this->voice_messages_addon_licensed();
         }
 
         public function is_valid_user_id( $user_id ){
@@ -4153,6 +5062,48 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             } else {
                 return Better_Messages()->guests->delete_guest_meta( $user_id, $meta_key );
             }
+        }
+
+        public function is_onsite_notification_enabled( $user_id ){
+            $enabled = ( Better_Messages()->settings['disableOnSiteNotification'] !== '1' );
+
+            if( Better_Messages()->settings['allowOnSiteNotificationControl'] === '1' && (int) $user_id !== 0 ){
+                $choice = $this->get_user_meta( $user_id, 'bm_onsite_notification', true );
+
+                if( $choice === 'yes' ){
+                    $enabled = true;
+                } elseif( $choice === 'no' ){
+                    $enabled = false;
+                }
+            }
+
+            return (bool) apply_filters( 'better_messages_onsite_notification_enabled', $enabled, $user_id );
+        }
+
+        public function is_tab_notification_enabled( $user_id ){
+            $enabled = true;
+
+            if( Better_Messages()->settings['allowTabNotificationControl'] === '1' && (int) $user_id !== 0 ){
+                $enabled = $this->get_user_meta( $user_id, 'bm_tab_notifications', true ) !== 'no';
+            }
+
+            return (bool) apply_filters( 'better_messages_tab_notification_enabled', $enabled, $user_id );
+        }
+
+        public function is_enter_to_send_enabled( $user_id ){
+            $enabled = ( Better_Messages()->settings['disableEnterForDesktop'] !== '1' );
+
+            if( Better_Messages()->settings['allowEnterToSendControl'] === '1' && (int) $user_id !== 0 ){
+                $choice = $this->get_user_meta( $user_id, 'bm_enter_to_send', true );
+
+                if( $choice === 'yes' ){
+                    $enabled = true;
+                } elseif( $choice === 'no' ){
+                    $enabled = false;
+                }
+            }
+
+            return (bool) apply_filters( 'better_messages_enter_to_send_enabled', $enabled, $user_id );
         }
 
         public function get_restrict_to_roles( $user_id ): array
@@ -4208,15 +5159,11 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function is_response_good($response)
         {
-            // Check if the request was successful
             if ( is_wp_error($response) ) {
-                // Handle the error appropriately
-                return new WP_Error('request_failed', 'The network request failed.');
+                return new WP_Error('request_failed', 'The network request failed: ' . $response->get_error_message());
             }
 
-            // Check if the request was authorized
             if (wp_remote_retrieve_response_code($response) == 401) {
-                // Handle the authorization error
                 return new WP_Error('unauthorized', 'The request was not authorized.');
             }
 
@@ -4227,26 +5174,35 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         {
             $key = '';
             $keys = array_merge(range(0, 9), range('a', 'z'));
+            $max  = count( $keys ) - 1;
 
             for ($i = 0; $i < $length; $i++) {
-                $key .= $keys[array_rand($keys)];
+                try {
+                    $index = random_int( 0, $max );
+                } catch ( Exception $e ) {
+                    $index = wp_rand( 0, $max );
+                }
+
+                $key .= $keys[ $index ];
             }
 
             return $key;
         }
 
         public function get_client_ip(){
-            $ip = '';
+            $sources = [ 'HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR' ];
 
-            if ( isset($_SERVER['HTTP_CLIENT_IP']) && ! empty($_SERVER['HTTP_CLIENT_IP'])) {
-                $ip = $_SERVER['HTTP_CLIENT_IP'];
-            } elseif ( isset($_SERVER['HTTP_X_FORWARDED_FOR']) && ! empty($_SERVER['HTTP_X_FORWARDED_FOR'] )) {
-                $ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];
-            } else if( isset($_SERVER['REMOTE_ADDR']) && ! empty($_SERVER['REMOTE_ADDR'] ) ){
-                $ip = $_SERVER['REMOTE_ADDR'];
+            foreach( $sources as $source ){
+                if( empty( $_SERVER[ $source ] ) ) continue;
+
+                $ip = trim( explode( ',', (string) $_SERVER[ $source ] )[0] );
+
+                if( filter_var( $ip, FILTER_VALIDATE_IP ) !== false ){
+                    return $ip;
+                }
             }
 
-            return $ip;
+            return '';
         }
 
         public function get_site_domain()
@@ -4294,13 +5250,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $messages_allowedtags      = $this->get_allowedtags();
             $messages_allowedtags['p'] = array();
 
-            /**
-             * Filters the allowed HTML tags for BuddyPress Messages content.
-             *
-             * @since 3.0.0
-             *
-             * @param array $value Array of allowed HTML tags and attributes.
-             */
             $messages_allowedtags = apply_filters( 'better_messages_allowed_tags', $messages_allowedtags );
 
             return wp_kses( $content, $messages_allowedtags );
@@ -4324,13 +5273,67 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 flush();
             }
         }
+
+        public function get_group_call_participants( $thread_id, $type = 'video' ){
+            $thread_id = (int) $thread_id;
+
+            if( $thread_id <= 0 ){
+                return 0;
+            }
+
+            if( $type !== 'audio' ){
+                $type = 'video';
+            }
+
+            $site_id    = Better_Messages()->websocket->site_id;
+            $secret_key = Better_Messages()->websocket->secret_key;
+
+            if( empty( $secret_key ) ){
+                return 0;
+            }
+
+            $cache_key  = 'bm_group_call_count_' . $thread_id . '_' . $type;
+            $cache_time = (int) apply_filters( 'better_messages_group_call_participants_cache_time', 5, $thread_id, $type );
+
+            if( $cache_time > 0 ){
+                $cached = get_transient( $cache_key );
+
+                if( $cached !== false ){
+                    return (int) $cached;
+                }
+            }
+
+            $server = Better_Messages()->websocket->api_server();
+
+            $response = wp_remote_post( $server . 'checkGroupRoom', array(
+                'blocking' => true,
+                'timeout'  => 10,
+                'body'     => array(
+                    'site_id'    => $site_id,
+                    'secret_key' => sha1( $site_id . $secret_key ),
+                    'thread_id'  => $thread_id,
+                    'type'       => $type
+                )
+            ) );
+
+            if( is_wp_error( $response ) ){
+                return 0;
+            }
+
+            $body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+            $count = isset( $body['count'] ) ? (int) $body['count'] : 0;
+
+            if( $cache_time > 0 ){
+                set_transient( $cache_key, $count, $cache_time );
+            }
+
+            return $count;
+        }
     }
 
 endif;
 
-/**
- * @return Better_Messages_Functions instance | null
- */
 function Better_Messages_Functions()
 {
     return Better_Messages_Functions::instance();

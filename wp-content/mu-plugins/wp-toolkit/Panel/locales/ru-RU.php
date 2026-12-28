@@ -2,10 +2,10 @@
 // Copyright 1999-2026. WebPros International GmbH. All rights reserved.
 
 $messagesBackend = [
-    'menu.item.backToPanel' => 'All Websites',
-    'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
-    'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
+    'menu.item.backToPanel' => 'Все сайты',
+    'backToPanel.redirecting' => 'Перенаправление в консоль',
+    'backToPanel.loading' => 'Загрузка...',
+    'backToPanel.unableToRedirect' => 'Не удалось выполнить перенаправление обратно в панель',
 ];
 
 $messagesFrontend = [];

@@ -1,0 +1,824 @@
+/* ============================================================
+   CEV admin — plugin-specific overrides
+   ------------------------------------------------------------
+   CEV-only visual tweaks layered on top of the shared Zorem UI
+   library. Everything here is scoped under `.cev-admin` so it
+   never leaks into the library or other Zorem plugins — the
+   library files stay generic. Loaded after zui.css.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   Pull in ZUI component CSS that the shared aggregator (zui.css)
+   leaves un-imported but that CEV's Unverified Users + Analytics
+   tabs depend on (table, bulk-bar, avatar, kebab menu, DataTables
+   skin, stat tiles, chart, etc.). Imported here on the PLUGIN side
+   so we never edit the shared zui.css. @import must stay at the
+   top of the file. Paths are relative to assets/css/.
+   ------------------------------------------------------------ */
+@import url("../zui/css/components/table.css");
+@import url("../zui/css/components/datatables.css");
+@import url("../zui/css/components/bulk-bar.css");
+@import url("../zui/css/components/avatar.css");
+@import url("../zui/css/components/actions-menu.css");
+@import url("../zui/css/components/pagination.css");
+@import url("../zui/css/components/stat-card.css");
+@import url("../zui/css/components/card-grid.css");
+@import url("../zui/css/components/chart.css");
+@import url("../zui/css/components/ranklist.css");
+@import url("../zui/css/components/skeleton.css");
+@import url("../zui/css/components/badge.css");
+@import url("../zui/css/components/progress.css");
+
+/* Tighter settings rows — the library's 32px vertical padding is too
+   airy for CEV's grouped condition lists. (Horizontal padding stays
+   so the .zui-row--highlight edge-bleed still lines up.) */
+.zui-scope.cev-admin .zui-card .zui-row {
+	padding-block: 16px;
+}
+
+/* Missing `--cols-4` variant in the library (it ships --cols-3 and
+   --cols-2 but not --cols-4). Without this, the default 5-column grid
+   stays on viewports >1500px and the 4 KPI cards leave an empty 5th
+   slot on the right. Same responsive collapse points as the library. */
+.zui-scope.cev-admin .zui-card-grid.zui-card-grid--cols-4 {
+	grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 900px) {
+	.zui-scope.cev-admin .zui-card-grid.zui-card-grid--cols-4 {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+@media (max-width: 600px) {
+	.zui-scope.cev-admin .zui-card-grid.zui-card-grid--cols-4 {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* Analytics range picker — keep the custom-range cluster on a single
+   row. The library's .zui-control-group wraps by default, which makes
+   the from-date, dash, to-date, and Apply button stack vertically when
+   the header is tight. We force no-wrap + compact date inputs so the
+   whole picker reads as one professional toolbar row. */
+.zui-scope.cev-admin [data-cev-custom-range].zui-control-group {
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 8px;
+}
+.zui-scope.cev-admin [data-cev-custom-range] > .zui-datepicker {
+	flex: 0 0 auto;
+	width: 165px;
+}
+.zui-scope.cev-admin [data-cev-custom-range] .zui-datepicker .zui-input {
+	width: 100%;
+}
+.zui-scope.cev-admin [data-cev-custom-range] > span {
+	color: var(--zui-text-soft);
+	flex: 0 0 auto;
+}
+.zui-scope.cev-admin [data-cev-custom-range] .zui-btn-soft {
+	flex: 0 0 auto;
+}
+
+/* Inline dropdowns — when a select sits in an inline (label-left,
+   control-right) row, give it a consistent, readable width on the right
+   instead of shrinking to its widest option. */
+.zui-scope.cev-admin .zui-row--inline .zui-select-wrap {
+	flex: 0 0 auto;
+	width: 260px;
+	max-width: 100%;
+}
+
+/* Inline short-message textareas — sit to the right like the inline
+   selects (opt-in via the field's `inline` flag) instead of stacking
+   full-width. Top-align the label beside the taller control. */
+.zui-scope.cev-admin .zui-row--inline .zui-textarea {
+	flex: 0 0 auto;
+	width: 340px;
+	max-width: 100%;
+	min-height: 96px;
+}
+
+.zui-scope.cev-admin .zui-row--inline:has(.zui-textarea) {
+	align-items: flex-start;
+}
+
+/* Roomier textarea padding. */
+.zui-scope.cev-admin .zui-textarea {
+	padding: 14px;
+}
+
+/* Inline multi-select — match the inline dropdown width on the right
+   (opt-in via the field's `inline` flag). */
+.zui-scope.cev-admin .zui-row--inline .zui-ms {
+	flex: 0 0 auto;
+	width: 260px;
+	max-width: 100%;
+}
+
+/* Smart Form template picker — radio cards with mini wireframe previews. The
+   checked radio is the source of truth; active card styled via :has(). */
+.zui-scope.cev-admin .cev-tpl-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+	width: 100%;
+}
+
+.zui-scope.cev-admin .cev-tpl-card {
+	position: relative;
+	display: block;
+	margin: 0;
+	border: 2px solid var(--zui-border);
+	border-radius: var(--zui-radius-xl);
+	background: var(--zui-surface);
+	overflow: hidden;
+	cursor: pointer;
+	transition: border-color var(--zui-dur) var(--zui-ease), box-shadow var(--zui-dur) var(--zui-ease);
+}
+
+.zui-scope.cev-admin .cev-tpl-card:hover {
+	border-color: var(--zui-primary-300);
+}
+
+.zui-scope.cev-admin .cev-tpl-card:has(.cev-tpl-card__radio:checked) {
+	border-color: var(--zui-primary);
+	box-shadow: 0 0 0 3px var(--zui-primary-100);
+}
+
+.zui-scope.cev-admin .cev-tpl-card__radio {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.zui-scope.cev-admin .cev-tpl-card__bar {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 10px 14px;
+	background: var(--zui-neutral-bg);
+	border-bottom: 1px solid var(--zui-border);
+}
+
+.zui-scope.cev-admin .cev-tpl-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #cbd5e1;
+}
+
+.zui-scope.cev-admin .cev-tpl-card__name {
+	margin-inline-start: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-tpl-card__check {
+	margin-inline-start: auto;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: var(--zui-primary);
+	color: #fff;
+	font-size: 11px;
+	display: none;
+	align-items: center;
+	justify-content: center;
+}
+
+.zui-scope.cev-admin .cev-tpl-card:has(.cev-tpl-card__radio:checked) .cev-tpl-card__check {
+	display: inline-flex;
+}
+
+.zui-scope.cev-admin .cev-tpl-card__canvas {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 150px;
+	padding: 18px;
+	background: var(--zui-bg);
+}
+
+.zui-scope.cev-admin .cev-tpl-card__meta {
+	display: block;
+	padding: 12px 16px;
+	border-top: 1px solid var(--zui-border);
+}
+
+.zui-scope.cev-admin .cev-tpl-card__meta strong {
+	display: block;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--zui-text);
+}
+
+.zui-scope.cev-admin .cev-tpl-card__meta small {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-tpl-customize-link {
+	display: inline-block;
+	margin-bottom: 12px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--zui-primary, #4f46e5);
+	text-decoration: none;
+}
+
+.zui-scope.cev-admin .cev-tpl-customize-link:hover {
+	text-decoration: underline;
+}
+
+/* Wireframe primitives (inside .cev-tpl-card__canvas) */
+.zui-scope.cev-admin .cev-wf {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.zui-scope.cev-admin .cev-wf--split,
+.zui-scope.cev-admin .cev-wf--cols {
+	gap: 10px;
+	align-items: stretch;
+}
+
+.zui-scope.cev-admin .cev-wf-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid var(--zui-border);
+	border-radius: 8px;
+	box-shadow: var(--zui-shadow-xs);
+}
+
+.zui-scope.cev-admin .cev-wf-card--narrow {
+	width: 210px;
+}
+
+.zui-scope.cev-admin .cev-wf-line {
+	height: 8px;
+	border-radius: 4px;
+	background: #e2e8f0;
+}
+
+.zui-scope.cev-admin .cev-wf-line--half {
+	width: 55%;
+}
+
+.zui-scope.cev-admin .cev-wf-btn {
+	height: 18px;
+	border-radius: 5px;
+	background: var(--zui-primary);
+	opacity: 0.85;
+}
+
+.zui-scope.cev-admin .cev-wf-tabs {
+	display: flex;
+	gap: 5px;
+	margin-bottom: 2px;
+}
+
+.zui-scope.cev-admin .cev-wf-tab {
+	flex: 1;
+	height: 16px;
+	border-radius: 5px;
+	background: #f1f5f9;
+}
+
+.zui-scope.cev-admin .cev-wf-tab--on {
+	background: var(--zui-primary);
+}
+
+.zui-scope.cev-admin .cev-wf-brand {
+	flex: 0 0 42%;
+	min-height: 100px;
+	border-radius: 8px;
+	background: linear-gradient(135deg, var(--zui-primary), #7c3aed);
+}
+
+.zui-scope.cev-admin .cev-wf-col {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	justify-content: center;
+	padding: 4px;
+}
+
+.zui-scope.cev-admin .cev-wf-col--divider {
+	border-inline-start: 1px dashed #cbd5e1;
+	padding-inline-start: 10px;
+}
+
+/* Template 1 — brand top accent + left logo + underline tabs */
+.zui-scope.cev-admin .cev-wf-card--accent {
+	border-top: 3px solid var(--zui-primary);
+}
+
+.zui-scope.cev-admin .cev-wf-line--logo-left {
+	width: 38%;
+	margin: 0 0 4px;
+	background: #cbd5e1;
+}
+
+.zui-scope.cev-admin .cev-wf-tabs--underline {
+	gap: 10px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.zui-scope.cev-admin .cev-wf-tabs--underline .cev-wf-tab {
+	flex: 0 0 30px;
+	height: 11px;
+	margin-bottom: -1px;
+	border-radius: 3px 3px 0 0;
+	border-bottom: 2px solid transparent;
+}
+
+.zui-scope.cev-admin .cev-wf-tabs--underline .cev-wf-tab--on {
+	background: #ede9fe;
+	border-bottom-color: var(--zui-primary);
+}
+
+/* Template 3 — brand header banner */
+.zui-scope.cev-admin .cev-wf-banner {
+	height: 30px;
+	margin: -12px -12px 10px;
+	border-radius: 8px 8px 0 0;
+	background: linear-gradient(135deg, var(--zui-primary), #7c3aed);
+}
+
+/* Smart Form — Placement shortcode callout (banner + copy button). */
+.zui-scope.cev-admin .cev-shortcode-callout {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 18px 20px;
+	background: var(--zui-primary-50);
+	border: 1px solid var(--zui-primary-100);
+	border-radius: var(--zui-radius-2xl);
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__head {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__icon {
+	flex-shrink: 0;
+	width: 36px;
+	height: 36px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--zui-radius-lg);
+	background: var(--zui-primary-100);
+	color: var(--zui-primary-600);
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__icon svg {
+	width: 18px;
+	height: 18px;
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__title {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--zui-text);
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__desc {
+	font-size: 12px;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-shortcode-callout__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-inline-start: 48px;
+}
+
+.zui-scope.cev-admin .cev-shortcode-chip {
+	flex: 1;
+	min-width: 0;
+	padding: 9px 14px;
+	background: #fff;
+	border: 1px solid var(--zui-border);
+	border-radius: var(--zui-radius-lg);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 13px;
+	color: var(--zui-primary-600);
+	user-select: all;
+}
+
+.zui-scope.cev-admin .cev-shortcode-copy {
+	flex-shrink: 0;
+	appearance: none;
+	-webkit-appearance: none;
+	border: 0;
+	background: var(--zui-primary);
+	color: #fff;
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	padding: 9px 18px;
+	border-radius: var(--zui-radius-lg);
+	cursor: pointer;
+	transition: background var(--zui-dur) var(--zui-ease);
+}
+
+.zui-scope.cev-admin .cev-shortcode-copy:hover {
+	background: var(--zui-primary-hover);
+}
+
+.zui-scope.cev-admin .cev-shortcode-copy.is-copied {
+	background: #047857;
+}
+
+/* Sub-group heading inside the Smart Form block (rendered via a desc row). */
+.zui-scope.cev-admin .cev-group-title {
+	display: block;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--zui-text);
+}
+
+/* Left accent border that visually groups the method toggles. The rows are
+   flush + adjacent, so their borders join into one continuous line. */
+.zui-scope.cev-admin .cev-smart-indent--first {
+	margin-block-start: 8px;
+}
+
+/* Smart Form — single-select method group. Each group is a self-contained
+   bordered card (heading + toggles) with NO inner row dividers, so the two
+   sections read as visually separate. */
+.zui-scope.cev-admin .cev-method-card {
+	padding: 16px 20px;
+	border: 1px solid var(--zui-border);
+	border-radius: var(--zui-radius-2xl);
+}
+
+.zui-scope.cev-admin .cev-method-list {
+	display: flex;
+	flex-direction: column;
+	margin-top: 6px;
+}
+
+.zui-scope.cev-admin .cev-method-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 10px 0;
+}
+
+.zui-scope.cev-admin .cev-method-item__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.zui-scope.cev-admin .cev-method-item__label {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--zui-text-soft);
+}
+
+.zui-scope.cev-admin .cev-method-item__desc {
+	font-size: 11px;
+	color: var(--zui-text-muted);
+}
+
+/* Smart Form — SMS Gateway card + per-provider credential grid. */
+.zui-scope.cev-admin .cev-sms__intro {
+	margin: 4px 0 12px;
+	font-size: 12px;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-sms {
+	background: var(--zui-neutral-bg);
+	border: 1px solid var(--zui-border);
+	border-radius: var(--zui-radius-2xl);
+	padding: 20px;
+}
+
+.zui-scope.cev-admin .cev-sms__divider {
+	height: 1px;
+	background: var(--zui-border);
+	margin: 18px 0;
+}
+
+.zui-scope.cev-admin .cev-sms-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+}
+
+.zui-scope.cev-admin .cev-sms-grid + .cev-sms-grid {
+	margin-top: 16px;
+}
+
+.zui-scope.cev-admin .cev-sms-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.zui-scope.cev-admin .cev-sms-field--full {
+	grid-column: 1 / -1;
+}
+
+.zui-scope.cev-admin .cev-sms-field__label {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--zui-text-soft);
+}
+
+.zui-scope.cev-admin .cev-sms-field__hint {
+	font-size: 11px;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-sms-field .zui-input,
+.zui-scope.cev-admin .cev-sms-field .zui-select-wrap,
+.zui-scope.cev-admin .cev-sms .cev-sms-field--full .zui-select-wrap {
+	width: 100%;
+	max-width: none;
+}
+
+.zui-scope.cev-admin .cev-sms__toggle-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--zui-border);
+}
+
+.zui-scope.cev-admin .cev-sms__link {
+	display: inline-block;
+	margin-top: 14px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--zui-primary-600);
+	text-decoration: none;
+}
+
+.zui-scope.cev-admin .cev-sms__link:hover {
+	text-decoration: underline;
+}
+
+/* More visible, consistent checkboxes — a slate-400 box border (instead
+   of the library's lighter default), and disabled boxes only lightly
+   dimmed so they stay clearly readable. */
+.zui-scope.cev-admin .zui-checkbox__box {
+	border-color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .zui-checkbox__input:disabled + .zui-checkbox__box {
+	opacity: 0.7;
+}
+
+/* Maintenance — the four cards live inside the <form>, which is ONE
+   flex child of .zui-section, so the section's 16px gap never reaches
+   them. Re-create the same stack spacing inside the form. */
+.zui-scope.cev-admin #cev_maintenance_form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+/* ------------------------------------------------------------
+   Two-Factor enrolment card — match the ZUI card look on the
+   admin Settings page. The card markup (.cev-2fa-*) is SHARED
+   with the front-end My-Account tab, so we only restyle it here
+   under .cev-admin — the front-end keeps its own cev-2fa.css.
+   ------------------------------------------------------------ */
+/* The embed sits inside the section .panel directly below the policy
+   card — same one-flex-child situation as the maintenance form. */
+.zui-scope.cev-admin .cev-2fa-settings-embed {
+	margin-block-start: 16px;
+}
+
+.zui-scope.cev-admin .cev-2fa-card {
+	background: var(--zui-surface);
+	border: 1px solid var(--zui-border);
+	border-radius: var(--zui-radius-2xl);
+	box-shadow: var(--zui-shadow-sm);
+	overflow: hidden;
+	margin: 0;
+}
+
+.zui-scope.cev-admin .cev-2fa-card__header {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 20px 24px;
+	border-block-end: 1px solid var(--zui-divider);
+}
+
+.zui-scope.cev-admin .cev-2fa-card__icon {
+	width: 48px;
+	height: 48px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--zui-radius-xl);
+	background: var(--zui-primary-50);
+	color: var(--zui-primary-600);
+}
+
+.zui-scope.cev-admin .cev-2fa-card__title {
+	flex: 1;
+	min-width: 0;
+}
+
+.zui-scope.cev-admin .cev-2fa-card__title h3 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--zui-text-strong);
+}
+
+.zui-scope.cev-admin .cev-2fa-card__subtitle {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-2fa-card__status {
+	flex-shrink: 0;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	padding: 4px 10px;
+	border-radius: 999px;
+}
+
+.zui-scope.cev-admin .cev-2fa-card__status.is-off {
+	background: var(--zui-divider);
+	color: var(--zui-text-muted);
+}
+
+.zui-scope.cev-admin .cev-2fa-card__status.is-on {
+	background: var(--zui-success-bg);
+	color: #047857;
+}
+
+.zui-scope.cev-admin .cev-2fa-card__body {
+	padding: 24px;
+}
+
+/* Numbered steps → ZUI circular-number style. The library's cev-2fa.css
+   draws decimal `li::marker` numbers with an 18px left indent — kill both. */
+.zui-scope.cev-admin .cev-2fa-steps {
+	list-style: none !important;
+	margin: 0 0 20px !important;
+	padding: 0;
+	counter-reset: cev-2fa-step;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.zui-scope.cev-admin .cev-2fa-steps li {
+	list-style: none !important;
+	position: relative;
+	margin: 0;
+	padding-inline-start: 36px;
+	counter-increment: cev-2fa-step;
+	font-size: 14px;
+	line-height: 1.55;
+	color: var(--zui-text-soft);
+}
+
+.zui-scope.cev-admin .cev-2fa-steps li::marker {
+	content: "" !important;
+}
+
+.zui-scope.cev-admin .cev-2fa-steps li::before {
+	content: counter(cev-2fa-step);
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0;
+	width: 24px;
+	height: 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	background: var(--zui-primary-50);
+	color: var(--zui-primary-600);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+/* Primary action → ZUI primary button. */
+.zui-scope.cev-admin .cev-2fa-btn--primary {
+	background: var(--zui-primary);
+	border-color: var(--zui-primary);
+	color: #fff;
+	box-shadow: var(--zui-shadow-xs);
+}
+
+.zui-scope.cev-admin .cev-2fa-btn--primary:hover {
+	background: var(--zui-primary-hover);
+	border-color: var(--zui-primary-hover);
+}
+
+/* ---------- AI risk chip (Unverified Users → Risk column) ---------- */
+.zui-scope.cev-admin .cev-risk-chip {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 30px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.5;
+	border: 1px solid transparent;
+	cursor: default;
+}
+.zui-scope.cev-admin .cev-risk-chip--none {
+	color: var(--zui-text-muted, #64748b);
+	background: transparent;
+	font-weight: 400;
+}
+.zui-scope.cev-admin .cev-risk-chip--low {
+	color: #047857;
+	background: #ecfdf5;
+	border-color: #a7f3d0;
+}
+.zui-scope.cev-admin .cev-risk-chip--medium {
+	color: #b45309;
+	background: #fffbeb;
+	border-color: #fde68a;
+}
+.zui-scope.cev-admin .cev-risk-chip--high {
+	color: #b91c1c;
+	background: #fef2f2;
+	border-color: #fecaca;
+}
+
+/* ---------- Analytics → AI risk scoring widget ---------- */
+.zui-scope.cev-admin .cev-ai-risk-stats {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 12px;
+}
+.zui-scope.cev-admin .cev-ai-risk-stat {
+	padding: 14px 16px;
+	border: 1px solid var(--zui-border, #e2e8f0);
+	border-radius: 10px;
+	background: var(--zui-surface-2, #f8fafc);
+}
+.zui-scope.cev-admin .cev-ai-risk-stat__value {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: var(--zui-text, #0f172a);
+}
+.zui-scope.cev-admin .cev-ai-risk-stat__label {
+	margin-top: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--zui-text-muted, #64748b);
+}
+.zui-scope.cev-admin .cev-ai-risk-reasons__title {
+	margin: 20px 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--zui-text, #0f172a);
+}
+@media (max-width: 620px) {
+	.zui-scope.cev-admin .cev-ai-risk-stats {
+		grid-template-columns: 1fr;
+	}
+}

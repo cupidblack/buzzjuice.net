@@ -14,6 +14,7 @@ use Give\API\REST\V3\Support\Item;
 use Give\Donors\DonorsQuery;
 use Give\Donors\Models\Donor;
 use Give\Donors\ValueObjects\DonorAddress;
+use Give\Framework\Database\DB;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -109,6 +110,10 @@ class DonorController extends WP_REST_Controller
     /**
      * Get list of donors.
      *
+     * @since 4.21.1.1 Match and sort by only the name that is shown for users who cannot view donors.
+     * @since 4.21.0.2 Match the search on email only for users who can view donors, leave redacted anonymous donors out of their search results, and treat % and _ in the search as plain characters.
+     * @since 4.19.2.1 Group the search conditions so anonymous donor filters apply to name and email matches.
+     * @since 4.19.0.1 Exclude anonymous donors when the with-donations filter is disabled.
      * @since 4.14.0 Use Headers::addPagination() helper for pagination headers
      * @since 4.8.0 Add support for search parameter
      * @since 4.0.0
@@ -121,16 +126,35 @@ class DonorController extends WP_REST_Controller
     {
         $page = $request->get_param('page');
         $perPage = $request->get_param('per_page');
-        $sortColumn = $this->getSortColumn($request->get_param('sort'));
+        $sort = $request->get_param('sort');
         $sortDirection = $request->get_param('direction');
         $includeSensitiveData = $request->get_param('includeSensitiveData');
         $donorAnonymousMode = new DonorAnonymousMode($request->get_param('anonymousDonors'));
 
+        // The order of the results must not tell more about a name than the response shows.
+        if (!DonorPermissions::canView() && in_array($sort, ['name', 'firstName', 'lastName'], true)) {
+            $sort = $donorAnonymousMode->isRedacted() ? 'id' : 'firstName';
+        }
+
+        $sortColumn = $this->getSortColumn($sort);
         $query = new DonorsQuery();
 
         if ($request->get_param('search')) {
-            $query->whereLike('name', '%%' . $request->get_param('search') . '%%');
-            $query->orWhereLike('email', '%%' . $request->get_param('search') . '%%');
+            $search = '%' . DB::esc_like($request->get_param('search')) . '%';
+
+            if (DonorPermissions::canView()) {
+                // Grouped so the anonymous donor filters below apply to matches on either column.
+                $query->where(function ($builder) use ($search) {
+                    $builder->whereLike('name', $search)->orWhereLike('email', $search);
+                });
+            } else {
+                $query->whereDonorFirstNameLike($search);
+
+                // Redacted donors hide their name, so a search does not match them.
+                if ($donorAnonymousMode->isRedacted()) {
+                    $query->whereDonorsAreNotAnonymous();
+                }
+            }
         }
 
         // Donors only can be donors if they have donations associated with them
@@ -138,6 +162,8 @@ class DonorController extends WP_REST_Controller
             $mode = $request->get_param('mode');
             $campaignId = $request->get_param('campaignId');
             $query->whereDonorsHaveDonations($mode, $campaignId, $donorAnonymousMode->isExcluded());
+        } elseif ($donorAnonymousMode->isExcluded()) {
+            $query->whereDonorsAreNotAnonymous();
         }
 
         $totalQuery = $query->clone();
@@ -189,6 +215,8 @@ class DonorController extends WP_REST_Controller
     /**
      * Update a single donor.
      *
+     * @since 4.19.0.1 Return an error when a non-admin caller sets a primary email that is not on the donor record.
+     * @since 4.17.0 Non-admin callers may no longer add unverified email addresses.
      * @since 4.16.6 Skip readonly schema properties when applying PATCH updates.
      * @since 4.8.0 Update donor name when firstName or lastName is updated
      * @since 4.7.0 Add support for updating custom fields
@@ -219,6 +247,22 @@ class DonorController extends WP_REST_Controller
                 )
             )
         );
+
+        if (!DonorPermissions::canEdit() && $request->has_param('email') && !$donor->hasEmail((string)$request->get_param('email'))) {
+            return new WP_Error(
+                'donor_email_not_allowed',
+                __('The email must already belong to this donor.', 'give'),
+                ['status' => 403]
+            );
+        }
+
+        if (!DonorPermissions::canEdit() && $request->has_param('additionalEmails')) {
+            $allowed = array_merge($donor->additionalEmails ?? [], [$donor->email]);
+            $request->set_param(
+                'additionalEmails',
+                array_values(array_intersect((array)$request->get_param('additionalEmails'), $allowed))
+            );
+        }
 
         foreach ($request->get_params() as $key => $value) {
             if (! in_array($key, $nonEditableFields, true)) {
@@ -260,6 +304,7 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.19.2.1 Use DonorPermissions::validationForGetCollectionMethod(), which ignores donor ownership.
      * @since 4.14.0 Use DonorPermissions class
      * @since 4.0.0
      *
@@ -269,7 +314,7 @@ class DonorController extends WP_REST_Controller
      */
     public function get_items_permissions_check($request)
     {
-        return DonorPermissions::validationForGetMethods($request);
+        return DonorPermissions::validationForGetCollectionMethod($request);
     }
 
     /**
@@ -562,6 +607,8 @@ class DonorController extends WP_REST_Controller
     }
 
     /**
+     * @since 4.21.1.1
+     * @since 4.21.0.2 Describe which users the search matches on email for.
      * @since 4.8.0 Re-add search parameter
      * @since 4.4.0
      */
@@ -619,7 +666,7 @@ class DonorController extends WP_REST_Controller
                 'default' => 0,
             ],
             'search' => [
-                'description' => __('Search donors by name or email.', 'give'),
+                'description' => __('Search donors by first name. Users who can view donors can search by full name and email.', 'give'),
                 'type' => 'string',
             ],
         ];

@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @package Customer_Email_Verification
  * @since 1.0.0
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Customizer {
 
 	/**
@@ -37,7 +38,7 @@ class CEV_Customizer {
 	 *
 	 * @var string
 	 */
-	private static $screen_title = 'Email Verification';
+	private static $screen_title = 'Forms & Emails';
 
 	/**
 	 * Instance of this class.
@@ -114,8 +115,8 @@ class CEV_Customizer {
 	 */
 	public function register_woocommerce_menu() {
 		add_menu_page(
-			__( self::$screen_title, 'customer-email-verification' ),
-			__( self::$screen_title, 'customer-email-verification' ),
+			__( 'Forms & Emails', 'customer-email-verification' ),
+			__( 'Forms & Emails', 'customer-email-verification' ),
 			'manage_options',
 			self::$screen_id,
 			array( $this, 'cev_settingsPage' )
@@ -160,6 +161,7 @@ class CEV_Customizer {
 	 */
 	public function customizer_enqueue_scripts( $hook ) {
 		// Get current page from query string.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only page routing to gate the enqueue; no form processing.
 		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
 
 		// Only enqueue on customizer page.
@@ -186,15 +188,15 @@ class CEV_Customizer {
 			array(
 				'admin_email'            => get_option( 'admin_email' ),
 				'translations'          => array(
-					esc_html__( 'Save', 'react-customizer-framework' ),
-					esc_html__( 'You are customizing', 'react-customizer-framework' ),
-					esc_html__( 'Customizing', 'react-customizer-framework' ),
-					esc_html__( 'Send Test Email', 'react-customizer-framework' ),
-					esc_html__( 'Send a test email', 'react-customizer-framework' ),
-					esc_html__( 'Enter Email addresses (comma separated)', 'react-customizer-framework' ),
-					esc_html__( 'Send', 'react-customizer-framework' ),
-					esc_html__( 'Settings Successfully Saved.', 'react-customizer-framework' ),
-					esc_html__( 'Please save the changes to send test email.', 'react-customizer-framework' ),
+					esc_html__( 'Save', 'customer-email-verification' ),
+					esc_html__( 'You are customizing', 'customer-email-verification' ),
+					esc_html__( 'Customizing', 'customer-email-verification' ),
+					esc_html__( 'Send Test Email', 'customer-email-verification' ),
+					esc_html__( 'Send a test email', 'customer-email-verification' ),
+					esc_html__( 'Enter Email addresses (comma separated)', 'customer-email-verification' ),
+					esc_html__( 'Send', 'customer-email-verification' ),
+					esc_html__( 'Settings Successfully Saved.', 'customer-email-verification' ),
+					esc_html__( 'Please save the changes to send test email.', 'customer-email-verification' ),
 				),
 				'iframeUrl'             => array(
 					'email_registration' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=email_registration' ),
@@ -205,7 +207,14 @@ class CEV_Customizer {
 					'popup_login_auth'   => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=popup_login_auth' ),
 					'popup_checkout'     => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=popup_checkout' ),
 					'popup_checkout_otp' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=popup_checkout_otp' ),
+					'popup_account_verify' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=popup_account_verify' ),
 					'email_edit_account' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=email_edit_account' ),
+					'email_reengagement' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=email_reengagement' ),
+					'email_account_verify' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=email_account_verify' ),
+					'smartform_template1' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=smartform_template1' ),
+					'smartform_template2' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=smartform_template2' ),
+					'smartform_template3' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=smartform_template3' ),
+					'smartform_template4' => admin_url( 'admin-ajax.php?action=' . self::$screen_id . '_email_preview&preview=smartform_template4' ),
 				),
 				'back_to_wordpress_link' => admin_url( 'admin.php?page=customer-email-verification-for-woocommerce' ),
 				'nonce'                  => wp_create_nonce( 'ajax-nonce' ),
@@ -214,6 +223,31 @@ class CEV_Customizer {
 				'rest_nonce'             => wp_create_nonce( 'wp_rest' ),
 				'rest_base'              => esc_url_raw( rest_url() ),
 			)
+		);
+
+		// Show the "Button Color" / "Button Font Color" fields only while the
+		// "Verify Button" dropdown is set to Show. The React bundle renders the
+		// dropdown as #cev_show_verify_button and stamps the schema `class`
+		// (cev_verify_btn_color_field) on each colour field's wrapper <li>, so
+		// this page-level script can drive the dependency without a React
+		// rebuild. The MutationObserver re-syncs after React (re)renders the
+		// panel; it watches childList only, so the .toggle() style change it
+		// makes cannot re-trigger it.
+		wp_add_inline_script(
+			self::$screen_id,
+			'jQuery( function ( $ ) {' . "\n" .
+			'	function cevSyncVerifyBtnColorFields() {' . "\n" .
+			'		var $sel = $( "#cev_show_verify_button" );' . "\n" .
+			'		if ( ! $sel.length ) { return; }' . "\n" .
+			'		$( ".cev_verify_btn_color_field" ).toggle( "show" === $sel.val() );' . "\n" .
+			'	}' . "\n" .
+			'	$( document ).on( "change", "#cev_show_verify_button", cevSyncVerifyBtnColorFields );' . "\n" .
+			'	cevSyncVerifyBtnColorFields();' . "\n" .
+			'	var cevCustomizerRoot = document.getElementById( "root" );' . "\n" .
+			'	if ( cevCustomizerRoot && window.MutationObserver ) {' . "\n" .
+			'		new MutationObserver( cevSyncVerifyBtnColorFields ).observe( cevCustomizerRoot, { childList: true, subtree: true } );' . "\n" .
+			'	}' . "\n" .
+			'} );'
 		);
 	}
 
@@ -234,7 +268,11 @@ class CEV_Customizer {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'return_json_success_settings_route_api' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => function () {
+					// Customizer settings are admin-only; the React app runs in
+					// wp-admin as a merchant with manage_options + the wp_rest nonce.
+					return current_user_can( 'manage_options' );
+				},
 			)
 		);
 
@@ -245,7 +283,11 @@ class CEV_Customizer {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'update_store_settings' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => function () {
+					// Customizer settings are admin-only; the React app runs in
+					// wp-admin as a merchant with manage_options + the wp_rest nonce.
+					return current_user_can( 'manage_options' );
+				},
 			)
 		);
 	}
@@ -276,6 +318,7 @@ class CEV_Customizer {
 	 */
 	public function customize_setting_options_func( $preview ) {
 		$settings = array();
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Dynamic hook name built from the plugin's customizer screen id (self::screen_id = 'cev_customizer'), so it IS plugin-prefixed; a dynamic name can't be verified statically.
 		$settings = apply_filters( self::$screen_id . '_email_options', $settings, $preview );
 		return $settings;
 	}
@@ -291,26 +334,31 @@ class CEV_Customizer {
 	 */
 	public function get_preview_func() {
 		// Get and sanitize preview type from query string.
-		$preview = isset( $_GET['preview'] ) ? wc_clean( wp_unslash( $_GET['preview'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only preview-type selection (whitelisted below); no form processing.
+		$preview = isset( $_GET['preview'] ) ? sanitize_text_field( wp_unslash( $_GET['preview'] ) ) : '';
 
 		// Whitelist allowed preview types.
 		$allowed_previews = array(
 			'email_registration', 'email_checkout', 'email_login_otp', 'email_login_auth',
 			'popup_registration', 'popup_login_auth', 'popup_checkout', 'popup_checkout_otp',
 			'email_edit_account',
+			'email_reengagement',
+			'email_account_verify',
+			'popup_account_verify',
+			'smartform_template1',
+			'smartform_template2',
+			'smartform_template3',
+			'smartform_template4',
 		);
 		if ( ! in_array( $preview, $allowed_previews, true ) ) {
 			wp_die( esc_html__( 'Invalid preview type.', 'customer-email-verification' ) );
 		}
 
-		// Check if this is a popup preview (needs full HTML page structure).
-		$is_popup_preview = in_array( $preview, array( 'popup_registration', 'popup_login_auth', 'popup_checkout', 'popup_checkout_otp' ), true );
-
 		// Get preview content.
 		$content = $this->get_preview_email( $preview );
 
 		// Check if this is a popup preview (needs full HTML page structure).
-		$is_popup_preview = in_array( $preview, array( 'popup_registration', 'popup_login_auth', 'popup_checkout', 'popup_checkout_otp' ), true );
+		$is_popup_preview = $this->is_popup_preview_type( $preview );
 
 		// For popup previews, content comes from WordPress core functions (wp_head, get_footer)
 		// which are already safe. We use wp_kses with expanded allowed tags for full HTML documents.
@@ -364,9 +412,10 @@ class CEV_Customizer {
 				'method' => true,
 				'action' => true,
 				'novalidate' => true,
+				'data-cev-sf-form' => true,
 				'style' => true,
 			) );
-			
+
 			// Ensure button elements are allowed with all necessary attributes.
 			if ( ! isset( $allowed_html['button'] ) ) {
 				$allowed_html['button'] = array();
@@ -593,12 +642,45 @@ class CEV_Customizer {
 	 * @param string $preview Preview type (e.g., 'email_registration', 'popup_registration').
 	 * @return string Sanitized preview HTML content.
 	 */
+	/**
+	 * Whether a preview type is a POPUP (full HTML page: wp_head + get_footer),
+	 * as opposed to an email preview.
+	 *
+	 * Single source of truth. This list used to be duplicated inline in three
+	 * places; `popup_account_verify` was added to $allowed_previews but not to
+	 * those copies, so its preview fell through to the email path and had its
+	 * <script> tags stripped by wp_kses_post() — dumping the raw JS of every
+	 * enqueued script (e.g. Wordfence's i18n strings) as visible text.
+	 *
+	 * @since 3.1.0
+	 * @param string $preview Preview type.
+	 * @return bool
+	 */
+	private function is_popup_preview_type( $preview ) {
+		return in_array(
+			$preview,
+			array(
+				'popup_registration',
+				'popup_login_auth',
+				'popup_checkout',
+				'popup_checkout_otp',
+				'popup_account_verify',
+				'smartform_template1',
+				'smartform_template2',
+				'smartform_template3',
+				'smartform_template4',
+			),
+			true
+		);
+	}
+
 	public function get_preview_email( $preview ) {
 		// Get preview content via filter.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Dynamic hook name built from the plugin's customizer screen id (self::screen_id = 'cev_customizer'), so it IS plugin-prefixed; a dynamic name can't be verified statically.
 		$content = apply_filters( self::$screen_id . '_preview_content', $preview );
 
 		// Check if this is a popup preview (needs full HTML page structure).
-		$is_popup_preview = in_array( $preview, array( 'popup_registration', 'popup_login_auth', 'popup_checkout', 'popup_checkout_otp' ), true );
+		$is_popup_preview = $this->is_popup_preview_type( $preview );
 
 		if ( $is_popup_preview ) {
 			// For popup previews, add body margin style and return content as-is
@@ -654,12 +736,103 @@ class CEV_Customizer {
 			case 'popup_login_auth':
 				return $this->preview_popup_login_auth();
 
+			case 'popup_account_verify':
+				return $this->preview_popup_account_verify();
+
+			case 'smartform_template1':
+			case 'smartform_template2':
+			case 'smartform_template3':
+			case 'smartform_template4':
+				if ( class_exists( 'CEV_Customizer_Smart_Form' ) ) {
+					$map = CEV_Customizer_Smart_Form::get_instance()->template_map();
+					return CEV_Customizer_Smart_Form::get_instance()->preview( isset( $map[ $preview ] ) ? $map[ $preview ] : 'template1' );
+				}
+				return '';
+
 			case 'email_edit_account':
 				return $this->preview_edit_email();
+
+			case 'email_reengagement':
+				return $this->preview_reengagement_email();
+
+			case 'email_account_verify':
+				return $this->preview_account_verify_email();
 
 			default:
 				return $this->preview_account_email();
 		}
+	}
+
+	/**
+	 * Generate preview for the Account Verification email.
+	 *
+	 * Mirrors preview_account_email() but reads the Account Verification
+	 * (`_av`) customizer settings so the Customizer preview reflects this
+	 * email type's own subject/heading/body/footer.
+	 *
+	 * @since 2.10.0
+	 * @return string HTML content of the email preview.
+	 */
+	public function preview_account_verify_email() {
+		$wc_emails = WC_Emails::instance();
+		$emails    = $wc_emails->get_emails();
+
+		$user_id    = 1;
+		$user       = get_userdata( $user_id );
+		$user_email = $user ? $user->user_email : 'user@example.com';
+
+		cev_pro()->function->wuev_user_id            = $user_id;
+		cev_pro()->function->registered_user_email   = $user_email;
+
+		$sample_pin = cev_pro()->function->generate_verification_pin();
+		update_user_meta( $user_id, 'cev_email_verification_pin', array( 'pin' => $sample_pin ) );
+
+		$email_heading = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_email_heading_av', cev_pro()->customizer_options->defaults['cev_verification_email_heading_av'] );
+		$email_heading = cev_pro()->function->maybe_parse_merge_tags( $email_heading, cev_pro()->function );
+
+		$email_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_email_body_av', cev_pro()->customizer_options->defaults['cev_verification_email_body_av'] );
+
+		$mailer = WC()->mailer();
+
+		$email     = new WC_Email();
+		$email->id = 'CEV_Account_Verification';
+
+		$email_content  = cev_pro()->function->maybe_parse_merge_tags( $email_content, cev_pro()->function );
+		$footer_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_new_verification_Footer_content_av', '' );
+
+		ob_start();
+		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-email-verification.php';
+		if ( file_exists( $local_template ) ) {
+			wc_get_template(
+				'emails/cev-email-verification.php',
+				array(
+					'email_heading'  => $email_heading,
+					'content'        => $email_content,
+					'footer_content' => $footer_content,
+				),
+				'customer-email-verification/',
+				get_stylesheet_directory() . '/woocommerce/'
+			);
+		} else {
+			wc_get_template(
+				'emails/cev-email-verification.php',
+				array(
+					'email_heading'  => $email_heading,
+					'content'        => $email_content,
+					'footer_content' => $footer_content,
+				),
+				'customer-email-verification/',
+				cev_pro()->get_plugin_path() . '/templates/'
+			);
+		}
+		$content = ob_get_clean();
+
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
+		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
+		$message = apply_filters( 'wc_cev_decode_html_content', $message );
+
+		return wp_kses_post( $message );
 	}
 
 	/**
@@ -708,14 +881,14 @@ class CEV_Customizer {
 		$email_content = cev_pro()->function->maybe_parse_merge_tags( $email_content, cev_pro()->function );
 
 		// Get footer content.
-		$footer_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_new_verification_Footer_content', cev_pro()->customizer_options->defaults['cev_new_verification_Footer_content'] );
+		$footer_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_new_verification_Footer_content', '' );
 
 		// Generate email template content.
 		ob_start();
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-email-verification.php';
 
 		// Use local template if available, otherwise use plugin template.
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template(
 				'emails/cev-email-verification.php',
 				array(
@@ -741,7 +914,9 @@ class CEV_Customizer {
 		$content = ob_get_clean();
 
 		// Wrap content with email template and apply styles.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$message = apply_filters( 'wc_cev_decode_html_content', $message );
 
 		return wp_kses_post( $message );
@@ -793,7 +968,7 @@ class CEV_Customizer {
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-login-authentication.php';
 
 		// Use local template if available, otherwise use plugin template.
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template(
 				'emails/cev-login-authentication.php',
 				array(
@@ -827,7 +1002,9 @@ class CEV_Customizer {
 		$content = ob_get_clean();
 
 		// Wrap content with email template and apply styles.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$message = apply_filters( 'wc_cev_decode_html_content', $message );
 
 		return wp_kses_post( $message );
@@ -882,7 +1059,7 @@ class CEV_Customizer {
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-login-authentication.php';
 
 		// Use local template if available, otherwise use plugin template.
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template(
 				'emails/cev-login-authentication.php',
 				array(
@@ -915,7 +1092,9 @@ class CEV_Customizer {
 		$content = ob_get_clean();
 
 		// Wrap content with email template and apply styles.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$message = apply_filters( 'wc_cev_decode_html_content', $message );
 
 		return wp_kses_post( $message );
@@ -976,7 +1155,7 @@ class CEV_Customizer {
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-email-verification.php';
 
 		// Use local template if available, otherwise use plugin template.
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template(
 				'emails/cev-email-verification.php',
 				array(
@@ -1002,7 +1181,9 @@ class CEV_Customizer {
 		$content = ob_get_clean();
 
 		// Wrap content with email template and apply styles.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$message = apply_filters( 'wc_cev_decode_html_content', $message );
 
 		return wp_kses_post( $message );
@@ -1061,7 +1242,7 @@ class CEV_Customizer {
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-email-verification.php';
 
 		// Use local template if available, otherwise use plugin template.
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template(
 				'emails/cev-email-verification.php',
 				array(
@@ -1087,7 +1268,117 @@ class CEV_Customizer {
 		$content = ob_get_clean();
 
 		// Wrap content with email template and apply styles.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
+		$message = apply_filters( 'wc_cev_decode_html_content', $message );
+
+		return wp_kses_post( $message );
+	}
+
+	/**
+	 * Generate preview for the re-engagement reminder email (Task 5d).
+	 *
+	 * Customizer preview for the email sent to users who never finished
+	 * verifying. Resolves heading / body / button using the configured
+	 * customizer settings + merge tags, then renders through the
+	 * dedicated re-engagement template wrapped in WC's mailer styles.
+	 *
+	 * @since 2.10.0
+	 * @return string HTML content of the email preview.
+	 */
+	public function preview_reengagement_email() {
+		// Initialize WooCommerce email system.
+		$wc_emails = WC_Emails::instance();
+		$emails    = $wc_emails->get_emails();
+
+		// Set user ID and email for merge tag parsing.
+		$user_id    = 1;
+		$user       = get_userdata( $user_id );
+		$user_email = $user ? $user->user_email : 'user@example.com';
+
+		cev_pro()->function->wuev_user_id          = $user_id;
+		cev_pro()->function->registered_user_email = $user_email;
+
+		// Get heading and parse merge tags.
+		$email_heading = cev_pro()->function->cev_pro_customizer_settings(
+			'cev_reengagement_email_heading',
+			cev_pro()->customizer_options->defaults['cev_reengagement_email_heading']
+		);
+		$email_heading = cev_pro()->function->maybe_parse_merge_tags( $email_heading, cev_pro()->function );
+
+		// Body.
+		$email_content = cev_pro()->function->cev_pro_customizer_settings(
+			'cev_reengagement_email_body',
+			cev_pro()->customizer_options->defaults['cev_reengagement_email_body']
+		);
+		$email_content = cev_pro()->function->maybe_parse_merge_tags( $email_content, cev_pro()->function );
+
+		// Button.
+		$button_text = cev_pro()->function->cev_pro_customizer_settings(
+			'cev_reengagement_email_button_text',
+			cev_pro()->customizer_options->defaults['cev_reengagement_email_button_text']
+		);
+		$button_url = cev_pro()->function->cev_pro_customizer_settings(
+			'cev_reengagement_email_button_url',
+			cev_pro()->customizer_options->defaults['cev_reengagement_email_button_url']
+		);
+		$button_url = cev_pro()->function->maybe_parse_merge_tags( $button_url, cev_pro()->function );
+		// Fall back to '#' when preview can't resolve the URL (preview only).
+		if ( empty( $button_url ) || '{registration_page_url}' === $button_url ) {
+			$button_url = '#';
+		}
+
+		// Footer.
+		$footer_content = cev_pro()->function->cev_pro_customizer_settings(
+			'cev_reengagement_footer_content',
+			''
+		);
+
+		// Initialize WooCommerce mailer.
+		$mailer = WC()->mailer();
+
+		// Create email object.
+		$email     = new WC_Email();
+		$email->id = 'CEV_Reengagement_Reminder';
+
+		// Render the dedicated re-engagement template.
+		ob_start();
+		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-reengagement-email.php';
+
+		if ( file_exists( $local_template ) ) {
+			wc_get_template(
+				'emails/cev-reengagement-email.php',
+				array(
+					'email_heading'  => $email_heading,
+					'content'        => $email_content,
+					'button_text'    => $button_text,
+					'button_url'     => $button_url,
+					'footer_content' => $footer_content,
+				),
+				'customer-email-verification/',
+				get_stylesheet_directory() . '/woocommerce/'
+			);
+		} else {
+			wc_get_template(
+				'emails/cev-reengagement-email.php',
+				array(
+					'email_heading'  => $email_heading,
+					'content'        => $email_content,
+					'button_text'    => $button_text,
+					'button_url'     => $button_url,
+					'footer_content' => $footer_content,
+				),
+				'customer-email-verification/',
+				cev_pro()->get_plugin_path() . '/templates/'
+			);
+		}
+		$content = ob_get_clean();
+
+		// Wrap content with WooCommerce email template.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
+		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $content ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$message = apply_filters( 'wc_cev_decode_html_content', $message );
 
 		return wp_kses_post( $message );
@@ -1102,46 +1393,83 @@ class CEV_Customizer {
 	 * @since 1.0.0
 	 * @return void Outputs HTML directly.
 	 */
+	/**
+	 * Enqueue the popup stylesheets + preview chrome for a popup preview.
+	 *
+	 * Every popup preview needs the same three things: the shared popup
+	 * design system, the surface stylesheet, and a little preview-only chrome
+	 * (hide the theme footer and the Customizer edit pencils).
+	 *
+	 * The overlay colour is passed as the --cev-popup-overlay TOKEN rather
+	 * than as a background-color override. Overriding the background directly
+	 * repainted every nested .cev-authorization-grid__visual, which stacked
+	 * the tint and made the preview darker than the storefront.
+	 *
+	 * @since 3.1.0
+	 * @return void
+	 */
+	private function enqueue_popup_preview_styles() {
+		if ( isset( cev_pro()->enqueue ) && method_exists( cev_pro()->enqueue, 'register_popup_style' ) ) {
+			cev_pro()->enqueue->register_popup_style();
+		} else {
+			wp_register_style( 'cev-popup', cev_pro()->plugin_dir_url() . 'assets/css/cev-popup.css', array(), time() );
+		}
+
+		wp_enqueue_style( 'cev-popup' );
+		wp_enqueue_style( 'cev_front_style' );
+
+		$inline_css = '
+			html { background: none; }
+			footer#footer { display: none; }
+			.customize-partial-edit-shortcut-button { display: none; }
+		';
+		wp_add_inline_style( 'cev_front_style', $inline_css );
+	}
+
 	public function preview_popup_registration() {
 		// Start output buffering to capture output.
 		ob_start();
-		
-		// Enqueue styles first, then add inline styles, then output head.
-		wp_enqueue_style( 'cev_front_style' );
-		
-		// Add inline styles for preview instead of outputting in template.
-		$CEV_Customizer_Options = new CEV_Customizer_Options();
-		$cev_verification_overlay_color = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_popup_overlay_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_overlay_background_color'] );
-		$overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, '0.7' );
-		$inline_css = "
-			.cev-authorization-grid__visual {
-				background-color: {$overlay_rgba} !important;
-				position: fixed !important;
-				top: 0 !important;
-				left: 0 !important;
-				width: 100% !important;
-				height: 100% !important;
-				z-index: 5000 !important;
-			}
-			html {
-				background: none;
-			}
-			footer#footer {
-				display: none;
-			}
-			.customize-partial-edit-shortcut-button {
-				display: none;
-			}
-		";
-		wp_add_inline_style( 'cev_front_style', $inline_css );
-		
+
+		$this->enqueue_popup_preview_styles();
+
+		// The registration popup borrows the #otp-popup shell.
+		wp_enqueue_style( 'cev-popup-preview-signup', cev_pro()->plugin_dir_url() . 'assets/css/signup-style.css', array( 'cev-popup' ), cev_pro()->version );
+
 		// Output head after styles are enqueued.
 		wp_head();
-		
+
 		include 'preview/preview_cev_popup_page.php';
 		get_footer();
-		
+
 		// Return buffered output.
+		return ob_get_clean();
+	}
+
+	/**
+	 * Generate preview for the Account Verification popup.
+	 *
+	 * Renders the live account-verify popup template with the current
+	 * Customizer settings so the merchant sees their edits.
+	 *
+	 * @since 2.10.0
+	 * @return string Preview HTML.
+	 */
+	public function preview_popup_account_verify() {
+		ob_start();
+
+		$this->enqueue_popup_preview_styles();
+
+		// The account-verify popup reuses the registration popup markup,
+		// which signup-style.css styles (the #otp-popup shell).
+		wp_enqueue_style( 'cev-account-verify-preview-style', cev_pro()->plugin_dir_url() . 'assets/css/signup-style.css', array( 'cev-popup' ), cev_pro()->version );
+
+		wp_head();
+
+		$current_user = wp_get_current_user();
+		$cev_av_email = ( $current_user instanceof WP_User ) ? $current_user->user_email : 'user@example.com';
+		include cev_pro()->get_plugin_path() . '/includes/login-authentication/views/account-verify-popup.php';
+		get_footer();
+
 		return ob_get_clean();
 	}
 
@@ -1152,44 +1480,17 @@ class CEV_Customizer {
 	 * the preview template file.
 	 *
 	 * @since 1.0.0
-	 * @return string Preview HTML content.
+	 * @return string Buffered preview HTML.
 	 */
 	public function preview_popup_login_auth() {
 		// Start output buffering to capture output.
 		ob_start();
-		
-		// Enqueue styles first, then add inline styles, then output head.
-		wp_enqueue_style( 'cev_front_style' );
-		
-		// Add inline styles for preview instead of outputting in template.
-		$CEV_Customizer_Options = new CEV_Customizer_Options();
-		$cev_verification_overlay_color = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_popup_overlay_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_overlay_background_color'] );
-		$overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, '0.7' );
-		$inline_css = "
-			.cev-authorization-grid__visual {
-				background-color: {$overlay_rgba} !important;
-				position: fixed !important;
-				top: 0 !important;
-				left: 0 !important;
-				width: 100% !important;
-				height: 100% !important;
-				z-index: 5000 !important;
-			}
-			html {
-				background: none;
-			}
-			footer#footer {
-				display: none;
-			}
-			.customize-partial-edit-shortcut-button {
-				display: none;
-			}
-		";
-		wp_add_inline_style( 'cev_front_style', $inline_css );
-		
+
+		$this->enqueue_popup_preview_styles();
+
 		// Output head after styles are enqueued.
 		wp_head();
-		
+
 		// Use the preview file from customizer preview directory for consistency.
 		$preview_template_path = cev_pro()->get_plugin_path() . '/includes/customizer/preview/preview_cev_popup_login_auth.php';
 		if ( file_exists( $preview_template_path ) ) {
@@ -1214,45 +1515,18 @@ class CEV_Customizer {
 	 * the preview template file and enqueuing necessary scripts.
 	 *
 	 * @since 1.0.0
-	 * @return string Preview HTML content.
+	 * @return string Buffered preview HTML.
 	 */
 	public function preview_popup_checkout() {
 		// Start output buffering to capture output.
 		ob_start();
-		
-		// Enqueue styles and scripts first, then add inline styles, then output head.
-		wp_enqueue_style( 'cev_front_style' );
+
+		$this->enqueue_popup_preview_styles();
 		wp_enqueue_script( 'cev-pro-front-js' );
-		
-		// Add inline styles for preview instead of outputting in template.
-		$CEV_Customizer_Options = new CEV_Customizer_Options();
-		$cev_verification_overlay_color = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_popup_overlay_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_overlay_background_color'] );
-		$overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, '0.7' );
-		$inline_css = "
-			.cev-authorization-grid__visual {
-				background-color: {$overlay_rgba} !important;
-				position: fixed !important;
-				top: 0 !important;
-				left: 0 !important;
-				width: 100% !important;
-				height: 100% !important;
-				z-index: 5000 !important;
-			}
-			html {
-				background: none;
-			}
-			footer#footer {
-				display: none;
-			}
-			.customize-partial-edit-shortcut-button {
-				display: none;
-			}
-		";
-		wp_add_inline_style( 'cev_front_style', $inline_css );
-		
+
 		// Output head after styles are enqueued.
 		wp_head();
-		
+
 		include 'preview/verify_checkout_guest_user.php';
 		get_footer();
 		
@@ -1267,45 +1541,18 @@ class CEV_Customizer {
 	 * the preview template file with OTP fields displayed.
 	 *
 	 * @since 1.0.0
-	 * @return string Preview HTML content.
+	 * @return string Buffered preview HTML.
 	 */
 	public function preview_popup_checkout_otp() {
 		// Start output buffering to capture output.
 		ob_start();
-		
-		// Enqueue styles and scripts first, then add inline styles, then output head.
-		wp_enqueue_style( 'cev_front_style' );
+
+		$this->enqueue_popup_preview_styles();
 		wp_enqueue_script( 'cev-pro-front-js' );
-		
-		// Add inline styles for preview instead of outputting in template.
-		$CEV_Customizer_Options = new CEV_Customizer_Options();
-		$cev_verification_overlay_color = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_popup_overlay_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_overlay_background_color'] );
-		$overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, '0.7' );
-		$inline_css = "
-			.cev-authorization-grid__visual {
-				background-color: {$overlay_rgba} !important;
-				position: fixed !important;
-				top: 0 !important;
-				left: 0 !important;
-				width: 100% !important;
-				height: 100% !important;
-				z-index: 5000 !important;
-			}
-			html {
-				background: none;
-			}
-			footer#footer {
-				display: none;
-			}
-			.customize-partial-edit-shortcut-button {
-				display: none;
-			}
-		";
-		wp_add_inline_style( 'cev_front_style', $inline_css );
-		
+
 		// Output head after styles are enqueued.
 		wp_head();
-		
+
 		include 'preview/verify_checkout_guest_user_otp.php';
 		get_footer();
 		

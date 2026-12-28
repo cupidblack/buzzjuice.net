@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: Customer Verification pro\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2021-05-27 04:49+0000\n"
-"PO-Revision-Date: 2026-03-24 06:00+0000\n"
+"PO-Revision-Date: 2026-05-18 05:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: Bulgarian\n"
 "Language: bg_BG\n"
@@ -15,23 +15,57 @@ msgstr ""
 "X-Loco-Version: 2.6.14; wp-6.7.1\n"
 "X-Domain: customer-email-verification-pro"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/customizer/cev-customizer-options.php:185
 #| msgid "Login now"
 msgid " Login now"
 msgstr "Влез Сега"
 
 #. %1$d: Success count, %2$d: Failure count
-#: includes/admin/cev-pro-admin-user.php:371
+#: includes/admin/cev-pro-admin-user.php:436
 #, php-format
 msgid "%1$d deleted, %2$d failed."
 msgstr "%1$d изтрити, %2$d неуспешни."
 
 #. %d: Number of deleted entries
-#: includes/admin/cev-pro-admin-user.php:364
+#: includes/admin/cev-pro-admin-user.php:429
 msgid "%d log entry deleted successfully."
 msgid_plural "%d log entries deleted successfully."
 msgstr[0] "%d запис в лога е изтрит успешно."
 msgstr[1] "%d записа в лога са успешно изтрити."
+
+#. %d: remaining recovery codes.
+#. %d: number of recovery codes the user has left.
+#: includes/two-factor/class-cev-2fa-setup.php:286
+#: includes/two-factor/views/setup-card.php:161
+msgid "%d recovery code remaining."
+msgid_plural "%d recovery codes remaining."
+msgstr[0] "Остава %d код за възстановяване."
+msgstr[1] "Остават %d кода за възстановяване."
+
+#. %d: reminders sent in last 30 days
+#: includes/admin/views/cev_maintenance_tab.php:279
+msgid "%d reminder sent in the last 30 days."
+msgid_plural "%d reminders sent in the last 30 days."
+msgstr[0] "%d напомняне е изпратено през последните 30 дни."
+msgstr[1] "%d напомняния са изпратени през последните 30 дни."
+
+#. %d: number of users currently eligible for deletion
+#: includes/admin/views/cev_maintenance_tab.php:205
+msgid "%d user currently eligible for deletion."
+msgid_plural "%d users currently eligible for deletion."
+msgstr[0] "%d потребител в момента отговаря на условията за изтриване."
+msgstr[1] "%d потребители в момента отговарят на условията за изтриване."
+
+#. %d: number of users that would be deleted (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:206
+msgid "%d users would be deleted on the next run."
+msgstr "%d потребители ще бъдат изтрити при следващото изпълнение."
+
+#. %s: human-readable time difference (e.g. "3 hours")
+#: includes/admin/views/cev_users_tab.php:228
+#, php-format
+msgid "%s ago"
+msgstr "преди %s"
 
 #. %s: Field name
 #: includes/class-cev-ajax-response.php:121
@@ -39,48 +73,97 @@ msgstr[1] "%d записа в лога са успешно изтрити."
 msgid "%s is required."
 msgstr "%s е задължително."
 
-#: includes/admin/cev-pro-admin-settings.php:327
+#: includes/admin/cev-pro-admin-settings.php:891
+#: includes/admin/cev-pro-admin-settings.php:1200
+msgid "1 day"
+msgstr "1 ден"
+
+#: includes/admin/cev-pro-admin-settings.php:778
 #| msgid "1 Hours"
 msgid "1 Hour"
 msgstr "1 час"
 
-#: includes/admin/cev-pro-admin-settings.php:324
+#: includes/admin/cev-pro-admin-settings.php:1012
+msgid "1 hour after sign-up"
+msgstr "1 час след регистрацията"
+
+#. %d: number of users that would be deleted.
+#: includes/cev-pro-enqueue.php:204
+msgid "1 user would be deleted on the next run."
+msgstr "При следващото изпълнение ще бъде изтрит 1 потребител."
+
+#: includes/admin/cev-pro-admin-settings.php:775
 msgid "10 min"
 msgstr "10 мин"
 
-#: includes/admin/cev-pro-admin-settings.php:471
+#: includes/admin/cev-pro-admin-settings.php:1203
+msgid "14 days"
+msgstr "14 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:894
+msgid "14 days (recommended)"
+msgstr "14 дни (препоръчително)"
+
+#: includes/admin/cev-pro-admin-settings.php:1099
 msgid "15 Days"
 msgstr "15 дни"
 
-#: includes/admin/cev-pro-admin-settings.php:325
+#: includes/admin/cev-pro-admin-settings.php:776
 msgid "15 min"
 msgstr "15 мин"
 
-#: includes/admin/cev-pro-admin-settings.php:328
+#: includes/admin/cev-pro-admin-settings.php:956
+msgid "180 days"
+msgstr "180 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:779
 msgid "24 Hours"
 msgstr "24 часа"
 
-#: includes/admin/cev-pro-admin-settings.php:472
+#: includes/admin/cev-pro-admin-settings.php:1013
+msgid "24 hours after sign-up"
+msgstr "24 часа след регистрацията"
+
+#: includes/admin/cev-pro-admin-settings.php:892
+#: includes/admin/cev-pro-admin-settings.php:1201
+msgid "3 days"
+msgstr "3 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:1014
+msgid "3 days after sign-up"
+msgstr "3 дни след регистрацията"
+
+#: includes/admin/cev-pro-admin-settings.php:1100
 msgid "30 Days"
 msgstr "30 дни"
 
-#: includes/admin/cev-pro-admin-settings.php:326
+#: includes/admin/cev-pro-admin-settings.php:895
+#: includes/admin/cev-pro-admin-settings.php:953
+#: includes/admin/cev-pro-admin-settings.php:1204
+msgid "30 days"
+msgstr "30 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:777
 msgid "30 min"
 msgstr "30 мин"
 
-#: includes/admin/cev-pro-admin-settings.php:317
+#: includes/admin/cev-pro-admin-settings.php:957
+msgid "365 days"
+msgstr "365 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:768
 #| msgid "4-digits"
 msgid "4-digit"
 msgstr "4-цифрени"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:151
+#: includes/edit-account/class-cev-edit-account-verification.php:160
 #: includes/login-authentication/views/popup-template.php:83
 #: includes/login-authentication/views/preview-popup.php:72
 #| msgid "4-digits code"
 msgid "4-digit code"
 msgstr "4-цифрен код"
 
-#: includes/admin/cev-pro-admin-settings.php:318
+#: includes/admin/cev-pro-admin-settings.php:769
 #| msgid "6-digits"
 msgid "6-digit"
 msgstr "6-цифрени"
@@ -89,16 +172,45 @@ msgstr "6-цифрени"
 msgid "6-digit code"
 msgstr "6-цифрен код"
 
-#: includes/admin/cev-pro-admin-settings.php:473
+#: includes/two-factor/views/setup-card.php:133
+msgid "6-digit verification code"
+msgstr "6-цифрен код за потвърждение"
+
+#: includes/admin/cev-pro-admin-settings.php:1101
 msgid "60 Days"
 msgstr "60 дни"
 
-#: includes/admin/cev-pro-admin-settings.php:329
+#: includes/admin/cev-pro-admin-settings.php:896
+#: includes/admin/cev-pro-admin-settings.php:954
+msgid "60 days"
+msgstr "60 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:893
+msgid "7 days"
+msgstr "7 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:1202
+msgid "7 days (recommended)"
+msgstr "7 дни (препоръчително)"
+
+#: includes/admin/cev-pro-admin-settings.php:1015
+msgid "7 days after sign-up"
+msgstr "7 дни след регистрацията"
+
+#: includes/admin/cev-pro-admin-settings.php:780
 msgid "72 Hours"
 msgstr "72 часа"
 
+#: includes/admin/cev-pro-admin-settings.php:897
+msgid "90 days"
+msgstr "90 дни"
+
+#: includes/admin/cev-pro-admin-settings.php:955
+msgid "90 days (recommended)"
+msgstr "90 дни (препоръчително)"
+
 #. %1$s: Recipient email address, %2$s: Verification PIN code
-#: includes/edit-account/class-cev-edit-account-verification.php:353
+#: includes/edit-account/class-cev-edit-account-verification.php:362
 #, php-format
 msgid ""
 "<p> Please confirm <strong>%1$s</strong> as your new email address. The "
@@ -109,47 +221,117 @@ msgstr ""
 "Промяната няма да влезе в сила, докато не потвърдите този имейл адрес.</p><p>"
 " Вашият код за потвърждение: <strong>%2$s</strong> </p>"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:281
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:305
 msgid "A new login OTP email has been sent."
 msgstr "Изпратен е нов имейл за вход с еднократна парола (OTP)."
 
-#: includes/login-authentication/class-cev-login-authentication.php:834
+#: includes/login-authentication/class-cev-login-authentication.php:846
 msgid "A new login OTP email is sent."
 msgstr "Изпраща се нов OTP имейл за влизане."
 
-#: includes/admin/cev-pro-admin-user.php:830
+#: includes/admin/cev-pro-admin-settings.php:1004
+msgid ""
+"A reminder is sent at most once per interval per user, capped at 50 sends "
+"per cron run. Customize the email subject, heading, body and CTA button via "
+"the email customizer."
+msgstr ""
+"Напомняне се изпраща най-много веднъж на интервал на потребител, ограничено "
+"до 50 изпращания на изпълнение на cron. Персонализирайте темата, заглавието, "
+"тялото и бутона за призив към действие на имейла чрез инструмента за "
+"персонализиране на имейли."
+
+#: includes/two-factor/views/setup-card.php:102
+msgid "Account"
+msgstr "Профил"
+
+#: includes/admin/cev-pro-admin-settings.php:964
+msgid ""
+"Account-age threshold for deletion. Minimum is 30 days (enforced server-side)"
+". 90 days is recommended — long enough for genuine customers to verify late, "
+"short enough to keep the user table clean."
+msgstr ""
+"Праг на възрастта на акаунта за изтриване. Минимумът е 30 дни (налага се от "
+"страна на сървъра). Препоръчва се 90 дни — достатъчно дълго, за да могат "
+"истинските клиенти да потвърдят късно, и достатъчно кратко, за да се "
+"поддържа чиста таблицата с потребителите."
+
+#: includes/admin/cev-pro-admin-user.php:828
 msgid "Action type is required."
 msgstr "Изисква се тип действие."
 
-#: includes/admin/cev-pro-admin-user.php:405
+#: includes/admin/cev-pro-admin-user.php:470
+#: includes/admin/views/cev_users_tab.php:188
 msgid "Actions"
 msgstr "Действия"
 
-#: includes/customizer/cev-customizer-options.php:1069
-#: includes/customizer/cev-customizer-options.php:1083
-#: includes/customizer/cev-customizer-options.php:1097
-#: includes/customizer/cev-customizer-options.php:1111
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Active"
+msgstr "Активен"
+
+#: includes/two-factor/views/setup-card.php:35
+msgid "Add a 6-digit code from your authenticator app to every login."
+msgstr ""
+"Добавяйте 6-цифрен код от приложението си за удостоверяване към всяко "
+"влизане."
+
+#: includes/customizer/cev-customizer-options.php:1161
+#: includes/customizer/cev-customizer-options.php:1175
+#: includes/customizer/cev-customizer-options.php:1189
+#: includes/customizer/cev-customizer-options.php:1203
+#: includes/customizer/cev-customizer-options.php:1217
 msgid "Addition Footer Content"
 msgstr "Допълнително съдържание на долния колонтитул"
+
+#: includes/admin/cev-pro-admin-settings.php:581
+msgid "Additional blocked domains"
+msgstr "Допълнителни блокирани домейни"
 
 #: includes/admin/views/user/user-profile-fields.php:48
 msgid "Admin"
 msgstr "Администратор"
 
-#: includes/admin/cev-pro-admin-settings.php:334
+#: includes/admin/cev-pro-admin-settings.php:1207
+msgid ""
+"After a successful 2FA verification, skip the 6-digit code prompt on the "
+"same browser/device for this many days. The user will be asked for a code "
+"again on the first login after this period elapses, or any time they sign in "
+"from a different browser/device."
+msgstr ""
+"След успешна 2FA проверка, пропуснете подканата за 6-цифрен код в същия "
+"браузър/устройство за този брой дни. Потребителят ще бъде помолен за код "
+"отново при първото влизане след изтичане на този период или всеки път, "
+"когато влезе от различен браузър/устройство."
+
+#: includes/admin/cev-pro-admin-settings.php:1170
+msgid "All users"
+msgstr "Всички потребители"
+
+#: includes/admin/cev-pro-admin-settings.php:1172
+msgid "All users EXCEPT selected roles"
+msgstr "Всички потребители С ИЗКЛЮЧЕНИЕ на избрани роли"
+
+#: includes/admin/cev-pro-admin-settings.php:785
 msgid "Allow 1 Attempt"
 msgstr "Разрешаване на 1 опит"
 
-#: includes/admin/cev-pro-admin-settings.php:335
+#: includes/admin/cev-pro-admin-settings.php:786
 #| msgid "Allow 3 Attempt"
 msgid "Allow 3 Attempts"
 msgstr "Позволете 3 опит"
 
-#: includes/customizer/cev-customizer-options.php:178
+#: includes/admin/cev-pro-admin-settings.php:686
+msgid "Allowed domains (only these can sign up)"
+msgstr "Разрешени домейни (само в тях може да се регистрирате)"
+
+#: includes/admin/cev-pro-admin-settings.php:696
+msgid "Allowlist rejection message"
+msgstr "Съобщение за отхвърляне на списъка с разрешени потребители"
+
+#: includes/customizer/cev-customizer-options.php:185
 msgid "Already have an account?"
 msgstr "Вече имате акаунт?"
 
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:155
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:158
 #: includes/customizer/preview/verify_checkout_guest_user.php:101
 msgid "Already have verification code?"
 msgstr "Вече имате код за потвърждение?"
@@ -158,7 +340,7 @@ msgstr "Вече имате код за потвърждение?"
 msgid "An account is already registered with your email address."
 msgstr "Вече е регистриран акаунт с вашия имейл адрес."
 
-#: includes/cev-pro-enqueue.php:164
+#: includes/cev-pro-enqueue.php:290
 msgid ""
 "An account with this email address already exists. Please use a different "
 "email or log in to your existing account."
@@ -166,7 +348,7 @@ msgstr ""
 "Акаунт с този имейл адрес вече съществува. Моля, използвайте различен имейл "
 "или влезте в съществуващия си акаунт."
 
-#: includes/cev-pro-enqueue.php:321
+#: includes/cev-pro-enqueue.php:447
 msgid "An error occurred while verifying. Please try again."
 msgstr "Възникна грешка при проверката. Моля, опитайте отново."
 
@@ -174,49 +356,183 @@ msgstr "Възникна грешка при проверката. Моля, о�
 msgid "An unexpected error occurred. Please try again later."
 msgstr "Възникна неочаквана грешка. Моля, опитайте отново по-късно."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:359
+#: includes/admin/class-wc-customer-email-verification-admin.php:363
+msgid "Analytics"
+msgstr "Анализ"
+
 #: includes/admin/cev-pro-admin-notice.php:233
 msgid "Analytics for WooCommerce Subscriptions"
 msgstr "Анализ за абонаменти за WooCommerce"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:333
+#: includes/signup-verification/cev-pro-signup-ajax.php:369
 msgid "Another request is processing. Please wait a moment and try again."
 msgstr "Обработва се друга заявка. Моля, изчакайте малко и опитайте отново."
 
-#: includes/admin/views/cev_users_tab.php:69
+#: includes/admin/views/cev_analytics_tab.php:65
+#: includes/admin/views/cev_users_tab.php:152
 msgid "Apply"
 msgstr "Приложи"
 
-#: includes/admin/views/cev_users_tab.php:67
+#: includes/admin/views/cev_users_tab.php:149
 msgid "Apply bulk action"
 msgstr "Прилагане на групово действие"
 
-#: includes/customizer/cev-customizer-options.php:627
-#: includes/customizer/cev-customizer-options.php:1051
+#: includes/two-factor/class-cev-2fa-login.php:375
+#: includes/two-factor/class-cev-2fa-login.php:610
+msgid "Authentication code"
+msgstr "Код за удостоверяване"
+
+#: includes/two-factor/class-cev-2fa-setup.php:274
+msgid "Authenticator-app status for this user."
+msgstr "Състояние на приложението за удостоверяване за този потребител."
+
+#: includes/admin/cev-pro-admin-settings.php:872
+#: includes/admin/views/cev_maintenance_tab.php:135
+msgid "Auto-cleanup unverified records"
+msgstr "Автоматично почистване на непроверени записи"
+
+#: includes/admin/cev-pro-admin-settings.php:934
+#: includes/admin/views/cev_maintenance_tab.php:187
+msgid "Auto-delete unverified user accounts"
+msgstr "Автоматично изтриване на непроверени потребителски акаунти"
+
+#: includes/admin/cev-pro-admin-settings.php:878
+msgid ""
+"Automatically delete pending (unverified) records that have been sitting in "
+"the verification log past the retention window below. Verified records are "
+"never deleted. Helps keep the table from growing unbounded under bot traffic "
+"and supports basic GDPR / data-retention compliance out of the box."
+msgstr ""
+"Автоматично изтриване на чакащи (непроверени) записи, които са се намирали в "
+"дневника за проверка след изтичане на периода за съхранение по-долу. "
+"Проверените записи никога не се изтриват. Помага за предотвратяване на "
+"неограниченото нарастване на таблицата под въздействието на трафик от ботове "
+"и поддържа основно съответствие с GDPR / изискванията за съхранение на данни "
+"веднага щом е инсталирано."
+
+#: includes/customizer/cev-customizer-options.php:644
+#: includes/customizer/cev-customizer-options.php:1143
 msgid "Available Variables"
 msgstr "Налични променливи"
 
-#: includes/customizer/cev-customizer-options.php:705
+#: includes/admin/views/cev_analytics_tab.php:196
+msgid "Avg. time to verify"
+msgstr "Средно време за проверка"
+
+#: includes/two-factor/class-cev-2fa-login.php:604
+msgid "Back to login"
+msgstr "Обратно към вход"
+
+#: includes/customizer/cev-customizer-options.php:722
 msgid "Background Color"
 msgstr "Цвят на фона"
 
-#: includes/customizer/cev-customizer-options.php:717
+#: includes/admin/cev-pro-admin-settings.php:555
+msgid "Block disposable / temporary emails"
+msgstr "Блокиране на еднократни/временни имейли"
+
+#: includes/admin/cev-pro-admin-settings.php:717
+msgid "Block specific email addresses"
+msgstr "Блокиране на конкретни имейл адреси"
+
+#: includes/admin/cev-pro-admin-settings.php:730
+msgid ""
+"Block specific people by their full email address (exact match). Wildcards "
+"are NOT supported here — use the Disposable \"Additional blocked domains\" "
+"field above for domain-level blocks."
+msgstr ""
+"Блокирайте конкретни хора по пълния им имейл адрес (точно съвпадение). Тук "
+"НЕ се поддържат заместващи символи — използвайте полето за еднократна "
+"употреба „Допълнително блокирани домейни“ по-горе за блокиране на ниво "
+"домейн."
+
+#: includes/admin/cev-pro-admin-settings.php:735
+msgid "Blocked email addresses"
+msgstr "Блокирани имейл адреси"
+
+#: includes/admin/cev-pro-admin-settings.php:745
+msgid "Blocked email rejection message"
+msgstr "Съобщение за отхвърляне на блокиран имейл"
+
+#: includes/customizer/cev-customizer-options.php:734
 msgid "Border Color"
 msgstr "Цвят на границата"
 
-#: includes/admin/views/cev_users_tab.php:61
+#: includes/admin/views/cev_analytics_tab.php:235
+msgid "Breakdown of registered users by verification state."
+msgstr "Разбивка на регистрираните потребители по състояние на проверка."
+
+#: includes/admin/views/cev_maintenance_tab.php:261
+msgid ""
+"Bring lapsed sign-ups back. The plugin emails users who never finished "
+"verifying — at the intervals you choose — with a styled reminder and a one-"
+"click link to complete sign-up."
+msgstr ""
+"Възстановете пропуснатите регистрации. Плъгинът изпраща имейли на "
+"потребителите, които не са завършили проверката – през избрани от вас "
+"интервали – със стилизирано напомняне и линк с едно щракване за завършване "
+"на регистрацията."
+
+#. %s: link to view the built-in disposable domains list.
+#: includes/admin/cev-pro-admin-settings.php:572
+#, php-format
+msgid "Built-in list contains ~3,000 known disposable email domains. %s"
+msgstr ""
+"Вграденият списък съдържа ~3000 известни имейл домейна за еднократна "
+"употреба. %s"
+
+#: includes/admin/views/cev_users_tab.php:142
 msgid "Bulk Action"
 msgstr "Групово действие"
 
-#: includes/admin/views/cev_users_tab.php:60
+#: includes/admin/views/cev_users_tab.php:141
 msgid "Bulk action"
 msgstr "Групово действие"
 
-#: includes/admin/views/cev_users_tab.php:55
+#: includes/admin/views/cev_users_tab.php:136
 msgid "Bulk actions"
 msgstr "Групови действия"
 
-#: includes/cev-pro-functions.php:618 includes/cev-pro-functions.php:764
-#: includes/cev-pro-enqueue.php:315
+#: includes/cev-pro-enqueue.php:144
+msgid "Bulk send failed."
+msgstr "Груповото изпращане не бе успешно."
+
+#: includes/cev-pro-enqueue.php:145
+msgid "Bulk send failed. Check your mailer configuration."
+msgstr ""
+"Груповото изпращане не бе успешно. Проверете конфигурацията на вашата "
+"пощенска програма."
+
+#: includes/customizer/cev-customizer-options.php:1103
+msgid "Button Link"
+msgstr "Бутон за връзка"
+
+#: includes/customizer/cev-customizer-options.php:1089
+#: includes/customizer/cev-customizer-options.php:1092
+msgid "Button Text"
+msgstr "Текст на бутона"
+
+#: includes/two-factor/class-cev-2fa-login.php:395
+#: includes/two-factor/class-cev-2fa-login.php:635
+msgid ""
+"Can't access your authenticator app? Type one of your recovery codes above "
+"instead (10 characters with a dash)."
+msgstr ""
+"Нямате достъп до приложението си за удостоверяване? Въведете един от "
+"кодовете си за възстановяване по-горе (10 знака с тире)."
+
+#: includes/cev-pro-enqueue.php:162
+#: includes/two-factor/class-cev-2fa-setup.php:434
+msgid "Cancel"
+msgstr "Отказ"
+
+#: includes/two-factor/views/setup-card.php:144
+msgid "Cancel setup"
+msgstr "Отмяна на настройката"
+
+#: includes/cev-pro-functions.php:612 includes/cev-pro-functions.php:882
+#: includes/cev-pro-enqueue.php:441
 #| msgid "Cancle Verification"
 msgid "Cancel Verification"
 msgstr "Отмяна на проверката"
@@ -237,28 +553,28 @@ msgstr "Грешка при проверка на CAPTCHA. Моля, опита�
 msgid "CAPTCHA verification failed. Please try again."
 msgstr "CAPTCHA проверката не бе успешна. Моля, опитайте отново."
 
-#: includes/customizer/cev-customizer-options.php:323
-#: includes/customizer/cev-customizer-options.php:679
+#: includes/customizer/cev-customizer-options.php:340
+#: includes/customizer/cev-customizer-options.php:696
 msgid "Center"
 msgstr "Център"
 
-#: includes/cev-pro-functions.php:1088
+#: includes/cev-pro-functions.php:1200
 msgid "Change Password"
 msgstr "Промяна на паролата"
 
-#: includes/cev-pro-functions.php:626
+#: includes/cev-pro-functions.php:620
 msgid "Change Password Button"
 msgstr "Бутон за промяна на паролата"
 
-#: includes/customizer/cev-customizer-options.php:812
+#: includes/customizer/cev-customizer-options.php:829
 msgid "Checkout"
 msgstr "Разгледайте"
 
-#: includes/customizer/cev-customizer-options.php:436
+#: includes/customizer/cev-customizer-options.php:453
 msgid "Checkout Email Popup"
 msgstr "Изскачащ имейл за плащане"
 
-#: includes/customizer/cev-customizer-options.php:437
+#: includes/customizer/cev-customizer-options.php:454
 msgid "Checkout OTP Popup"
 msgstr "Изскачащ прозорец за еднократна парола при плащане"
 
@@ -266,45 +582,136 @@ msgstr "Изскачащ прозорец за еднократна парола
 msgid "Checkout verification is disabled."
 msgstr "Проверката на плащането е деактивирана."
 
-#: includes/admin/cev-pro-admin-settings.php:248
+#: includes/admin/cev-pro-admin-settings.php:473
 #| msgid "Checkout Verification type"
 msgid "Checkout Verification Type"
 msgstr "Checkout Проверка"
 
-#: includes/cev-pro-hooks.php:254
+#: includes/cev-pro-hooks.php:289
 msgid "Checkout via the Store API is disabled."
 msgstr "Плащането чрез API на магазина е деактивирано."
 
-#: includes/admin/cev-pro-admin-settings.php:355
+#: includes/admin/cev-pro-admin-settings.php:806
 #| msgid "Choose if you wish to set expiry time to the OTP / link."
 msgid "Choose if you wish to set expiry time to the OTP."
 msgstr "Изберете дали искате да зададете време на изтичане на OTP / връзката."
 
+#. 1: number of records deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:236
+#, php-format
+msgid "Cleaned %1$d record older than %2$d days."
+msgid_plural "Cleaned %1$d records older than %2$d days."
+msgstr[0] "Почистен е %1$d запис, по-стар от %2$d дни."
+msgstr[1] "Почистени са %1$d записа, по-стари от %2$d дни."
+
+#: includes/cev-pro-enqueue.php:135
+msgid "Cleanup complete."
+msgstr "Почистването е завършено."
+
+#: includes/cev-pro-enqueue.php:136
+msgid "Cleanup failed."
+msgstr "Почистването не бе успешно."
+
+#: includes/admin/views/cev_maintenance_tab.php:158
+msgid "Cleanup has not run yet."
+msgstr "Почистването все още не е започнало."
+
+#: includes/cev-pro-maintenance.php:227
+msgid "Cleanup query failed. Check the error log."
+msgstr "Заявката за почистване не бе успешна. Проверете дневника на грешките."
+
+#: includes/cev-pro-enqueue.php:137
+msgid "Cleanup request failed."
+msgstr "Заявката за почистване не бе успешна."
+
+#: includes/two-factor/views/setup-card.php:55
+msgid "Click \"Start setup\" below."
+msgstr "Кликнете върху „Стартиране на настройката“ по-долу."
+
 #: includes/signup-verification/views/cev-signup-popup.php:92
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:182
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:185
 msgid "Close popup"
 msgstr "Затвори изскачащия прозорец"
 
-#: includes/customizer/cev-customizer-options.php:318
+#: includes/admin/cev-pro-admin-analytics.php:701
+msgid "Code verified"
+msgstr "Кодът е потвърден"
+
+#: templates/emails/cev-reengagement-email.php:40
+#: includes/customizer/cev-customizer-options.php:231
+msgid "Complete sign up"
+msgstr "Завършете регистрацията"
+
+#: includes/admin/cev-pro-admin-settings.php:632
+msgid ""
+"Confirm the email's domain has a mail server before generating an OTP. "
+"Catches typos like gmial.com, fake bot domains, and dead inboxes. Off by "
+"default — DNS lookups can be slow on some hosts."
+msgstr ""
+"Преди да генерирате OTP, уверете се, че домейнът на имейла има пощенски "
+"сървър. Открива печатни грешки като gmial.com, фалшиви домейни на ботове и "
+"мъртви пощенски кутии. Изключено по подразбиране — DNS търсенията могат да "
+"бъдат бавни при някои хостове."
+
+#: includes/customizer/cev-customizer-options.php:335
 msgid "Content Align"
 msgstr "Подравняване на съдържанието"
 
-#: includes/customizer/cev-customizer-options.php:674
+#: includes/customizer/cev-customizer-options.php:691
 msgid "Content align"
 msgstr "Подравняване на съдържанието"
 
-#: includes/customizer/cev-customizer-options.php:349
-#: includes/customizer/cev-customizer-options.php:690
+#: includes/customizer/cev-customizer-options.php:366
+#: includes/customizer/cev-customizer-options.php:707
 msgid "Content Padding"
 msgstr "Подложка за съдържание"
 
-#: includes/customizer/cev-customizer-options.php:334
+#: includes/customizer/cev-customizer-options.php:351
 msgid "Content Width"
 msgstr "Ширина на съдържанието"
 
-#: includes/customizer/cev-customizer-options.php:659
+#: includes/customizer/cev-customizer-options.php:676
 msgid "Content width"
 msgstr "Ширина на съдържанието"
+
+#: includes/two-factor/class-cev-2fa-setup.php:426
+msgid "Copied to clipboard."
+msgstr "Копирано в клипборда."
+
+#: includes/two-factor/views/setup-card.php:91
+msgid "Copy key"
+msgstr "Копиране на ключ"
+
+#: includes/two-factor/views/setup-card.php:191
+msgid "Copy to clipboard"
+msgstr "Копиране в клипборда"
+
+#: includes/cev-pro-maintenance.php:1600
+msgid "Could not resolve current user."
+msgstr "Не можа да се разреши текущият потребител."
+
+#: includes/cev-pro-enqueue.php:142
+msgid "Could not send reminder."
+msgstr "Не можа да се изпрати напомняне."
+
+#: includes/cev-pro-enqueue.php:143
+msgid "Could not send reminder. Check your mailer configuration."
+msgstr ""
+"Не можа да се изпрати напомняне. Проверете конфигурацията на пощенската си "
+"програма."
+
+#: includes/two-factor/class-cev-2fa-setup.php:427
+msgid "Couldn't copy automatically. Select the codes and copy them manually."
+msgstr ""
+"Не можа да се копира автоматично. Изберете кодовете и ги копирайте ръчно."
+
+#: includes/admin/views/cev_analytics_tab.php:56
+msgid "Custom range…"
+msgstr "Персонализиран диапазон…"
+
+#: includes/admin/views/cev_users_tab.php:186
+msgid "Customer"
+msgstr "Клиент"
 
 #. Name of the plugin
 #: includes/admin/views/page-header.php:21
@@ -312,7 +719,7 @@ msgid "Customer Email Verification"
 msgstr "Проверка на имейл на клиента"
 
 #. Parent menu slug.
-#: includes/admin/class-wc-customer-email-verification-admin.php:165
+#: includes/admin/class-wc-customer-email-verification-admin.php:180
 msgid "Customer Verification"
 msgstr "Проверка на клиента"
 
@@ -320,24 +727,59 @@ msgstr "Проверка на клиента"
 msgid "Customer verification"
 msgstr "Проверка на клиента"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:267
-#: includes/admin/class-wc-customer-email-verification-admin.php:273
+#: includes/admin/class-wc-customer-email-verification-admin.php:334
+#: includes/admin/class-wc-customer-email-verification-admin.php:340
 msgid "Customize"
 msgstr "Персонализирайте"
 
-#: includes/admin/views/cev_users_tab.php:62
-#: includes/admin/views/cev_users_tab.php:99
-#: includes/admin/views/cev_users_tab.php:154
+#: includes/admin/views/cev_maintenance_tab.php:263
+msgid "Customize email →"
+msgstr "Персонализиране на имейл →"
+
+#: includes/admin/views/cev_analytics_tab.php:206
+msgid "Daily activity across the selected period."
+msgstr "Дневна активност през избрания период."
+
+#: includes/admin/views/cev_analytics_tab.php:50
+msgid "Date range"
+msgstr "Период от време"
+
+#: includes/cev-pro-enqueue.php:161 includes/admin/views/cev_users_tab.php:143
+#: includes/admin/views/cev_users_tab.php:309
 msgid "Delete"
 msgstr "Изтриване"
 
-#. %s: Email address
-#: includes/admin/views/cev_users_tab.php:148
-#, php-format
-msgid "Delete entry for %s"
-msgstr "Изтриване на запис за %s"
+#: includes/admin/cev-pro-admin-settings.php:961
+msgid "Delete after"
+msgstr "Изтрий след"
 
-#: includes/customizer/cev-customizer-options.php:236
+#: includes/cev-pro-enqueue.php:182
+msgid "Delete now"
+msgstr "Изтрий сега"
+
+#: includes/admin/cev-pro-admin-settings.php:901
+msgid "Delete pending records after"
+msgstr "Изтриване на чакащи записи след"
+
+#: includes/cev-pro-enqueue.php:156
+msgid "Delete selected users?"
+msgstr "Да се изтрият ли избраните потребители?"
+
+#: includes/cev-pro-enqueue.php:165
+msgid "Delete this entry?"
+msgstr "Да се изтрие ли този запис?"
+
+#. 1: number of users deleted, 2: retention window in days
+#: includes/cev-pro-maintenance.php:794
+#, php-format
+msgid "Deleted %1$d unverified user account older than %2$d days."
+msgid_plural "Deleted %1$d unverified user accounts older than %2$d days."
+msgstr[0] ""
+"Изтрит е %1$d непотвърден потребителски акаунт, по-стар от %2$d дни."
+msgstr[1] ""
+"Изтрити са %1$d непотвърдени потребителски акаунта, по-стари от %2$d дни."
+
+#: includes/customizer/cev-customizer-options.php:253
 msgid "Design"
 msgstr "Дизайн"
 
@@ -348,17 +790,17 @@ msgstr "Дизайн"
 msgid "Didn't receive an email? <strong>%s</strong>"
 msgstr "Не сте получили имейл? <strong>%s </strong>"
 
-#: includes/customizer/cev-customizer-options.php:167
-#: includes/customizer/cev-customizer-options.php:172
-#: includes/customizer/cev-customizer-options.php:184
+#: includes/customizer/cev-customizer-options.php:174
+#: includes/customizer/cev-customizer-options.php:179
+#: includes/customizer/cev-customizer-options.php:191
 msgid "Didn't receive an email? <strong>{cev_resend_verification}</strong>"
 msgstr "Не сте получили имейл? <strong> {cev_resend_verification} </strong>"
 
-#: includes/admin/cev-pro-admin-settings.php:336
+#: includes/admin/cev-pro-admin-settings.php:787
 msgid "Disable Resend"
 msgstr "Деактивирайте повторно изпращане"
 
-#: includes/admin/cev-pro-admin-settings.php:294
+#: includes/admin/cev-pro-admin-settings.php:519
 msgid "Disable WooCommerce Store API Checkout"
 msgstr "Деактивиране на плащането чрез API на магазина на WooCommerce"
 
@@ -379,16 +821,54 @@ msgstr "Отхвърляне"
 msgid "Dismiss this notice."
 msgstr "Отхвърлете това известие."
 
+#: includes/class-cev-email-validation.php:234
+#: includes/admin/cev-pro-admin-settings.php:609
+msgid ""
+"Disposable email addresses aren't allowed. Please use a permanent address."
+msgstr ""
+"Не се допускат имейл адреси за еднократна употреба. Моля, използвайте "
+"постоянен адрес."
+
+#: includes/admin/cev-pro-admin-settings.php:606
+msgid "Disposable rejection message"
+msgstr "Съобщение за отказ за еднократна употреба"
+
 #: includes/admin/views/activity_panel.php:46
 #: includes/admin/views/activity_panel.php:51
 msgid "Documentation"
 msgstr "Документация"
 
-#: includes/customizer/cev-customizer-options.php:813
+#: includes/admin/cev-pro-admin-settings.php:1199
+msgid "Don't remember — ask for code every login"
+msgstr "Не помня — искай код при всяко влизане"
+
+#: includes/two-factor/views/setup-card.php:194
+msgid "Download as text file"
+msgstr "Изтегляне като текстов файл"
+
+#: includes/two-factor/views/setup-card.php:186
+msgid ""
+"Each code can be used ONCE if you lose access to your authenticator app. "
+"Store them somewhere safe (password manager, printed copy in a drawer). They "
+"will not be shown again."
+msgstr ""
+"Всеки код може да се използва ВЕДНЪЖ, ако загубите достъп до приложението си "
+"за удостоверяване. Съхранявайте ги на сигурно място (мениджър на пароли, "
+"разпечатано копие в чекмедже). Те няма да бъдат показвани отново."
+
+#: includes/admin/cev-pro-admin-settings.php:1020
+msgid ""
+"Each user gets at most one email per interval, ever. Pick whatever cadence "
+"matches your brand voice."
+msgstr ""
+"Всеки потребител получава най-много един имейл на интервал. Изберете каквато "
+"и да е честота, съответстваща на гласа на вашата марка."
+
+#: includes/customizer/cev-customizer-options.php:830
 msgid "Edit Account Email"
 msgstr "Редактиране на имейл адреса на акаунта"
 
-#: includes/admin/views/cev_users_tab.php:97
+#: includes/cev-pro-enqueue.php:209
 msgid "Email"
 msgstr "Имейл"
 
@@ -397,90 +877,111 @@ msgstr "Имейл"
 msgid "Email address"
 msgstr "Имейл адрес"
 
-#: includes/cev-pro-enqueue.php:309
+#: includes/cev-pro-enqueue.php:435
 msgid "Email address is already verified"
 msgstr "Имейл адресът вече е потвърден"
 
-#: includes/cev-pro-enqueue.php:307
+#: includes/cev-pro-enqueue.php:433
 msgid "Email address verified"
 msgstr "Имейл адресът е потвърден"
 
-#: includes/customizer/cev-customizer-options.php:266
-#: includes/customizer/cev-customizer-options.php:975
-#: includes/customizer/cev-customizer-options.php:978
-#: includes/customizer/cev-customizer-options.php:1016
-#: includes/customizer/cev-customizer-options.php:1019
+#: includes/customizer/cev-customizer-options.php:1075
+#: includes/customizer/cev-customizer-options.php:1078
+msgid "Email Body"
+msgstr "Текст на имейла"
+
+#: includes/customizer/cev-customizer-options.php:283
+#: includes/customizer/cev-customizer-options.php:993
+#: includes/customizer/cev-customizer-options.php:996
+#: includes/customizer/cev-customizer-options.php:1034
+#: includes/customizer/cev-customizer-options.php:1037
 msgid "Email Content"
 msgstr "Съдържание по имейл"
 
-#: includes/customizer/cev-customizer-options.php:851
-#: includes/customizer/cev-customizer-options.php:854
-#: includes/customizer/cev-customizer-options.php:865
-#: includes/customizer/cev-customizer-options.php:868
-#: includes/customizer/cev-customizer-options.php:920
-#: includes/customizer/cev-customizer-options.php:923
-#: includes/customizer/cev-customizer-options.php:961
-#: includes/customizer/cev-customizer-options.php:964
-#: includes/customizer/cev-customizer-options.php:1002
-#: includes/customizer/cev-customizer-options.php:1005
+#: includes/customizer/cev-customizer-options.php:869
+#: includes/customizer/cev-customizer-options.php:872
+#: includes/customizer/cev-customizer-options.php:883
+#: includes/customizer/cev-customizer-options.php:886
+#: includes/customizer/cev-customizer-options.php:938
+#: includes/customizer/cev-customizer-options.php:941
+#: includes/customizer/cev-customizer-options.php:979
+#: includes/customizer/cev-customizer-options.php:982
+#: includes/customizer/cev-customizer-options.php:1020
+#: includes/customizer/cev-customizer-options.php:1023
+#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:1064
 msgid "Email Heading"
 msgstr "Имейл заглавие"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:465
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:516
 msgid "Email is already verified in this session."
 msgstr "Имейл адресът вече е потвърден в тази сесия."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:468
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:118
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:270
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:347
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
+#: includes/signup-verification/cev-pro-signup-ajax.php:504
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:131
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:291
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:381
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:496
 msgid "Email is already verified."
 msgstr "Имейл адресът вече е потвърден."
 
-#: includes/cev-pro-enqueue.php:306
+#: includes/cev-pro-enqueue.php:432
 msgid "Email is Invalid"
 msgstr "Имейл адресът е невалиден"
 
-#: includes/cev-pro-enqueue.php:305
+#: includes/cev-pro-enqueue.php:431
 msgid "Email is required for verification"
 msgstr "За потвърждение е необходим имейл"
 
-#: includes/cev-pro-enqueue.php:163
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:411
+#: includes/cev-pro-enqueue.php:289
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:445
 msgid "Email is required."
 msgstr "Изисква се имейл."
 
-#: includes/customizer/cev-customizer-options.php:258
+#: includes/admin/cev-pro-admin-settings.php:997
+msgid ""
+"Email registered users who never finished verifying — at the configured "
+"intervals after sign-up — to bring them back. The email content is fully "
+"customizable through the email customizer."
+msgstr ""
+"Изпращайте имейли на регистрирани потребители, които не са завършили "
+"проверката — през конфигурираните интервали след регистрацията — за да ги "
+"върнете. Съдържанието на имейла е напълно персонализируемо чрез инструмента "
+"за персонализиране на имейли."
+
+#: includes/customizer/cev-customizer-options.php:275
 msgid "Email Style"
 msgstr "Имейл стил"
 
-#: includes/customizer/cev-customizer-options.php:825
-#: includes/customizer/cev-customizer-options.php:828
-#: includes/customizer/cev-customizer-options.php:838
-#: includes/customizer/cev-customizer-options.php:841
-#: includes/customizer/cev-customizer-options.php:907
-#: includes/customizer/cev-customizer-options.php:910
-#: includes/customizer/cev-customizer-options.php:948
-#: includes/customizer/cev-customizer-options.php:951
-#: includes/customizer/cev-customizer-options.php:989
-#: includes/customizer/cev-customizer-options.php:992
+#: includes/customizer/cev-customizer-options.php:843
+#: includes/customizer/cev-customizer-options.php:846
+#: includes/customizer/cev-customizer-options.php:856
+#: includes/customizer/cev-customizer-options.php:859
+#: includes/customizer/cev-customizer-options.php:925
+#: includes/customizer/cev-customizer-options.php:928
+#: includes/customizer/cev-customizer-options.php:966
+#: includes/customizer/cev-customizer-options.php:969
+#: includes/customizer/cev-customizer-options.php:1007
+#: includes/customizer/cev-customizer-options.php:1010
+#: includes/customizer/cev-customizer-options.php:1048
+#: includes/customizer/cev-customizer-options.php:1051
 msgid "Email Subject"
 msgstr "Тема на имейла"
 
-#: includes/customizer/cev-customizer-options.php:806
+#: includes/customizer/cev-customizer-options.php:823
 msgid "Email Type"
 msgstr "Тип имейл"
 
 #. Page title.
-#: includes/admin/cev-pro-admin-user.php:404
-#: includes/admin/class-wc-customer-email-verification-admin.php:166
+#: includes/admin/cev-pro-admin-user.php:469
+#: includes/admin/class-wc-customer-email-verification-admin.php:181
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:124
 #| msgid "Email verification"
 msgid "Email Verification"
 msgstr "Потвърждение на имейла"
 
-#: templates/emails/cev-email-verification.php:45
+#: templates/emails/cev-login-authentication.php:47
+#: templates/emails/cev-email-verification.php:44
 #: includes/signup-verification/views/cev-signup-popup.php:101
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:79
 #: includes/customizer/preview/verify_checkout_guest_user.php:78
@@ -490,12 +991,12 @@ msgstr "Потвърждение на имейла"
 msgid "Email verification"
 msgstr "Връзка за потвърждение на имейл"
 
-#: includes/cev-pro-enqueue.php:301
-#: includes/checkout-verification/class-cev-checkout-verification.php:540
+#: includes/cev-pro-enqueue.php:427
+#: includes/checkout-verification/class-cev-checkout-verification.php:546
 msgid "Email verification code"
 msgstr "Код за потвърждение на имейл"
 
-#: includes/admin/views/admin_options_settings.php:43
+#: includes/admin/views/admin_options_settings.php:58
 msgid "Email verification settings"
 msgstr "Настройки за проверка на имейл"
 
@@ -503,41 +1004,74 @@ msgstr "Настройки за проверка на имейл"
 msgid "Email verification status:"
 msgstr "Състояние на потвърждение по имейл:"
 
-#: includes/admin/cev-pro-admin-settings.php:388
+#: includes/admin/cev-pro-admin-settings.php:840
 #| msgid "Email verification success message"
 msgid "Email Verification Success Message"
 msgstr "Съобщение за успешна проверка на имейл"
 
-#: includes/cev-pro-enqueue.php:322
+#: includes/admin/class-wc-customer-email-verification-admin.php:692
+msgid "Email verification success message"
+msgstr "Съобщение за успешно потвърждаване на имейла"
+
+#: includes/cev-pro-enqueue.php:448
 msgid "Email verified successfully"
 msgstr "Имейлът е потвърден успешно"
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:229
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:246
 msgid "Email verified successfully."
 msgstr "Имейлът е потвърден успешно."
 
-#: includes/admin/cev-pro-admin-settings.php:237
+#: includes/cev-pro-enqueue.php:194
+msgid "Enable"
+msgstr "Активиране"
+
+#: includes/admin/cev-pro-admin-settings.php:1153
+msgid "Enable Authenticator App 2FA"
+msgstr "Активиране на 2FA за приложение за удостоверяване"
+
+#: includes/cev-pro-enqueue.php:185
+msgid "Enable auto-delete of unverified user accounts?"
+msgstr ""
+"Да се активира ли автоматичното изтриване на непотвърдени потребителски "
+"акаунти?"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:664
+#: includes/admin/cev-pro-admin-settings.php:462
 msgid "Enable Checkout Verification"
 msgstr "Активирайте проверката на Checkout"
 
-#: includes/admin/cev-pro-admin-settings.php:415
+#: includes/admin/class-wc-customer-email-verification-admin.php:700
+#: includes/admin/cev-pro-admin-settings.php:1043
 msgid "Enable Login Authentication"
 msgstr "Активиране на удостоверяване при влизане"
 
-#: includes/admin/cev-pro-admin-settings.php:219
+#: includes/admin/class-wc-customer-email-verification-admin.php:660
+#: includes/admin/cev-pro-admin-settings.php:444
 msgid "Enable Signup Verification"
 msgstr "Активирайте проверката на регистрацията"
 
-#: includes/admin/cev-pro-admin-settings.php:270
+#: includes/admin/cev-pro-admin-settings.php:495
 msgid "Enable the email verification on the cart page"
 msgstr "Активирайте проверката на имейла на страницата на количката"
 
-#: includes/cev-pro-enqueue.php:165
+#: includes/two-factor/class-cev-2fa-setup.php:422
+msgid "Enabling…"
+msgstr "Активиране…"
+
+#: includes/cev-pro-enqueue.php:291
 msgid "Enter a valid email address."
 msgstr "Въведете валиден имейл адрес."
 
+#: includes/two-factor/class-cev-2fa-setup.php:420
+msgid "Enter the 6-digit code from your app."
+msgstr "Въведете 6-цифрения код от приложението си."
+
+#: includes/two-factor/views/setup-card.php:120
+msgid "Enter the 6-digit code your app shows"
+msgstr "Въведете 6-цифрения код, който се показва в приложението ви"
+
 #: includes/signup-verification/views/cev-signup-popup.php:116
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:237
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:238
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:95
 #: includes/customizer/preview/preview_cev_popup_page.php:80
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:83
@@ -549,27 +1083,51 @@ msgstr "Въведете код за потвърждение"
 msgid "Enter your email address"
 msgstr "напишете своя емайл адрес"
 
+#: includes/cev-pro-enqueue.php:131
+msgid "Error deleting user."
+msgstr "Грешка при изтриването на потребителя."
+
+#: includes/cev-pro-enqueue.php:130
+msgid "Error deleting users."
+msgstr "Грешка при изтриването на потребители."
+
+#: includes/admin/cev-pro-admin-settings.php:595
+msgid "Excluded domains (always allowed)"
+msgstr "Изключени домейни (винаги разрешени)"
+
+#: includes/admin/views/cev_users_tab.php:162
+msgid "Export CSV"
+msgstr "Експортиране на CSV файл"
+
+#: includes/admin/views/cev_users_tab.php:159
+msgid "Export verification log to CSV"
+msgstr "Експортиране на регистрационен файл за проверка в CSV формат"
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:345
+#: includes/admin/cev-pro-admin-user.php:410
 msgid "Failed to delete ID: %d"
 msgstr "Неуспешно изтриване на ID: %d"
 
-#: includes/admin/cev-pro-admin-user.php:377
+#: includes/admin/cev-pro-admin-user.php:442
 msgid "Failed to delete log entries."
 msgstr "Неуспешно изтриване на записи в дневника."
 
-#: includes/admin/cev-pro-admin-user.php:267
+#: includes/admin/cev-pro-admin-user.php:332
 msgid "Failed to delete user log."
 msgstr "Неуспешно изтриване на потребителски дневник."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:265
+#: includes/cev-pro-enqueue.php:125
+msgid "Failed to save settings."
+msgstr "Запазването на настройките не бе успешно."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:289
 msgid "Failed to send OTP email. Please try again later."
 msgstr ""
 "Изпращането на имейл с еднократна парола не бе успешно. Моля, опитайте "
 "отново по-късно."
 
 #: includes/class-cev-ajax-response.php:183
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:531
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:582
 msgid "Failed to send verification email. Please try again later."
 msgstr ""
 "Изпращането на имейл за потвърждение не бе успешно. Моля, опитайте отново по-"
@@ -579,25 +1137,45 @@ msgstr ""
 msgid "Filter"
 msgstr "Филтър"
 
-#: includes/customizer/cev-customizer-options.php:729
+#: includes/customizer/cev-customizer-options.php:228
+msgid "Finish setting up your {site_title} account"
+msgstr "Завършете настройката на вашия {site_title} акаунт"
+
+#: includes/customizer/cev-customizer-options.php:746
 msgid "Font Color"
 msgstr "Цвят на шрифта"
 
-#: includes/customizer/cev-customizer-options.php:475
-#: includes/customizer/cev-customizer-options.php:478
-#: includes/customizer/cev-customizer-options.php:517
-#: includes/customizer/cev-customizer-options.php:520
-#: includes/customizer/cev-customizer-options.php:559
-#: includes/customizer/cev-customizer-options.php:562
-#: includes/customizer/cev-customizer-options.php:601
-#: includes/customizer/cev-customizer-options.php:604
-#: includes/customizer/cev-customizer-options.php:1061
+#: includes/customizer/cev-customizer-options.php:492
+#: includes/customizer/cev-customizer-options.php:495
+#: includes/customizer/cev-customizer-options.php:534
+#: includes/customizer/cev-customizer-options.php:537
+#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:579
+#: includes/customizer/cev-customizer-options.php:618
+#: includes/customizer/cev-customizer-options.php:621
+#: includes/customizer/cev-customizer-options.php:1153
 msgid "Footer Content"
 msgstr "Съдържание на долния колонтитул"
 
-#: includes/admin/views/admin_options_settings.php:66
+#: includes/admin/views/cev_analytics_tab.php:61
+msgid "From date"
+msgstr "От дата"
+
+#: includes/admin/views/admin_options_settings.php:77
 msgid "General Settings"
 msgstr "Общи настройки"
+
+#: includes/two-factor/class-cev-2fa-setup.php:436
+msgid "Generate new codes"
+msgstr "Генериране на нови кодове"
+
+#: includes/two-factor/views/setup-card.php:170
+msgid "Generate new recovery codes"
+msgstr "Генериране на нови кодове за възстановяване"
+
+#: includes/two-factor/class-cev-2fa-setup.php:424
+msgid "Generating…"
+msgstr "Генериране…"
 
 #. %s: Link to Analytics for WooCommerce Subscriptions product page
 #: includes/admin/cev-pro-admin-notice.php:232
@@ -615,38 +1193,34 @@ msgstr ""
 msgid "Get Support"
 msgstr "Получете поддръжка"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:237
-msgid "Go Pro"
-msgstr "Go Pro"
-
-#: includes/customizer/cev-customizer-options.php:400
+#: includes/customizer/cev-customizer-options.php:417
 msgid "Header Font Size"
 msgstr "Размер на шрифта в горния колонтитул"
 
-#: includes/customizer/cev-customizer-options.php:777
+#: includes/customizer/cev-customizer-options.php:794
 msgid "Header font size"
 msgstr "Размер на заглавния шрифт"
 
-#: includes/customizer/cev-customizer-options.php:372
+#: includes/customizer/cev-customizer-options.php:389
 msgid "Header Image"
 msgstr "Заглавно изображение"
 
-#: includes/customizer/cev-customizer-options.php:749
+#: includes/customizer/cev-customizer-options.php:766
 msgid "Header image"
 msgstr "Заглавно изображение"
 
-#: includes/customizer/cev-customizer-options.php:447
-#: includes/customizer/cev-customizer-options.php:450
-#: includes/customizer/cev-customizer-options.php:489
-#: includes/customizer/cev-customizer-options.php:492
-#: includes/customizer/cev-customizer-options.php:531
-#: includes/customizer/cev-customizer-options.php:534
-#: includes/customizer/cev-customizer-options.php:573
-#: includes/customizer/cev-customizer-options.php:576
+#: includes/customizer/cev-customizer-options.php:464
+#: includes/customizer/cev-customizer-options.php:467
+#: includes/customizer/cev-customizer-options.php:506
+#: includes/customizer/cev-customizer-options.php:509
+#: includes/customizer/cev-customizer-options.php:548
+#: includes/customizer/cev-customizer-options.php:551
+#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:593
 msgid "Header Text"
 msgstr "Заглавен текст"
 
-#: includes/customizer/cev-customizer-options.php:189
+#: includes/customizer/cev-customizer-options.php:196
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -700,7 +1274,7 @@ msgstr ""
 "\n"
 "благодаря"
 
-#: includes/customizer/cev-customizer-options.php:207
+#: includes/customizer/cev-customizer-options.php:214
 #| msgid ""
 #| "Hi {cev_display_name},\n"
 #| "\n"
@@ -710,10 +1284,8 @@ msgstr ""
 #| "We wanted to make sure it was you. Please verify your account using this "
 #| "OTP: <strong>{login_otp}</strong>\n"
 #| "\n"
-#| "If you don't recognize this activity, click the button below to change "
-#| "your password right away.\n"
-#| "\n"
-#| "{cev_change_pw_btn}\n"
+#| "If you don't recognize this activity, please change your password right "
+#| "away.\n"
 #| "\n"
 #| "Thanks"
 msgid ""
@@ -723,27 +1295,50 @@ msgid ""
 "{login_device}\n"
 "\n"
 "We wanted to make sure it was you. Please verify your account using this OTP:"
-" <strong>{login_otp}</strong>\n"
+"\n"
+"\n"
+"{login_otp}\n"
 "\n"
 "If you don't recognize this activity, please change your password right away."
 "\n"
 "\n"
 "Thanks"
 msgstr ""
-"Здравейте, {cev_display_name},\n"
+"Здравей {cev_display_name},\n"
 "\n"
-"Имаше ново влизане в акаунта ви {site_title} от {login_browser} на "
+"Имаше ново влизане във вашия {site_title} акаунт от {login_browser} на "
 "{login_device}\n"
 "\n"
-"Искахме да се уверим, че си ти. Моля, потвърдете акаунта си, като използвате "
-"този OTP: <strong>{login_otp}</strong>\n"
+"Искахме да се уверим, че това сте вие. Моля, потвърдете акаунта си, "
+"използвайки тази OTP парола:\n"
 "\n"
-"Ако не разпознавате тази дейност, щракнете върху бутона по-долу, за да "
-"промените незабавно паролата си.\n"
+"{login_otp}\n"
 "\n"
-"{cev_change_pw_btn}\n"
+"Ако не разпознавате тази активност, моля, променете паролата си незабавно.\n"
 "\n"
 "Благодаря"
+
+#: includes/customizer/cev-customizer-options.php:230
+msgid ""
+"Hi {cev_display_name},\n"
+"\n"
+"You started creating an account at {site_title} but never finished verifying "
+"your email. Click the button below to come back and complete your "
+"registration."
+msgstr ""
+"Здравей, {cev_display_name},\n"
+"\n"
+"Започнахте да създавате акаунт в {site_title}, но така и не завършихте "
+"потвърждаването на имейла си. Кликнете върху бутона по-долу, за да се "
+"върнете и да завършите регистрацията си."
+
+#: includes/cev-pro-enqueue.php:212
+msgid "Hide preview"
+msgstr "Скриване на визуализацията"
+
+#: includes/admin/views/cev_analytics_tab.php:222
+msgid "How many of your signups complete verification."
+msgstr "Колко от регистрациите ви са преминали проверка."
 
 #. URI of the plugin
 msgid "http://woocommerce.com/products/customer-email-verification/"
@@ -753,56 +1348,107 @@ msgstr "http://woocommerce.com/products/customer-email-verification/"
 msgid "https://www.zorem.com"
 msgstr "https://www.zorem.com"
 
-#: includes/customizer/cev-customizer-options.php:385
-#: includes/customizer/cev-customizer-options.php:762
+#: includes/two-factor/views/setup-card.php:197
+msgid "I've saved them"
+msgstr "Аз съм ги спасил"
+
+#: includes/customizer/cev-customizer-options.php:402
+#: includes/customizer/cev-customizer-options.php:779
 msgid "Image Width"
 msgstr "Ширина на изображението"
 
-#: includes/admin/cev-pro-admin-settings.php:211
+#: includes/two-factor/views/setup-card.php:81
+msgid ""
+"In your authenticator app, choose 'Enter a setup key' (or 'Add manually'), "
+"set type to Time-based, then paste:"
+msgstr ""
+"В приложението за удостоверяване изберете „Въведете ключ за настройка“ (или "
+"„Добавяне ръчно“), задайте типа на „Базирано на време“ и след това поставете:"
+
+#: includes/two-factor/class-cev-2fa-login.php:306
+msgid ""
+"Incorrect code. Make sure the time on your phone is correct, then try the "
+"latest code your app shows."
+msgstr ""
+"Неправилен код. Уверете се, че часът на телефона ви е правилен, след което "
+"опитайте с най-новия код, който приложението ви показва."
+
+#: includes/two-factor/class-cev-2fa-login.php:513
+msgid ""
+"Incorrect code. Make sure your phone's clock is correct, then try the latest "
+"code your app shows."
+msgstr ""
+"Неправилен код. Уверете се, че часовникът на телефона ви е правилен, след "
+"което опитайте най-новия код, който приложението ви показва."
+
+#: includes/admin/cev-pro-admin-settings.php:436
 msgid "Inline"
 msgstr "В редица"
 
-#: includes/admin/cev-pro-admin-user.php:864
+#: includes/two-factor/views/setup-card.php:54
+msgid ""
+"Install an authenticator app on your phone (Google Authenticator, Authy, "
+"Microsoft Authenticator, 1Password — any of them work)."
+msgstr ""
+"Инсталирайте приложение за удостоверяване на телефона си (Google "
+"Authenticator, Authy, Microsoft Authenticator, 1Password — всяко от тях "
+"работи)."
+
+#: includes/admin/cev-pro-admin-user.php:858
 msgid "Invalid action type."
 msgstr "Невалиден тип действие."
 
+#: includes/class-cev-email-validation.php:113
 #: includes/class-cev-ajax-response.php:105
-#: includes/signup-verification/cev-pro-signup-ajax.php:446
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:423
+#: includes/signup-verification/cev-pro-signup-ajax.php:482
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:457
 msgid "Invalid email address."
 msgstr "Невалиден имейл адрес."
 
+#: includes/cev-pro-maintenance.php:1736
+msgid "Invalid entries."
+msgstr "Невалидни записи."
+
 #. %d: Log entry ID
-#: includes/admin/cev-pro-admin-user.php:324
+#: includes/admin/cev-pro-admin-user.php:389
 msgid "Invalid ID: %d"
 msgstr "Невалиден идентификатор: %d"
 
-#: includes/admin/cev-pro-admin-user.php:308
+#: includes/cev-pro-maintenance.php:1666
+msgid "Invalid log entry."
+msgstr "Невалиден запис в лога."
+
+#: includes/admin/cev-pro-admin-user.php:373
 msgid "Invalid or missing IDs."
 msgstr "Невалидни или липсващи идентификационни номера."
 
-#: includes/edit-account/class-cev-edit-account-verification.php:163
+#: includes/edit-account/class-cev-edit-account-verification.php:172
 msgid "Invalid PIN Code"
 msgstr "Невалиден ПИН код"
 
-#: includes/admin/cev-pro-admin-user.php:228
+#: includes/customizer/cev-customizer.php:305
+msgid "Invalid preview type."
+msgstr "Невалиден тип визуализация."
+
+#: includes/admin/cev-pro-admin-user.php:293
 msgid "Invalid request. Missing user ID."
 msgstr "Невалидна заявка. Липсва потребителски идентификатор."
 
-#: includes/cev-pro-enqueue.php:320
+#: includes/cev-pro-enqueue.php:446
 msgid "Invalid response from server"
 msgstr "Невалиден отговор от сървъра"
 
-#: includes/admin/cev-pro-admin-user.php:244
-#: includes/admin/cev-pro-admin-user.php:821
+#: includes/admin/cev-pro-admin-user.php:309
+#: includes/admin/cev-pro-admin-user.php:819
 msgid "Invalid user ID provided."
 msgstr "Предоставен е невалиден потребителски идентификатор."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:195
+#: includes/two-factor/class-cev-2fa-ajax.php:247
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:219
 msgid "Invalid user."
 msgstr "Невалиден потребител."
 
-#: includes/cev-pro-enqueue.php:317
+#: includes/cev-pro-enqueue.php:443
 msgid "Invalid verification code"
 msgstr "Невалиден код за потвърждение"
 
@@ -811,54 +1457,128 @@ msgid "Invalid verification code. Please check your email and try again."
 msgstr ""
 "Невалиден код за потвърждение. Моля, проверете имейла си и опитайте отново."
 
-#: includes/admin/cev-pro-admin-settings.php:468
+#: includes/admin/views/cev_analytics_tab.php:54
+msgid "Last 30 days"
+msgstr "Последните 30 дни"
+
+#: includes/admin/views/cev_analytics_tab.php:53
+msgid "Last 7 days"
+msgstr "Последните 7 дни"
+
+#: includes/admin/views/cev_analytics_tab.php:55
+msgid "Last 90 days"
+msgstr "Последните 90 дни"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:716
+#: includes/admin/cev-pro-admin-settings.php:1096
 #| msgid "Last login more then"
 msgid "Last login more than"
 msgstr "Последно влизане повече от тогава"
 
-#: includes/admin/views/cev_users_tab.php:98
+#: includes/admin/class-wc-customer-email-verification-admin.php:720
+msgid "Last Login more than Time"
+msgstr "Последно влизане повече от време"
+
+#. 1: time ago, 2: number of records cleaned
+#: includes/admin/views/cev_maintenance_tab.php:151
+#, php-format
+msgid "Last run: %1$s ago — cleaned %2$d records."
+msgstr "Последно изпълнение: преди %1$s — почистени %2$d записа."
+
+#. 1: time ago, 2: number of users deleted
+#: includes/admin/views/cev_maintenance_tab.php:213
+#, php-format
+msgid "Last run: %1$s ago — deleted %2$d users."
+msgstr "Последно изпълнение: преди %1$s — изтрити %2$d потребители."
+
+#. 1: time ago, 2: number of reminders sent
+#: includes/admin/views/cev_maintenance_tab.php:287
+#, php-format
+msgid "Last run: %1$s ago — sent %2$d reminders."
+msgstr "Последно изпълнение: преди %1$s — изпратени %2$d напомняния."
+
+#: includes/admin/views/cev_users_tab.php:187
 msgid "Last Updated"
 msgstr "Последна актуализация"
 
-#: includes/customizer/cev-customizer-options.php:324
-#: includes/customizer/cev-customizer-options.php:680
+#: includes/customizer/cev-customizer-options.php:341
+#: includes/customizer/cev-customizer-options.php:697
 msgid "Left"
 msgstr "Наляво"
 
-#: includes/admin/cev-pro-admin-settings.php:379
+#: includes/admin/cev-pro-admin-settings.php:1146
+msgid ""
+"Let users add an extra layer of security with an Authenticator App (Google "
+"Authenticator, Authy, Microsoft Authenticator, 1Password, etc.). Setup is "
+"optional — anyone the policy applies to will see a \"Set up 2FA\" card on "
+"their account page, but no one is ever forced to enrol or blocked from "
+"logging in."
+msgstr ""
+"Позволете на потребителите да добавят допълнителен слой сигурност с "
+"приложение за удостоверяване (Google Authenticator, Authy, Microsoft "
+"Authenticator, 1Password и др.). Настройката е по избор — всеки, за когото "
+"се прилага политиката, ще види карта „Настройване на 2FA“ на страницата на "
+"акаунта си, но никой никога не е принуждаван да се регистрира или блокиран "
+"от влизане."
+
+#: includes/admin/cev-pro-admin-settings.php:831
 msgid "Limit the number of resend attempts."
 msgstr "Ограничете броя на опитите за повторно изпращане."
 
-#: includes/cev-pro-hooks.php:124
-#: includes/admin/views/admin_options_settings.php:89
+#: includes/cev-pro-enqueue.php:197
+#: includes/admin/views/cev_analytics_tab.php:157
+msgid "Loading…"
+msgstr "Зареждане…"
+
+#: includes/admin/cev-pro-admin-settings.php:681
+msgid ""
+"Lock signups to specific domains. Wildcards supported: \"*.acme.com\" "
+"matches every subdomain of acme.com."
+msgstr ""
+"Заключете регистрациите към конкретни домейни. Поддържани заместващи символи:"
+" \"*.acme.com\" съответства на всеки поддомейн на acme.com."
+
+#: includes/cev-pro-maintenance.php:1675
+msgid "Log entry not found."
+msgstr "Записът в лога не е намерен."
+
+#: includes/two-factor/class-cev-2fa-login.php:391
+#: includes/two-factor/class-cev-2fa-login.php:626
+msgid "Log in"
+msgstr "Вход"
+
+#: includes/cev-pro-hooks.php:159
+#: includes/admin/views/admin_options_settings.php:96
 msgid "Login Authentication"
 msgstr "Удостоверяване при влизане"
 
-#: includes/customizer/cev-customizer-options.php:435
+#: includes/customizer/cev-customizer-options.php:452
 msgid "Login Authentication Popup"
 msgstr "Изскачащ прозорец за удостоверяване при влизане"
 
-#: includes/cev-pro-functions.php:610
+#: includes/cev-pro-functions.php:604
 msgid "Login Browser"
 msgstr "Браузър за влизане"
 
-#: includes/cev-pro-functions.php:614
+#: includes/cev-pro-functions.php:608
 msgid "Login Device"
 msgstr "Устройство за вход"
 
-#: includes/admin/cev-pro-admin-settings.php:450
+#: includes/admin/class-wc-customer-email-verification-admin.php:708
+#: includes/admin/cev-pro-admin-settings.php:1078
 msgid "Login from a new device"
 msgstr "Влезте от ново устройство"
 
-#: includes/admin/cev-pro-admin-settings.php:459
+#: includes/admin/class-wc-customer-email-verification-admin.php:712
+#: includes/admin/cev-pro-admin-settings.php:1087
 msgid "Login from a new location"
 msgstr "Влезте от ново място"
 
-#: includes/cev-pro-functions.php:602
+#: includes/cev-pro-functions.php:596
 msgid "Login IP"
 msgstr "IP за влизане"
 
-#: includes/cev-pro-functions.php:622
+#: includes/cev-pro-functions.php:616
 msgid "Login OTP"
 msgstr "Еднократна парола за вход"
 
@@ -866,123 +1586,395 @@ msgstr "Еднократна парола за вход"
 msgid "Login OTP does not match"
 msgstr "OTP за влизане не съвпада"
 
-#: includes/cev-pro-functions.php:606
+#: includes/cev-pro-functions.php:600
 msgid "Login Time"
 msgstr "Време за влизане"
 
-#: includes/customizer/cev-customizer-options.php:461
-#: includes/customizer/cev-customizer-options.php:464
-#: includes/customizer/cev-customizer-options.php:503
-#: includes/customizer/cev-customizer-options.php:506
+#: includes/admin/views/cev_users_tab.php:83
+msgid "Maintenance"
+msgstr "Поддръжка"
+
+#: includes/admin/cev-pro-admin-settings.php:223
+msgid "Maintenance settings saved."
+msgstr "Настройките за поддръжка са запазени."
+
+#: includes/customizer/cev-customizer-options.php:478
+#: includes/customizer/cev-customizer-options.php:481
+#: includes/customizer/cev-customizer-options.php:520
+#: includes/customizer/cev-customizer-options.php:523
 msgid "Message"
 msgstr "Съобщение"
 
-#: includes/admin/cev-pro-admin-settings.php:390
+#: includes/admin/cev-pro-admin-settings.php:843
 msgid "Message shown after successful verification."
 msgstr "Съобщение, показано след успешна проверка."
 
-#: includes/admin/views/cev_users_tab.php:111
-#: includes/admin/views/cev_users_tab.php:118
+#: includes/admin/cev-pro-admin-settings.php:610
+msgid ""
+"Message shown to the customer when their email is blocked as disposable."
+msgstr ""
+"Съобщение, показвано на клиента, когато имейлът му е блокиран като за "
+"еднократна употреба."
+
+#: includes/admin/cev-pro-admin-settings.php:650
+msgid ""
+"Message shown to the customer when their email's domain has no mail server "
+"(typo, fake domain, or dead inbox)."
+msgstr ""
+"Съобщение, показвано на клиента, когато домейнът на имейл адреса му няма "
+"пощенски сървър (печатна грешка, фалшив домейн или неработеща пощенска кутия)"
+"."
+
+#: includes/admin/cev-pro-admin-settings.php:700
+msgid "Message shown when a customer's email domain is not in the Allowlist."
+msgstr ""
+"Съобщение, което се показва, когато имейл домейнът на клиент не е в списъка "
+"с разрешени адреси."
+
+#: includes/admin/cev-pro-admin-settings.php:749
+msgid "Message shown when a customer's email is on the personal ban list."
+msgstr ""
+"Съобщение, показвано, когато имейл адресът на клиент е в личния списък със "
+"забранени адреси."
+
+#: includes/cev-pro-enqueue.php:153
+msgid "Missing security token. Please reload the page."
+msgstr "Липсва токен за сигурност. Моля, презаредете страницата."
+
+#: includes/admin/cev-pro-admin-settings.php:646
+msgid "MX rejection message"
+msgstr "Съобщение за отхвърляне на MX"
+
+#: includes/admin/views/cev_users_tab.php:221
 msgid "N/A"
 msgstr "Няма данни"
 
-#: includes/cev-pro-enqueue.php:318
+#: includes/cev-pro-enqueue.php:444
 msgid "Network error. Please check your connection and try again."
 msgstr "Мрежова грешка. Моля, проверете връзката си и опитайте отново."
 
-#: includes/admin/cev-pro-admin-settings.php:323
+#: includes/admin/cev-pro-admin-settings.php:774
 msgid "Never"
 msgstr "Никога"
 
-#: includes/customizer/cev-customizer-options.php:815
+#: includes/customizer/cev-customizer-options.php:832
 msgid "New Login Authentication"
 msgstr "Ново удостоверяване при влизане"
 
-#: includes/customizer/cev-customizer-options.php:814
+#: includes/customizer/cev-customizer-options.php:831
 msgid "New Login OTP"
 msgstr "Нов OTP за влизане"
 
-#: includes/customizer/cev-customizer-options.php:187
-#: includes/customizer/cev-customizer-options.php:188
-#: includes/customizer/cev-customizer-options.php:205
-#: includes/customizer/cev-customizer-options.php:206
+#: includes/two-factor/class-cev-2fa-ajax.php:214
+msgid "New recovery codes generated. The old codes will no longer work."
+msgstr ""
+"Генерирани са нови кодове за възстановяване. Старите кодове вече няма да "
+"работят."
+
+#: includes/customizer/cev-customizer-options.php:194
+#: includes/customizer/cev-customizer-options.php:195
+#: includes/customizer/cev-customizer-options.php:212
+#: includes/customizer/cev-customizer-options.php:213
 msgid "New sign-in from {login_browser} on {login_device}"
 msgstr "Ново влизане от {login_browser} на {login_device}"
 
-#: includes/customizer/cev-customizer.php:532
+#: includes/admin/views/cev_analytics_tab.php:260
+msgid "No blocks recorded in this period."
+msgstr "Няма регистрирани блокади през този период."
+
+#: includes/customizer/cev-customizer.php:544
 msgid "No data provided."
 msgstr "Не са предоставени данни."
+
+#: includes/admin/views/cev_maintenance_tab.php:220
+msgid "No eligible users right now."
+msgstr "В момента няма отговарящи на условията потребители."
+
+#: includes/cev-pro-maintenance.php:1729
+msgid "No entries selected."
+msgstr "Няма избрани записи."
 
 #: includes/login-authentication/class-cev-login-authentication-ajax.php:85
 msgid "No OTP code found. Please request a new code."
 msgstr "Не е намерен OTP код. Моля, заявете нов код."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:188
+#: includes/edit-account/cev-pro-edit-account-ajax.php:225
 msgid "No pending email verification found."
 msgstr "Не е намерено чакащо потвърждение на имейл."
 
-#: includes/admin/views/cev_users_tab.php:181
+#: includes/admin/views/cev_analytics_tab.php:242
+msgid "No registered users in this period."
+msgstr "Няма регистрирани потребители през този период."
+
+#: includes/admin/views/cev_maintenance_tab.php:294
+msgid "No reminders sent yet."
+msgstr "Все още няма изпратени напомняния."
+
+#: includes/two-factor/class-cev-2fa-manager.php:225
+msgid "No setup in progress. Please scan the QR code first."
+msgstr "Няма текуща настройка. Моля, първо сканирайте QR кода."
+
+#: includes/admin/views/cev_users_tab.php:338
 msgid "No user found!"
 msgstr "Не е намерен потребител!"
 
-#: includes/admin/views/cev_users_tab.php:177
+#: includes/cev-pro-enqueue.php:200
+msgid "No users currently match your settings."
+msgstr "В момента няма потребители, които да отговарят на вашите настройки."
+
+#: includes/admin/views/cev_users_tab.php:334
 msgid "No users found"
 msgstr "Не са намерени потребители"
+
+#: includes/cev-pro-enqueue.php:132
+msgid "No users selected for deletion"
+msgstr "Няма избрани потребители за изтриване"
+
+#: includes/admin/views/cev_analytics_tab.php:170
+msgid "No verification activity yet"
+msgstr "Все още няма активност по проверката"
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:40
 msgid "Nonce verification failed."
 msgstr "Еднократната проверка е неуспешна."
 
+#: includes/two-factor/class-cev-2fa-setup.php:278
+msgid "Not set up"
+msgstr "Не е настроено"
+
+#: includes/two-factor/views/setup-card.php:42
+msgid "Off"
+msgstr "Изключено"
+
+#. %d: number of days
+#: includes/admin/views/cev_maintenance_tab.php:108
+#: includes/admin/views/cev_users_tab.php:110
+msgid "oldest pending: %d day"
+msgid_plural "oldest pending: %d days"
+msgstr[0] "най-старо чакащо: %d ден"
+msgstr[1] "най-стари чакащи: %d дни"
+
+#: includes/two-factor/views/setup-card.php:41
+msgid "On"
+msgstr "Включено"
+
+#: includes/admin/views/cev_analytics_tab.php:172
+msgid ""
+"Once your first customer signs up or a spam attempt is blocked, charts and "
+"stats will appear here. Try widening the date range — events older than the "
+"selected window won't show."
+msgstr ""
+"След като първият ви клиент се регистрира или опитът за спам бъде блокиран, "
+"тук ще се появят графики и статистика. Опитайте да разширите диапазона от "
+"дати — събития, по-стари от избрания прозорец, няма да се показват."
+
+#: includes/admin/cev-pro-admin-settings.php:599
+msgid ""
+"One domain per line. Always allowed, even if on the built-in or additional "
+"blocked list. Wildcard supported: \"*.acme.com\" excludes every subdomain of "
+"acme.com. Useful for whitelisting corporate domains or fixing false "
+"positives."
+msgstr ""
+"Един домейн на ред. Винаги е разрешен, дори и да е във вградения или "
+"допълнителен списък с блокирани. Поддържа се заместващ символ: \"*.acme."
+"com\" изключва всеки поддомейн на acme.com. Полезно за добавяне в бял списък "
+"на корпоративни домейни или коригиране на фалшиви положителни резултати."
+
+#: includes/admin/cev-pro-admin-settings.php:585
+msgid ""
+"One domain per line. Blocked in addition to the built-in list. Wildcard "
+"supported: \"*.ru\" blocks every .ru domain. Lines starting with # are "
+"comments."
+msgstr ""
+"Един домейн на ред. Блокиран в допълнение към вградения списък. Поддържа се "
+"заместващ символ: \"*.ru\" блокира всеки .ru домейн. Редовете, започващи с #,"
+" са коментари."
+
+#: includes/admin/cev-pro-admin-settings.php:690
+msgid ""
+"One domain per line. Leave EMPTY to disable the gate (no restriction). When "
+"non-empty, ONLY listed domains can sign up. Wildcard supported: \"*.acme."
+"com\" matches subdomains. Lines starting with # are comments."
+msgstr ""
+"Един домейн на ред. Оставете ПРАЗНО, за да деактивирате портала (без "
+"ограничение). Когато не е празно, САМО изброените домейни могат да се "
+"регистрират. Поддържа се заместващ символ: \"*.acme.com\" съответства на "
+"поддомейни. Редовете, започващи с #, са коментари."
+
+#: includes/admin/cev-pro-admin-settings.php:739
+msgid ""
+"One full email address per line. Exact match only. Useful for permanently "
+"banning specific abusers, scrapers, or customers. Lines starting with # are "
+"comments. Invalid email lines are silently skipped."
+msgstr ""
+"Един пълен имейл адрес на ред. Само точно съвпадение. Полезно за трайно "
+"забраняване на конкретни насилници, скрепери или клиенти. Редовете, "
+"започващи с #, са коментари. Невалидните имейл редове се пропускат безшумно."
+
+#: includes/admin/cev-pro-admin-settings.php:1171
+msgid "Only users with selected roles"
+msgstr "Само потребители с избрани роли"
+
+#. %s: Email address
+#: includes/admin/views/cev_users_tab.php:287
+#, php-format
+msgid "Open actions menu for %s"
+msgstr "Отваряне на менюто с действия за %s"
+
 #: includes/admin/views/activity_panel.php:25
 msgid "Open support menu"
 msgstr "Отваряне на менюто за поддръжка"
 
+#: includes/two-factor/class-cev-2fa-login.php:372
+#: includes/two-factor/class-cev-2fa-login.php:592
+msgid ""
+"Open your authenticator app and enter the 6-digit code shown for this site."
+msgstr ""
+"Отворете приложението си за удостоверяване и въведете 6-цифрения код, "
+"показан за този сайт."
+
+#: includes/two-factor/views/setup-card.php:70
+msgid "Option A — scan with your phone"
+msgstr "Вариант А — сканирайте с телефона си"
+
+#: includes/two-factor/views/setup-card.php:79
+msgid "Option B — copy the key"
+msgstr "Вариант Б — копиране на ключа"
+
+#: includes/two-factor/views/setup-card.php:75
+msgid "OR"
+msgstr "ИЛИ"
+
 #. %d: OTP digit position number
 #: includes/signup-verification/views/cev-signup-popup.php:120
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:241
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:242
 #: includes/customizer/preview/verify_checkout_guest_user_otp.php:99
 #: includes/customizer/preview/preview_cev_popup_page.php:84
 #: includes/customizer/preview/preview_cev_popup_login_auth.php:87
 msgid "OTP digit %d"
 msgstr "Еднократна парола цифра %d"
 
-#: includes/admin/cev-pro-admin-settings.php:352
+#: includes/admin/cev-pro-admin-settings.php:803
 #| msgid "OTP expiration"
 msgid "OTP Expiration"
 msgstr "Изтичане на OTP"
 
-#: includes/admin/cev-pro-admin-settings.php:344
+#: includes/admin/class-wc-customer-email-verification-admin.php:680
+msgid "OTP expiration"
+msgstr "Изтичане на OTP"
+
+#: includes/admin/cev-pro-admin-settings.php:795
 #| msgid "OTP length"
 msgid "OTP Length"
 msgstr "OTP дължина"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:676
+msgid "OTP length"
+msgstr "Дължина на еднократната парола"
 
 #: includes/signup-verification/views/cev-signup-popup.php:148
 #| msgid "Otp Send Sucsessfully"
 msgid "OTP sent successfully"
 msgstr "Otp изпращане успешно"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:215
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:239
 msgid "OTP verification is not required for your account."
 msgstr "Не се изисква еднократна парола (OTP) за вашия акаунт."
 
-#: includes/customizer/cev-customizer-options.php:294
+#: includes/customizer/cev-customizer-options.php:311
 msgid "Overlay Background Color"
 msgstr "Цвят на фона на наслагване"
 
-#: includes/cev-pro-enqueue.php:162
+#: includes/cev-pro-enqueue.php:288
 msgid "Password is required."
 msgstr "Изисква се парола."
+
+#: includes/admin/cev-pro-admin-settings.php:904
+msgid ""
+"Pending records older than this are deleted on the next daily cleanup run. "
+"We recommend 14 days — enough time for a distracted customer to come back "
+"and finish, but not so long that bots pile up."
+msgstr ""
+"Чакащите записи, по-стари от този срок, се изтриват при следващото ежедневно "
+"почистване. Препоръчваме 14 дни – достатъчно време, за да може разсеян "
+"клиент да се върне и да завърши, но не толкова дълго, че да се натрупат "
+"ботове."
+
+#: includes/admin/views/cev_maintenance_tab.php:100
+#: includes/admin/views/cev_users_tab.php:102
+msgid "pending verifications"
+msgstr "чакащи проверки"
+
+#: includes/admin/cev-pro-admin-settings.php:640
+msgid ""
+"Performs a fast DNS lookup to confirm the email's domain has a mail server. "
+"Results are cached for 24 hours per domain so repeat signups don't pay the "
+"lookup cost twice."
+msgstr ""
+"Извършва бързо DNS търсене, за да потвърди, че домейнът на имейла има "
+"пощенски сървър. Резултатите се кешират за 24 часа за всеки домейн, така че "
+"повторните регистрации не плащат цената за търсене два пъти."
+
+#. %s: customer email address.
+#: includes/cev-pro-enqueue.php:167
+#, php-format
+msgid "Permanently delete the verification log entry for <strong>%s</strong>?"
+msgstr ""
+"Да се изтрие ли окончателно записът в дневника за проверка за <strong>"
+"%s</strong>?"
+
+#: includes/cev-pro-enqueue.php:168
+msgid "Permanently delete this verification log entry?"
+msgstr ""
+"Да се изтрие ли за постоянно този запис в регистрационния файл за "
+"потвърждение?"
+
+#: includes/admin/cev-pro-admin-settings.php:940
+msgid ""
+"Permanently deletes WP user accounts that never verified their email. "
+"DESTRUCTIVE. Has built-in safeguards: verified users, users with orders, "
+"active subscriptions, elevated roles, or recent login activity are never "
+"deleted."
+msgstr ""
+"Изтрива трайно потребителски акаунти в WP, които никога не са потвърждавали "
+"имейл адреса си. РАЗРУШИТЕЛНО. Има вградени предпазни мерки: потвърдени "
+"потребители, потребители с поръчки, активни абонаменти, повишени роли или "
+"скорошна активност при влизане никога не се изтриват."
+
+#: includes/admin/cev-pro-admin-settings.php:723
+msgid ""
+"Personal ban list. Enter exact email addresses to block them permanently. "
+"Useful for scrapers, abusers, or banned customers who keep re-signing up."
+msgstr ""
+"Личен списък със забранени потребители. Въведете точни имейл адреси, за да "
+"ги блокирате за постоянно. Полезно за потребители, които използват скрепери, "
+"злоупотребяват с профила си или са забранени потребители, които постоянно се "
+"регистрират отново и отново."
+
+#: includes/admin/cev-pro-admin-settings.php:1175
+msgid ""
+"Pick which users see the Authenticator-App setup card on their account page. "
+"Setup is OPTIONAL — no user is ever forced to enrol or blocked from logging "
+"in. \"Only users with selected roles\" is useful when you want to offer 2FA "
+"to staff (Administrator / Editor) but keep it hidden from shoppers."
+msgstr ""
+"Изберете кои потребители ще виждат картата за настройка на приложението "
+"Authenticator на страницата на профила си. Настройката е НЕЗАДЪЛЖИТЕЛНА — "
+"никой потребител не е принуден да се регистрира или блокиран от влизане. "
+"„Само потребители с избрани роли“ е полезно, когато искате да предложите 2FA "
+"на персонала (Администратор / Редактор), но да го запазите скрито от "
+"купувачите."
 
 #: includes/signup-verification/cev-pro-signup-captcha.php:106
 msgid "Please complete the CAPTCHA."
 msgstr "Моля, попълнете CAPTCHA."
 
-#: includes/cev-pro-enqueue.php:316
+#: includes/cev-pro-enqueue.php:442
 msgid "Please enter the verification code"
 msgstr "Моля, въведете кода за потвърждение"
 
 #. %s: search WooCommerce plugin link
-#: customer-email-verification.php:223
+#: customer-email-verification.php:269
 #, php-format
 msgid ""
 "Please install and activate %1$sWooCommerce%2$s plugin for the Customer "
@@ -991,13 +1983,13 @@ msgstr ""
 "Моля, инсталирайте и активирайте приставката %1$sWooCommerce%2$s, за да "
 "работи PRO за проверка на имейл на клиента."
 
-#: includes/customizer/cev-customizer-options.php:125
-#: includes/customizer/cev-customizer-options.php:130
-#: includes/customizer/cev-customizer-options.php:135
+#: includes/customizer/cev-customizer-options.php:132
+#: includes/customizer/cev-customizer-options.php:137
+#: includes/customizer/cev-customizer-options.php:142
 msgid "Please Verify Your Email Address on {site_title}"
 msgstr "Моля, потвърдете имейл адреса си на {site_title}"
 
-#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:184
 msgid "Please verify your email address to proceed to checkout."
 msgstr "Моля, потвърдете имейл адреса си, за да продължите към плащане."
 
@@ -1006,53 +1998,141 @@ msgstr "Моля, потвърдете имейл адреса си, за да �
 msgid "Please verify your email address."
 msgstr "Моля, потвърдете своя имейл адрес."
 
-#: includes/cev-pro-enqueue.php:308
+#: includes/cev-pro-enqueue.php:434
 msgid "Please verify your email to enable the Place Order button."
 msgstr "Моля, потвърдете имейла си, за да активирате бутона „Направи поръчка“."
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:253
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:277
 msgid "Please wait a few minutes before requesting another OTP email."
 msgstr ""
 "Моля, изчакайте няколко минути, преди да заявите друг имейл с еднократна "
 "парола (OTP)."
 
-#: includes/admin/cev-pro-admin-settings.php:210
+#: includes/admin/cev-pro-admin-settings.php:435
 msgid "Popup"
 msgstr "Изскачащ прозорец"
 
-#: includes/customizer/cev-customizer-options.php:251
+#: includes/customizer/cev-customizer-options.php:268
 msgid "Popup Content"
 msgstr "Изскачащо съдържание"
 
-#: includes/customizer/cev-customizer-options.php:364
+#: includes/customizer/cev-customizer-options.php:381
 msgid "Popup Header"
 msgstr "Изскачащ заглавка"
 
-#: includes/customizer/cev-customizer-options.php:243
+#: includes/customizer/cev-customizer-options.php:260
 msgid "Popup Style"
 msgstr "Изскачащ стил"
 
-#: includes/customizer/cev-customizer-options.php:429
+#: includes/customizer/cev-customizer-options.php:446
 msgid "Popup Type"
 msgstr "Тип изскачащ прозорец"
 
-#: includes/customizer/cev-customizer-options.php:811
+#: includes/admin/views/cev_maintenance_tab.php:230
+msgid "Preview affected users"
+msgstr "Преглед на засегнатите потребители"
+
+#: includes/cev-pro-enqueue.php:198
+msgid "Preview failed."
+msgstr "Прегледът не бе успешен."
+
+#: includes/cev-pro-enqueue.php:199
+msgid "Preview request failed."
+msgstr "Заявката за предварителен преглед не бе успешна."
+
+#: includes/customizer/cev-customizer-options.php:833
+msgid "Re-engagement Reminder"
+msgstr "Напомняне за повторно ангажиране"
+
+#: templates/emails/cev-reengagement-email.php:76
+msgid "Re-engagement reminder"
+msgstr "Напомняне за повторно ангажиране"
+
+#: includes/admin/views/cev_maintenance_tab.php:256
+msgid "Re-engagement reminder emails"
+msgstr "Имейли с напомняния за повторно ангажиране"
+
+#: includes/admin/cev-pro-admin-settings.php:346
+msgid "Re-engagement settings saved."
+msgstr "Настройките за повторно ангажиране са запазени."
+
+#: includes/cev-pro-enqueue.php:193
+msgid ""
+"Recommended: click <strong>Preview affected users</strong> first to see what "
+"would be deleted."
+msgstr ""
+"Препоръчително: първо кликнете върху <strong>Преглед на засегнатите "
+"потребители</strong>, за да видите какво ще бъде изтрито."
+
+#: includes/two-factor/views/setup-card.php:157
+msgid "Recovery codes"
+msgstr "Кодове за възстановяване"
+
+#: includes/two-factor/class-cev-2fa-setup.php:430
+msgid "recovery-codes.txt"
+msgstr "recovery-codes.txt"
+
+#: includes/cev-pro-enqueue.php:210
+msgid "Registered"
+msgstr "Регистриран"
+
+#: includes/customizer/cev-customizer-options.php:828
 msgid "Registration"
 msgstr "Регистрация"
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:253
+#: includes/signup-verification/cev-pro-signup-ajax.php:275
 msgid "Registration and verification successful"
 msgstr "Регистрацията и проверката са успешни"
 
-#: includes/customizer/cev-customizer-options.php:434
+#: includes/cev-pro-functions.php:624
+msgid "Registration Page URL"
+msgstr "URL адрес на страницата за регистрация"
+
+#: includes/customizer/cev-customizer-options.php:451
 msgid "Registration Popup"
 msgstr "Изскачащ прозорец за регистрация"
 
-#: includes/admin/cev-pro-admin-settings.php:278
+#: includes/admin/cev-pro-admin-settings.php:561
+msgid ""
+"Reject signups and guest checkouts using known temporary email services "
+"(mailinator, 10minutemail, tempmail, etc.)."
+msgstr ""
+"Отхвърляйте регистрации и плащания от гост, използвайки известни временни "
+"имейл услуги (mailinator, 10minutemail, tempmail и др.)."
+
+#: includes/admin/cev-pro-admin-settings.php:1197
+msgid "Remember this device for"
+msgstr "Запомни това устройство за"
+
+#. %s: recipient email
+#: includes/cev-pro-maintenance.php:1694
+#, php-format
+msgid "Reminder sent to %s."
+msgstr "Напомнянето е изпратено до %s."
+
+#: includes/cev-pro-enqueue.php:140
+msgid "Reminder sent."
+msgstr "Напомнянето е изпратено."
+
+#: includes/cev-pro-enqueue.php:141
+msgid "Reminders sent."
+msgstr "Напомнянията са изпратени."
+
+#: includes/two-factor/class-cev-2fa-setup.php:435
+msgid "Replace recovery codes?"
+msgstr "Замяна на кодове за възстановяване?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:429
+msgid "Replace your recovery codes? The old codes will stop working."
+msgstr ""
+"Да смените кодовете си за възстановяване? Старите кодове ще спрат да работят."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:668
+#: includes/admin/cev-pro-admin-settings.php:503
 msgid "Require checkout verification only for free orders"
 msgstr "Изисквайте проверка на плащане само за безплатни поръчки"
 
-#: includes/admin/cev-pro-admin-settings.php:258
+#: includes/admin/cev-pro-admin-settings.php:483
 msgid ""
 "Require email verification only when Create an account during checkout is "
 "selected"
@@ -1060,36 +2140,160 @@ msgstr ""
 "Изисквай потвърждение по имейл само когато е избрано „Създаване на акаунт по "
 "време на плащане“"
 
-#: includes/admin/cev-pro-admin-settings.php:426
+#: includes/admin/class-wc-customer-email-verification-admin.php:704
+#: includes/admin/cev-pro-admin-settings.php:1054
 msgid "Require OTP verification for unrecognized login"
 msgstr "Изискване на OTP проверка за неразпознато влизане"
 
-#: includes/admin/cev-pro-admin-settings.php:377
+#: includes/admin/cev-pro-admin-settings.php:828
 #| msgid "Resend limit message"
 msgid "Resend Limit Message"
 msgstr "Повторно изпращане на съобщение за лимит"
 
-#: includes/cev-pro-enqueue.php:304
-#: includes/edit-account/class-cev-edit-account-verification.php:179
-#: includes/edit-account/class-cev-edit-account-verification.php:181
-#: includes/checkout-verification/class-cev-checkout-verification.php:543
+#: includes/admin/class-wc-customer-email-verification-admin.php:688
+msgid "Resend limit message"
+msgstr "Изпрати отново съобщение за ограничение"
+
+#: includes/cev-pro-enqueue.php:430
+#: includes/edit-account/class-cev-edit-account-verification.php:188
+#: includes/edit-account/class-cev-edit-account-verification.php:190
+#: includes/checkout-verification/class-cev-checkout-verification.php:549
 #: includes/login-authentication/views/popup-template.php:158
 msgid "Resend verification code"
 msgstr "Изпратете отново кода за потвърждение"
 
 #: includes/admin/views/login-form-resend-link.php:17
 #: includes/login-authentication/views/login-form-resend-link.php:17
-#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Resend verification email"
 msgstr "Изпрати отново на имейл за потвърждение"
 
-#: includes/admin/views/admin_options_settings.php:117
+#: includes/two-factor/class-cev-2fa-setup.php:440
+msgid "Reset 2FA"
+msgstr "Нулиране на 2FA"
+
+#: includes/two-factor/class-cev-2fa-setup.php:296
+msgid "Reset 2FA for this user"
+msgstr "Нулиране на 2FA за този потребител"
+
+#: includes/two-factor/class-cev-2fa-setup.php:439
+msgid "Reset this user's 2FA?"
+msgstr "Да се нулира ли 2FA на този потребител?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:294
+msgid ""
+"Reset this user's two-factor authentication? They'll be able to log in with "
+"just their password and re-enrol."
+msgstr ""
+"Да се нулира ли двуфакторното удостоверяване на този потребител? Той ще може "
+"да влезе само с паролата си и да се регистрира отново."
+
+#: includes/two-factor/class-cev-2fa-setup.php:425
+msgid "Resetting…"
+msgstr "Нулиране…"
+
+#: includes/admin/cev-pro-admin-settings.php:668
+msgid "Restrict signups to specific domains (B2B mode)"
+msgstr "Ограничаване на регистрациите до конкретни домейни (B2B режим)"
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:208
+msgid "Retention window: %d days."
+msgstr "Период на съхранение: %d дни."
+
+#. %d: retention window in days.
+#: includes/cev-pro-enqueue.php:202
+msgid ""
+"Retention window: %d days. All recent / staff / paying customers are safely "
+"excluded."
+msgstr ""
+"Период на задържане: %d дни. Всички скорошни / служители / плащащи клиенти "
+"са безопасно изключени."
+
+#: includes/cev-pro-enqueue.php:211
+msgid "Role"
+msgstr "Роля"
+
+#: includes/admin/cev-pro-admin-settings.php:1182
+msgid "Roles"
+msgstr "Роли"
+
+#: includes/admin/views/cev_maintenance_tab.php:168
+msgid "Run cleanup now"
+msgstr "Изпълнете почистването сега"
+
+#: includes/cev-pro-enqueue.php:146
+msgid "Run failed."
+msgstr "Стартирането не бе успешно."
+
+#: includes/cev-pro-enqueue.php:147
+msgid "Run failed. Check your mailer configuration."
+msgstr ""
+"Изпълнението не бе успешно. Проверете конфигурацията на вашата пощенска "
+"програма."
+
+#: includes/admin/views/cev_maintenance_tab.php:237
+#: includes/admin/views/cev_maintenance_tab.php:311
+msgid "Run now"
+msgstr "Бягай сега"
+
+#: includes/cev-pro-enqueue.php:180
+msgid "Run user cleanup now?"
+msgstr "Да се изпълни ли почистването на потребителя сега?"
+
+#: includes/two-factor/views/setup-card.php:165
+msgid "Running low — generate a new set and store them somewhere safe."
+msgstr ""
+"При изчерпване — генерирайте нов комплект и ги съхранявайте на сигурно място."
+
+#: includes/admin/cev-pro-admin-settings.php:886
+msgid ""
+"Runs once per day in the background. Only PENDING records are deleted — "
+"verified records stay forever as proof of verification."
+msgstr ""
+"Изпълнява се веднъж дневно във фонов режим. Изтриват се само ЧАКАЩИ записи — "
+"проверените записи остават завинаги като доказателство за проверка."
+
+#: includes/cev-pro-enqueue.php:187
+msgid "Safeguards (always applied):"
+msgstr "Предпазни мерки (винаги прилагани):"
+
+#: includes/admin/views/cev_maintenance_tab.php:329
+#: includes/admin/views/admin_options_settings.php:44
 msgid "Save"
 msgstr "Запазване"
 
-#: includes/admin/views/admin_options_settings.php:115
-msgid "Save all settings"
-msgstr "Запазване на всички настройки"
+#: includes/admin/views/cev_maintenance_tab.php:329
+msgid "Save all maintenance settings"
+msgstr "Запазете всички настройки за поддръжка"
+
+#: includes/two-factor/views/setup-card.php:184
+msgid "Save your recovery codes"
+msgstr "Запазете кодовете си за възстановяване"
+
+#: includes/two-factor/views/setup-card.php:56
+msgid "Scan the QR code with your app, then type the 6-digit code it shows."
+msgstr ""
+"Сканирайте QR кода с приложението си, след което въведете показания 6-цифрен "
+"код."
+
+#: includes/cev-pro-maintenance.php:213 includes/cev-pro-maintenance.php:778
+#: includes/cev-pro-maintenance.php:823 includes/cev-pro-maintenance.php:1558
+#: includes/cev-pro-maintenance.php:1595 includes/cev-pro-maintenance.php:1661
+#: includes/cev-pro-maintenance.php:1725
+#: includes/admin/cev-pro-admin-analytics.php:84
+#: includes/two-factor/class-cev-2fa-ajax.php:73
+#: includes/two-factor/class-cev-2fa-ajax.php:128
+#: includes/two-factor/class-cev-2fa-ajax.php:169
+#: includes/two-factor/class-cev-2fa-ajax.php:193
+#: includes/two-factor/class-cev-2fa-ajax.php:233
+msgid "Security check failed."
+msgstr "Проверката за сигурност не бе успешна."
+
+#: includes/two-factor/class-cev-2fa-login.php:482
+msgid "Security check failed. Please refresh and try again."
+msgstr ""
+"Проверката за сигурност не бе успешна. Моля, опреснете страницата и опитайте "
+"отново."
 
 #: includes/class-cev-ajax-response.php:86
 msgid "Security check failed. Please refresh the page and try again."
@@ -1097,62 +2301,205 @@ msgstr ""
 "Проверката за сигурност не бе успешна. Моля, обновете страницата и опитайте "
 "отново."
 
-#: includes/customizer/cev-customizer-options.php:287
-#: includes/customizer/cev-customizer-options.php:652
+#: includes/admin/cev-pro-admin-user.php:229
+msgid "Security check failed. Please reload the page and try again."
+msgstr ""
+"Проверката за сигурност не бе успешна. Моля, презаредете страницата и "
+"опитайте отново."
+
+#: includes/customizer/cev-customizer-options.php:304
+#: includes/customizer/cev-customizer-options.php:669
 msgid "Select"
 msgstr "Изберете"
 
-#: includes/admin/views/cev_users_tab.php:89
-#: includes/admin/views/cev_users_tab.php:94
+#: includes/admin/views/cev_users_tab.php:178
+#: includes/admin/views/cev_users_tab.php:183
 msgid "Select all entries"
 msgstr "Избери всички записи"
 
-#: includes/admin/views/cev_users_tab.php:58
+#: includes/admin/views/cev_users_tab.php:139
 msgid "Select bulk action"
 msgstr "Изберете групово действие"
 
 #. %s: Email address
-#: includes/admin/views/cev_users_tab.php:127
+#: includes/admin/views/cev_users_tab.php:239
 #, php-format
 msgid "Select entry for %s"
 msgstr "Изберете запис за %s"
 
-#: includes/admin/views/cev_users_tab.php:135
+#: includes/admin/views/cev_users_tab.php:247
 msgid "Select this entry"
 msgstr "Изберете този запис"
 
-#: includes/checkout-verification/class-cev-checkout-verification.php:418
+#: includes/cev-pro-enqueue.php:177
+msgid "Send"
+msgstr "Изпрати"
+
+#: includes/admin/views/cev_users_tab.php:144
+msgid "Send re-engagement reminder"
+msgstr "Изпращане на напомняне за повторно ангажиране"
+
+#: includes/admin/cev-pro-admin-settings.php:991
+msgid "Send re-engagement reminder emails"
+msgstr "Изпращайте имейли за напомняне за повторно ангажиране"
+
+#: includes/cev-pro-enqueue.php:171
+msgid "Send re-engagement reminder?"
+msgstr "Да се изпрати ли напомняне за повторно ангажиране?"
+
+#: includes/admin/views/cev_users_tab.php:300
+msgid "Send reminder"
+msgstr "Изпрати напомняне"
+
+#: includes/admin/cev-pro-admin-settings.php:1010
+msgid "Send reminder at"
+msgstr "Изпрати напомняне на"
+
+#: includes/admin/views/cev_maintenance_tab.php:304
+msgid "Send test"
+msgstr "Изпрати тест"
+
+#. %d: number of selected users (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:175
+msgid ""
+"Send the customizer-defined reminder email to <strong>%d</strong> users."
+msgstr ""
+"Изпратете имейла с напомняне, дефиниран от персонализатора, до <strong>"
+"%d</strong> потребители."
+
+#. 1: number of users, 2: noun (user/users)
+#: includes/cev-pro-enqueue.php:173
+msgid "Send the customizer-defined reminder email to <strong>1</strong> user."
+msgstr ""
+"Изпратете имейла с напомняне, дефиниран от персонализатора, до <strong>"
+"1</strong> потребител."
+
+#: includes/checkout-verification/class-cev-checkout-verification.php:424
 msgid "Send Verification Code"
 msgstr "Изпращане на код за потвърждение"
 
-#: includes/admin/cev-pro-admin-user.php:720
-msgid "Send verification email"
-msgstr "Изпратете имейл за потвърждение"
+#. 1: sent count, 2: skipped count
+#: includes/cev-pro-maintenance.php:1772
+#, php-format
+msgid "Sent %1$d reminders, skipped %2$d."
+msgstr "Изпратени са %1$d напомняния, пропуснати са %2$d."
 
-#: includes/cev-pro-enqueue.php:319
+#. %d: number of reminders sent
+#: includes/cev-pro-maintenance.php:1567
+msgid "Sent %d re-engagement reminder."
+msgid_plural "Sent %d re-engagement reminders."
+msgstr[0] "Изпратено е %d напомняне за повторно ангажиране."
+msgstr[1] "Изпратени са %d напомняния за повторно ангажиране."
+
+#: includes/cev-pro-enqueue.php:445
 msgid "Server error. Please try again later."
 msgstr "Грешка в сървъра. Моля, опитайте отново по-късно."
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:240
-#: includes/admin/class-wc-customer-email-verification-admin.php:257
-#: includes/admin/class-wc-customer-email-verification-admin.php:261
+#: includes/two-factor/class-cev-2fa-login.php:249
+#: includes/two-factor/class-cev-2fa-login.php:270
+msgid "Session expired"
+msgstr "Сесията е изтекла"
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:289
+#: includes/admin/class-wc-customer-email-verification-admin.php:324
+#: includes/admin/class-wc-customer-email-verification-admin.php:328
 msgid "Settings"
 msgstr "Настройки"
 
-#: includes/admin/cev-pro-admin-settings.php:776
-#: includes/customizer/cev-customizer.php:569
+#: includes/admin/cev-pro-admin-settings.php:1599
+msgid "Settings handler is not available."
+msgstr "Манипулаторът за настройки не е наличен."
+
+#: includes/admin/cev-pro-admin-settings.php:1528
+#: includes/customizer/cev-customizer.php:581
 msgid "Settings saved successfully."
 msgstr "Настройките са запазени успешно."
 
-#: includes/cev-pro-functions.php:569 includes/cev-pro-functions.php:594
+#: includes/admin/cev-pro-admin-settings.php:1667
+msgid "Settings saved."
+msgstr "Настройките са запазени."
+
+#: includes/two-factor/views/setup-card.php:89
+msgid "Setup key"
+msgstr "Ключ за настройка"
+
+#: includes/admin/cev-pro-admin-settings.php:1168
+msgid "Show 2FA option to"
+msgstr "Покажи опцията за 2FA на"
+
+#: includes/class-cev-email-validation.php:429
+#: includes/admin/cev-pro-admin-settings.php:699
+msgid ""
+"Sign-ups are restricted to specific company domains. Please contact us for "
+"access."
+msgstr ""
+"Регистрациите са ограничени до конкретни домейни на компанията. Моля, "
+"свържете се с нас за достъп."
+
+#: includes/admin/views/cev_analytics_tab.php:205
+msgid "Signups vs verified vs blocked"
+msgstr "Регистрации срещу потвърдени срещу блокирани"
+
+#: includes/cev-pro-functions.php:563 includes/cev-pro-functions.php:588
 msgid "Site Title"
 msgstr "Заглавие на сайта"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:402
-#: includes/admin/class-wc-customer-email-verification-admin.php:406
-#: includes/admin/cev-pro-admin-settings.php:955
-#: includes/admin/cev-pro-admin-settings.php:959
-#: includes/customizer/cev-customizer-options.php:126
+#: includes/admin/class-wc-customer-email-verification-admin.php:696
+msgid "Skip email verification for the selected user roles"
+msgstr ""
+"Пропускане на проверката на имейл адреса за избраните потребителски роли"
+
+#: includes/admin/cev-pro-admin-settings.php:948
+msgid ""
+"Skip rules (always applied): verified users, users with any orders, active "
+"subscriptions, non-customer roles, or login activity in the last 30 days are "
+"never deleted."
+msgstr ""
+"Правила за пропускане (винаги се прилагат): проверени потребители, "
+"потребители с поръчки, активни абонаменти, роли, които не са клиенти, или "
+"активност при влизане през последните 30 дни никога не се изтриват."
+
+#: includes/two-factor/class-cev-2fa-setup.php:431
+msgid "Something went wrong. Please try again."
+msgstr "Нещо се обърка. Моля, опитайте отново."
+
+#: includes/admin/views/cev_analytics_tab.php:191
+msgid "Spam blocked"
+msgstr "Спамът е блокиран"
+
+#: includes/admin/views/admin_options_settings.php:148
+msgid "Spam Protection"
+msgstr "Защита от спам"
+
+#: includes/two-factor/views/setup-card.php:59
+msgid "Start setup"
+msgstr "Стартиране на настройката"
+
+#. %s: admin email address
+#: includes/cev-pro-maintenance.php:1627
+#, php-format
+msgid "Test email sent to %s."
+msgstr "Тестов имейл е изпратен до %s."
+
+#: includes/cev-pro-enqueue.php:148
+msgid "Test email sent."
+msgstr "Тестов имейл е изпратен."
+
+#: includes/cev-pro-enqueue.php:149
+msgid "Test send failed."
+msgstr "Тестовото изпращане не бе успешно."
+
+#: includes/cev-pro-enqueue.php:150
+msgid "Test send failed. Check your mailer configuration."
+msgstr ""
+"Тестовото изпращане не бе успешно. Проверете конфигурацията на вашата "
+"пощенска програма."
+
+#: includes/admin/class-wc-customer-email-verification-admin.php:557
+#: includes/admin/class-wc-customer-email-verification-admin.php:561
+#: includes/admin/cev-pro-admin-settings.php:1853
+#: includes/admin/cev-pro-admin-settings.php:1857
+#: includes/customizer/cev-customizer-options.php:133
 msgid ""
 "Thank you for signing up for {site_title}, to activate your account, we need "
 "to verify your email address.<p>Your verification code: <strong>"
@@ -1161,6 +2508,19 @@ msgstr ""
 "Благодарим ви, че се регистрирахте за {site_title}, за да активираме вашия "
 "акаунт, трябва да потвърдим вашия имейл адрес.<p>Вашият код за потвърждение: "
 "<strong>{cev_user_verification_pin}</strong></p>"
+
+#: includes/two-factor/class-cev-2fa-manager.php:233
+msgid ""
+"That code is incorrect. Make sure your phone's clock is set to \"Network "
+"time\" and try the next code."
+msgstr ""
+"Този код е неправилен. Уверете се, че часовникът на телефона ви е настроен "
+"на „Мрежово време“ и опитайте следващия код."
+
+#: includes/two-factor/class-cev-2fa-login.php:305
+#: includes/two-factor/class-cev-2fa-login.php:512
+msgid "That recovery code is not valid (or has already been used)."
+msgstr "Тозият код за възстановяване не е валиден (или вече е бил използван)."
 
 #. Description of the plugin
 msgid ""
@@ -1174,16 +2534,75 @@ msgstr ""
 "изисква от клиентите да потвърдят своя имейл адрес, когато регистрират "
 "акаунт или преди да могат да направят плащане във вашия магазин."
 
+#: includes/admin/cev-pro-admin-settings.php:1187
+msgid ""
+"The roles the policy above applies to. Default selection is Administrator + "
+"Editor (matches the legacy behaviour)."
+msgstr ""
+"Ролите, за които се отнася горната политика. Изборът по подразбиране е "
+"Администратор + Редактор (съответства на старото поведение)."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:265
+msgid ""
+"The user's two-factor authentication has been reset. They can log in with "
+"their password and re-enrol."
+msgstr ""
+"Двуфакторното удостоверяване на потребителя е нулирано. Той може да влезе с "
+"паролата си и да се регистрира отново."
+
 #: includes/class-cev-ajax-response.php:196
 msgid "The verification code has expired. Please request a new code."
 msgstr "Кодът за потвърждение е изтекъл. Моля, заявете нов код."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:203
+#: includes/cev-pro-enqueue.php:160
+msgid "This action cannot be undone."
+msgstr "Това действие не може да бъде отменено."
+
+#: includes/class-cev-email-validation.php:362
+#: includes/admin/cev-pro-admin-settings.php:748
+msgid "This email address is not allowed at our store."
+msgstr "Този имейл адрес не е разрешен в нашия магазин."
+
+#: includes/signup-verification/cev-pro-signup-ajax.php:220
 msgid "This email has already been verified."
 msgstr "Този имейл адрес вече е потвърден."
 
-#: includes/customizer/cev-customizer-options.php:131
-#: includes/customizer/cev-customizer-options.php:136
+#: includes/two-factor/class-cev-2fa-setup.php:300
+msgid "This user hasn't enrolled an authenticator app yet."
+msgstr "Този потребител все още не е регистрирал приложение за удостоверяване."
+
+#. %d: number of selected entries (always > 1 when shown).
+#: includes/cev-pro-enqueue.php:159
+msgid ""
+"This will permanently delete <strong>%d</strong> verification log entries."
+msgstr ""
+"Това ще изтрие завинаги <strong>%d</strong> записа в дневника за проверка."
+
+#: includes/cev-pro-enqueue.php:157
+msgid "This will permanently delete <strong>1</strong> verification log entry."
+msgstr ""
+"Това ще изтрие за постоянно <strong>1</strong> запис в регистрационния файл "
+"за проверка."
+
+#: includes/cev-pro-enqueue.php:181
+msgid ""
+"This will permanently delete unverified user accounts that pass all the "
+"safeguard checks (orders, subscriptions, roles, recent login)."
+msgstr ""
+"Това ще изтрие за постоянно непроверените потребителски акаунти, които "
+"преминават всички защитни проверки (поръчки, абонаменти, роли, скорошно "
+"влизане)."
+
+#: includes/cev-pro-enqueue.php:186
+msgid ""
+"This will permanently delete WP user accounts that never verified their "
+"email after the retention window."
+msgstr ""
+"Това ще изтрие завинаги потребителските акаунти на WP, които никога не са "
+"потвърдили имейл адреса си след периода на запазване."
+
+#: includes/customizer/cev-customizer-options.php:138
+#: includes/customizer/cev-customizer-options.php:143
 msgid ""
 "To complete your order on {site_title}, please confirm your email address. "
 "This ensures we have the right email in case we need to contact you.<p>Your "
@@ -1194,11 +2613,16 @@ msgstr ""
 "наложи да се свържем с вас.<p>Вашият код за потвърждение: "
 "{cev_user_verification_pin.</p>"
 
-#: includes/cev-pro-enqueue.php:151 includes/class-cev-ajax-response.php:136
-#: includes/admin/cev-pro-admin-settings.php:380
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:497
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:228
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:172
+#: includes/admin/views/cev_analytics_tab.php:63
+msgid "To date"
+msgstr "Към днешна дата"
+
+#: includes/cev-pro-enqueue.php:277 includes/class-cev-ajax-response.php:136
+#: includes/admin/class-wc-customer-email-verification-admin.php:689
+#: includes/admin/cev-pro-admin-settings.php:832
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:548
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:252
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:175
 #: includes/customizer/preview/verify_checkout_guest_user.php:116
 #| msgid "Too many attempts, please contact us</a> for further assistance"
 msgid "Too many attempts, please contact us for further assistance"
@@ -1208,8 +2632,16 @@ msgstr "Твърде много опити, моля, свържете се с �
 msgid "Too many incorrect attempts. Please request a new verification code."
 msgstr "Твърде много неправилни опити. Моля, заявете нов код за потвърждение."
 
-#: includes/cev-pro-functions.php:598 includes/cev-pro-functions.php:881
-#: includes/cev-pro-functions.php:890 includes/cev-pro-functions.php:897
+#: includes/admin/views/cev_analytics_tab.php:252
+msgid "Top blocked domains"
+msgstr "Най-често блокираните домейни"
+
+#: includes/admin/views/cev_analytics_tab.php:181
+msgid "Total signups"
+msgstr "Общ брой регистрации"
+
+#: includes/cev-pro-functions.php:592 includes/cev-pro-functions.php:999
+#: includes/cev-pro-functions.php:1008 includes/cev-pro-functions.php:1015
 msgid "Try Again"
 msgstr "Опитай пак"
 
@@ -1219,17 +2651,86 @@ msgstr "Опитай пак"
 msgid "Try again"
 msgstr "Опитай пак"
 
+#: includes/two-factor/class-cev-2fa-setup.php:438
+msgid "Turn it off"
+msgstr "Изключи го"
+
+#: includes/two-factor/views/setup-card.php:176
+msgid "Turn off two-factor authentication"
+msgstr "Изключете двуфакторното удостоверяване"
+
+#: includes/two-factor/class-cev-2fa-setup.php:437
+msgid "Turn off two-factor authentication?"
+msgstr "Да се изключи ли двуфакторното удостоверяване?"
+
+#: includes/two-factor/class-cev-2fa-setup.php:428
+msgid "Turn off two-factor authentication? You can re-enable it later."
+msgstr ""
+"Да се изключи двуфакторното удостоверяване? Можете да го активирате отново "
+"по-късно."
+
+#: includes/two-factor/class-cev-2fa-setup.php:423
+msgid "Turning off…"
+msgstr "Изключване…"
+
+#: includes/two-factor/class-cev-2fa-setup.php:108
+msgid "Two-Factor Auth"
+msgstr "Двуфакторно удостоверяване"
+
+#: includes/two-factor/class-cev-2fa-login.php:359
+#: includes/two-factor/class-cev-2fa-login.php:590
+#: includes/two-factor/class-cev-2fa-setup.php:138
+#: includes/two-factor/class-cev-2fa-setup.php:272
+#: includes/admin/views/admin_options_settings.php:115
+#: includes/two-factor/views/setup-card.php:33
+msgid "Two-Factor Authentication"
+msgstr "Двуфакторно удостоверяване"
+
+#: includes/two-factor/class-cev-2fa-ajax.php:181
+msgid "Two-factor authentication has been turned off for your account."
+msgstr "Двуфакторното удостоверяване е изключено за вашия акаунт."
+
+#: includes/two-factor/views/setup-card.php:153
+msgid ""
+"Two-factor authentication is active on your account. You'll be asked for a 6-"
+"digit code from your authenticator app every time you log in."
+msgstr ""
+"Двуфакторното удостоверяване е активно във вашия акаунт. Ще бъдете помолени "
+"да въведете 6-цифрен код от приложението за удостоверяване всеки път, когато "
+"влизате."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:86
+msgid ""
+"Two-factor authentication is already enabled. Disable it first to set up a "
+"new device."
+msgstr ""
+"Двуфакторното удостоверяване вече е активирано. Първо го деактивирайте, за "
+"да настроите ново устройство."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:151
+msgid ""
+"Two-factor authentication is now active. Save the recovery codes below — "
+"they're your only way back in if you lose your phone."
+msgstr ""
+"Двуфакторното удостоверяване вече е активно. Запазете кодовете за "
+"възстановяване по-долу — те са единственият ви начин да се върнете в "
+"системата, ако загубите телефона си."
+
 #: includes/admin/views/user/user-profile-fields.php:78
 msgid "Un-verify email"
 msgstr "Отмяна на потвърждаването на имейл"
 
-#: includes/admin/cev-pro-admin-settings.php:442
+#: includes/admin/cev-pro-admin-settings.php:1590
+msgid "Unknown settings section."
+msgstr "Раздел с неизвестни настройки."
+
+#: includes/admin/cev-pro-admin-settings.php:1070
 msgid "Unrecognized Login Conditions:"
 msgstr "Неразпознати условия за вход:"
 
-#: includes/admin/class-wc-customer-email-verification-admin.php:236
-#: includes/admin/class-wc-customer-email-verification-admin.php:279
-#: includes/admin/class-wc-customer-email-verification-admin.php:283
+#: includes/admin/class-wc-customer-email-verification-admin.php:285
+#: includes/admin/class-wc-customer-email-verification-admin.php:347
+#: includes/admin/class-wc-customer-email-verification-admin.php:351
 msgid "Unverified Users"
 msgstr "Непроверени потребители"
 
@@ -1238,109 +2739,162 @@ msgstr "Непроверени потребители"
 msgid "Unverify"
 msgstr "Отмяна на проверката"
 
-#: includes/cev-pro-functions.php:582
+#: includes/cev-pro-enqueue.php:129
+msgid "User deleted successfully."
+msgstr "Потребителят е изтрит успешно."
+
+#: includes/cev-pro-functions.php:576
 msgid "User display name"
 msgstr "Потребителско име"
 
-#: includes/cev-pro-functions.php:586
+#: includes/cev-pro-functions.php:580
 msgid "User email"
 msgstr "Имейл на потребителя"
 
-#: includes/admin/cev-pro-admin-user.php:261
+#: includes/admin/views/cev_users_tab.php:78
+msgid "User List"
+msgstr "Списък с потребители"
+
+#: includes/admin/cev-pro-admin-user.php:326
 msgid "User log deleted successfully."
 msgstr "Потребителският дневник е изтрит успешно."
 
-#: includes/admin/views/cev_users_tab.php:84
+#: includes/admin/views/cev_users_tab.php:173
 msgid "User log entries"
 msgstr "Записи в потребителския дневник"
 
-#: includes/cev-pro-functions.php:578
+#: includes/cev-pro-functions.php:572
 msgid "User login"
 msgstr "Потребителски вход"
 
-#: includes/admin/cev-pro-admin-user.php:841
+#: includes/admin/cev-pro-admin-user.php:839
 msgid "User not found."
 msgstr "Потребителят не е намерен."
 
-#: includes/admin/cev-pro-admin-user.php:891
+#: includes/admin/cev-pro-admin-user.php:890
 msgid "User unverified successfully."
 msgstr "Проверката на потребителя е успешно отменена."
 
-#: includes/admin/cev-pro-admin-user.php:1004
+#: includes/admin/cev-pro-admin-user.php:1009
 msgid "User unverified."
 msgstr "Потребителят не е потвърден."
 
-#: includes/admin/cev-pro-admin-user.php:913
-#: includes/admin/cev-pro-admin-user.php:994
+#: includes/admin/cev-pro-admin-user.php:946
+#: includes/admin/cev-pro-admin-user.php:999
 msgid "User verified successfully."
 msgstr "Потребителят е потвърден успешно."
 
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:484
+#: includes/admin/cev-pro-admin-settings.php:284
+msgid "User-cleanup settings saved."
+msgstr "Настройките за почистване от потребителя са запазени."
+
+#: includes/cev-pro-enqueue.php:128
+msgid "Users deleted successfully."
+msgstr "Потребителите са успешно изтрити."
+
+#: includes/cev-pro-enqueue.php:176
+msgid ""
+"Users who already verified, have orders, or were active recently are skipped "
+"automatically."
+msgstr ""
+"Потребителите, които вече са потвърдили, имат поръчки или са били активни "
+"наскоро, се пропускат автоматично."
+
+#: includes/cev-pro-enqueue.php:190
+msgid "Users with active subscriptions are never deleted"
+msgstr "Потребителите с активни абонаменти никога не се изтриват"
+
+#: includes/cev-pro-enqueue.php:189
+msgid "Users with any orders are never deleted"
+msgstr "Потребителите с каквито и да е поръчки никога не се изтриват"
+
+#: includes/cev-pro-enqueue.php:191
+msgid "Users with elevated roles (admin, editor, etc.) are never deleted"
+msgstr ""
+"Потребителите с повишени роли (администратор, редактор и др.) никога не се "
+"изтриват"
+
+#: includes/cev-pro-enqueue.php:192
+msgid "Users with login activity in the last 30 days are never deleted"
+msgstr ""
+"Потребителите с активност при влизане през последните 30 дни никога не се "
+"изтриват"
+
+#: includes/admin/cev-pro-admin-settings.php:626
+msgid "Validate email domain (MX check)"
+msgstr "Валидиране на имейл домейна (MX проверка)"
+
+#: includes/admin/views/cev_analytics_tab.php:45
+msgid "Verification analytics"
+msgstr "Анализ на верификацията"
+
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:535
 msgid "Verification code already sent. Please check your email."
 msgstr "Кодът за потвърждение вече е изпратен. Моля, проверете имейла си."
 
-#: includes/cev-pro-enqueue.php:302
-#: includes/checkout-verification/class-cev-checkout-verification.php:541
+#: includes/cev-pro-enqueue.php:428
+#: includes/checkout-verification/class-cev-checkout-verification.php:547
 #: includes/login-authentication/views/preview-popup.php:95
 msgid "Verification code does not match"
 msgstr "Кодът за потвърждение не съвпада"
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:208
+#: includes/edit-account/cev-pro-edit-account-ajax.php:245
 msgid "Verification code has been resent to your email."
 msgstr "Кодът за потвърждение е изпратен отново на имейла ви."
 
-#: includes/signup-verification/cev-pro-signup-ajax.php:123
+#: includes/signup-verification/cev-pro-signup-ajax.php:136
 msgid "Verification email has been sent."
 msgstr "Изпратен е имейл за потвърждение."
 
-#: includes/admin/cev-pro-admin-settings.php:368
+#: includes/admin/cev-pro-admin-settings.php:819
 #| msgid "Verification email resend limit"
 msgid "Verification Email Resend Limit"
 msgstr "Ограничение за повторно изпращане на имейл за потвърждение"
 
-#: includes/cev-pro-enqueue.php:171
-#: includes/signup-verification/cev-pro-signup-ajax.php:388
+#: includes/admin/class-wc-customer-email-verification-admin.php:684
+msgid "Verification email resend limit"
+msgstr "Лимит за повторно изпращане на имейли за потвърждение"
+
+#: includes/admin/cev-pro-admin-analytics.php:696
+msgid "Verification email sent"
+msgstr "Изпратен е имейл за потвърждение"
+
+#: includes/cev-pro-enqueue.php:297
+#: includes/signup-verification/cev-pro-signup-ajax.php:424
 msgid "Verification email sent successfully"
 msgstr "Имейлът за потвърждение е изпратен успешно"
 
-#: includes/admin/cev-pro-admin-user.php:931
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:147
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:301
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:373
-#: includes/checkout-verification/cev-pro-checkout-ajax.php:523
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:160
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:322
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:407
+#: includes/checkout-verification/cev-pro-checkout-ajax.php:574
 msgid "Verification email sent successfully."
 msgstr "Имейлът за потвърждение е изпратен успешно."
 
-#. %s: Number of users to whom verification emails were sent
-#: includes/admin/views/user/bulk-action-notices.php:48
-#, php-format
-#| msgid "Varification email sent to %s user."
-#| msgid_plural "Varification email sent to %s users."
-msgid "Verification email sent to %s user."
-msgid_plural "Verification email sent to %s users."
-msgstr[0] "Имейл за потвърждение, изпратен до %s потребител."
-msgstr[1] "Имейл за потвърждение, изпратен до %s потребители."
+#: includes/admin/views/cev_analytics_tab.php:221
+msgid "Verification funnel"
+msgstr "Фуния за верификация"
 
-#: includes/admin/cev-pro-admin-user.php:984
-msgid "Verification email successfully sent."
-msgstr "Имейлът за потвърждение е изпратен успешно."
-
-#: includes/customizer/cev-customizer-options.php:879
-#: includes/customizer/cev-customizer-options.php:882
-#: includes/customizer/cev-customizer-options.php:893
-#: includes/customizer/cev-customizer-options.php:896
-#: includes/customizer/cev-customizer-options.php:934
-#: includes/customizer/cev-customizer-options.php:937
+#: includes/customizer/cev-customizer-options.php:897
+#: includes/customizer/cev-customizer-options.php:900
+#: includes/customizer/cev-customizer-options.php:911
+#: includes/customizer/cev-customizer-options.php:914
+#: includes/customizer/cev-customizer-options.php:952
+#: includes/customizer/cev-customizer-options.php:955
 msgid "Verification Message"
 msgstr "Съобщение за потвърждение"
 
-#: includes/cev-pro-functions.php:565 includes/cev-pro-functions.php:590
+#: includes/cev-pro-functions.php:559 includes/cev-pro-functions.php:584
 msgid "Verification Pin"
 msgstr "ПИН за потвърждение"
 
 #: includes/class-cev-ajax-response.php:198
 msgid "Verification session expired. Please request a new code."
 msgstr "Сесията за проверка изтече. Моля, заявете нов код."
+
+#: includes/admin/views/cev_analytics_tab.php:234
+msgid "Verification status"
+msgstr "Състояние на потвърждението"
 
 #. %s: Number of users whose verification status was updated
 #: includes/admin/views/user/bulk-action-notices.php:23
@@ -1352,35 +2906,48 @@ msgid_plural "Verification status updated for %s users."
 msgstr[0] "Състоянието на проверката е актуализирано за %s потребител."
 msgstr[1] "Състоянието на проверката е актуализирано за %s потребители."
 
+#: includes/admin/class-wc-customer-email-verification-admin.php:672
+msgid "Verification type"
+msgstr "Тип проверка"
+
+#: includes/admin/views/cev_analytics_tab.php:186
 #: includes/admin/views/user/verification-status-column.php:23
 #: includes/admin/views/user/user-profile-fields.php:41
 msgid "Verified"
 msgstr "Потвърдено"
 
-#: includes/cev-pro-enqueue.php:303
-#: includes/edit-account/class-cev-edit-account-verification.php:171
-#: includes/edit-account/class-cev-edit-account-verification.php:173
-#: includes/checkout-verification/class-cev-checkout-verification.php:542
+#: includes/cev-pro-enqueue.php:188
+msgid "Verified users are never deleted"
+msgstr "Проверените потребители никога не се изтриват"
+
+#: includes/cev-pro-enqueue.php:429
+#: includes/edit-account/class-cev-edit-account-verification.php:180
+#: includes/edit-account/class-cev-edit-account-verification.php:182
+#: includes/checkout-verification/class-cev-checkout-verification.php:548
 #: includes/signup-verification/views/cev-signup-popup.php:143
 msgid "Verify"
 msgstr "Проверете"
 
-#: includes/customizer/cev-customizer-options.php:173
-#: includes/customizer/cev-customizer-options.php:179
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:261
+#: includes/two-factor/views/setup-card.php:136
+msgid "Verify and enable"
+msgstr "Проверка и активиране"
+
+#: includes/customizer/cev-customizer-options.php:180
+#: includes/customizer/cev-customizer-options.php:186
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:262
 #: includes/login-authentication/views/popup-template.php:141
 #: includes/login-authentication/views/preview-popup.php:103
 msgid "Verify Code"
 msgstr "Проверете кода"
 
-#: includes/admin/views/user/user-profile-fields.php:64
+#: includes/admin/views/user/user-profile-fields.php:71
 msgid "Verify email manually"
 msgstr "Проверете имейла ръчно"
 
-#: includes/customizer/cev-customizer-options.php:165
-#: includes/customizer/cev-customizer-options.php:170
-#: includes/customizer/cev-customizer-options.php:176
-#: includes/customizer/cev-customizer-options.php:182
+#: includes/customizer/cev-customizer-options.php:172
+#: includes/customizer/cev-customizer-options.php:177
+#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:189
 #: includes/signup-verification/views/cev-signup-popup.php:41
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:55
 #: includes/login-authentication/views/popup-template.php:53
@@ -1396,33 +2963,46 @@ msgstr "Проверете дали сте вие."
 msgid "Verify OTP code"
 msgstr "Проверете OTP кода"
 
-#: includes/admin/cev-pro-admin-user.php:719
+#: includes/admin/cev-pro-admin-user.php:744
 msgid "Verify users email"
 msgstr "Проверете имейлите на потребителите"
 
 #: includes/checkout-verification/views/verify_checkout_guest_user.php:77
-#: includes/checkout-verification/views/verify_checkout_guest_user.php:165
+#: includes/checkout-verification/views/verify_checkout_guest_user.php:168
 #: includes/customizer/preview/verify_checkout_guest_user.php:47
 #: includes/customizer/preview/verify_checkout_guest_user.php:110
 msgid "Verify Your Email"
 msgstr "Проверете вашия имейл"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:153
-#: includes/customizer/cev-customizer-options.php:124
-#: includes/customizer/cev-customizer-options.php:129
+#: includes/edit-account/class-cev-edit-account-verification.php:162
+#: includes/customizer/cev-customizer-options.php:131
+#: includes/customizer/cev-customizer-options.php:136
 msgid "Verify Your Email Address"
 msgstr "Потвърдете имейл адреса си"
 
-#: includes/edit-account/class-cev-edit-account-verification.php:125
+#: includes/two-factor/class-cev-2fa-setup.php:421
+msgid "Verifying…"
+msgstr "Проверка…"
+
+#: includes/admin/cev-pro-admin-settings.php:573
+msgid "View built-in list ↗"
+msgstr "Преглед на вградения списък ↗"
+
+#: includes/class-cev-email-validation.php:299
+#: includes/admin/cev-pro-admin-settings.php:649
+msgid "We couldn't deliver mail to that domain. Please check the address."
+msgstr "Не успяхме да доставим поща до този домейн. Моля, проверете адреса."
+
+#: includes/edit-account/class-cev-edit-account-verification.php:134
 msgid "We have sent a verification email, please verify your email address."
 msgstr "Изпратихме ви имейл за потвърждение, моля, потвърдете имейл адреса си."
 
-#: includes/cev-pro-enqueue.php:300
+#: includes/cev-pro-enqueue.php:426
 msgid "We sent a verification code to your email"
 msgstr "Изпратихме код за потвърждение на вашия имейл"
 
-#: includes/customizer/cev-customizer-options.php:166
-#: includes/customizer/cev-customizer-options.php:171
+#: includes/customizer/cev-customizer-options.php:173
+#: includes/customizer/cev-customizer-options.php:178
 msgid ""
 "We sent verification code to  {customer_email}. To verify your email address,"
 " please check your inbox and enter the code below."
@@ -1442,7 +3022,7 @@ msgstr ""
 "Изпратихме код за потвърждение на <strong>%s </strong>. За да потвърдите "
 "имейл адреса си, моля, проверете входящата си поща и въведете кода по-долу."
 
-#: includes/customizer/cev-customizer-options.php:183
+#: includes/customizer/cev-customizer-options.php:190
 #: includes/signup-verification/views/cev-signup-popup.php:47
 #: includes/customizer/preview/preview_cev_popup_page.php:58
 #| msgid ""
@@ -1455,33 +3035,110 @@ msgstr ""
 "Изпратихме код за потвърждение на <span>% s </span>. За да потвърдите имейл "
 "адреса си, моля, проверете входящата си поща и въведете кода по-долу."
 
-#: includes/customizer/cev-customizer-options.php:306
+#: includes/admin/cev-pro-admin-settings.php:674
+msgid ""
+"When enabled with a non-empty Allowlist, ONLY the listed domains can sign up."
+" Perfect for B2B / wholesale stores limiting signups to partner companies. "
+"Leave the Allowlist empty to disable the gate without flipping the toggle."
+msgstr ""
+"Когато е активирано с непразен списък с разрешени домейни, САМО посочените "
+"домейни могат да се регистрират. Идеално за B2B / магазини на едро, "
+"ограничавайки регистрациите до партньорски компании. Оставете списъка с "
+"разрешени домейни празен, за да деактивирате портала, без да превключвате."
+
+#: includes/admin/views/cev_analytics_tab.php:253
+msgid "Where the spam is coming from."
+msgstr "Откъде идва спамът."
+
+#: includes/customizer/cev-customizer-options.php:323
 msgid "Widget Background Color"
 msgstr "Цвят на фона на джаджа"
 
-#: includes/customizer/cev-customizer-options.php:545
-#: includes/customizer/cev-customizer-options.php:548
-#: includes/customizer/cev-customizer-options.php:587
-#: includes/customizer/cev-customizer-options.php:590
+#: includes/customizer/cev-customizer-options.php:562
+#: includes/customizer/cev-customizer-options.php:565
+#: includes/customizer/cev-customizer-options.php:604
+#: includes/customizer/cev-customizer-options.php:607
 msgid "Widget Content"
 msgstr "Съдържание на джаджа"
 
-#: includes/customizer/cev-customizer-options.php:741
+#: includes/customizer/cev-customizer-options.php:758
 msgid "Widget Header"
 msgstr "Заглавка на приспособлението"
 
-#: includes/cev-pro-enqueue.php:167 includes/cev-pro-enqueue.php:294
-#: includes/cev-pro-enqueue.php:314
+#: includes/cev-pro-maintenance.php:1639 includes/cev-pro-maintenance.php:1705
+msgid "wp_mail() returned false."
+msgstr "wp_mail() върна невярно."
+
+#: includes/cev-pro-enqueue.php:293 includes/cev-pro-enqueue.php:420
+#: includes/cev-pro-enqueue.php:440
 msgid "You can resend the code in"
 msgstr "Можете да изпратите кода отново в"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:184
+#: includes/admin/cev-pro-admin-user.php:219
+msgid "You do not have permission to export the verification log."
+msgstr "Нямате разрешение да експортирате регистрационния файл за проверка."
+
+#: includes/cev-pro-maintenance.php:818
+msgid "You do not have permission to preview unverified users."
+msgstr "Нямате разрешение да преглеждате непотвърдени потребители."
+
+#: includes/cev-pro-maintenance.php:205
+msgid "You do not have permission to run cleanup."
+msgstr "Нямате разрешение да извършвате почистване."
+
+#: includes/cev-pro-maintenance.php:1553
+msgid "You do not have permission to run re-engagement."
+msgstr "Нямате разрешение да стартирате повторно ангажиране."
+
+#: includes/cev-pro-maintenance.php:773
+msgid "You do not have permission to run user cleanup."
+msgstr "Нямате разрешение да извършвате почистване на потребители."
+
+#: includes/cev-pro-maintenance.php:1590
+msgid "You do not have permission to send a test email."
+msgstr "Нямате разрешение да изпратите тестов имейл."
+
+#: includes/cev-pro-maintenance.php:1656 includes/cev-pro-maintenance.php:1720
+msgid "You do not have permission to send reminders."
+msgstr "Нямате разрешение да изпращате напомняния."
+
+#: includes/admin/cev-pro-admin-settings.php:173
+msgid "You do not have permission to update maintenance settings."
+msgstr "Нямате разрешение да актуализирате настройките за поддръжка."
+
+#: includes/admin/cev-pro-admin-settings.php:313
+msgid "You do not have permission to update re-engagement settings."
+msgstr "Нямате разрешение да актуализирате настройките за повторно ангажиране."
+
+#: includes/admin/cev-pro-admin-settings.php:1570
+msgid "You do not have permission to update settings."
+msgstr "Нямате разрешение да актуализирате настройките."
+
+#: includes/admin/cev-pro-admin-settings.php:252
+msgid "You do not have permission to update user-cleanup settings."
+msgstr ""
+"Нямате разрешение да актуализирате настройките за почистване от "
+"потребителите."
+
+#: includes/admin/cev-pro-admin-analytics.php:88
+msgid "You do not have permission."
+msgstr "Нямате разрешение."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:255
+msgid "You don't have permission to edit this user."
+msgstr "Нямате разрешение да редактирате този потребител."
+
+#: includes/two-factor/class-cev-2fa-ajax.php:239
+msgid "You don't have permission to reset other users' 2FA."
+msgstr "Нямате разрешение да нулирате 2FA на други потребители."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:208
 msgid "You must be logged in to resend OTP."
 msgstr ""
 "Трябва да влезете в профила си, за да изпратите отново еднократна парола "
 "(OTP)."
 
-#: includes/edit-account/cev-pro-edit-account-ajax.php:168
+#: includes/edit-account/cev-pro-edit-account-ajax.php:205
 msgid "You must be logged in to resend verification code."
 msgstr ""
 "Трябва да влезете в профила си, за да изпратите повторно код за потвърждение."
@@ -1496,20 +3153,53 @@ msgstr ""
 "Трябва да сте влезли в профила си, за да потвърдите еднократната си парола "
 "(OTP)."
 
-#: includes/customizer/cev-customizer-options.php:134
+#: includes/two-factor/class-cev-2fa-ajax.php:78
+#: includes/two-factor/class-cev-2fa-ajax.php:133
+#: includes/two-factor/class-cev-2fa-ajax.php:174
+#: includes/two-factor/class-cev-2fa-ajax.php:198
+msgid "You must be logged in."
+msgstr "Трябва да сте влезли в профила си."
+
+#: includes/two-factor/class-cev-2fa-manager.php:372
+msgid "You must complete 2FA setup before regenerating recovery codes."
+msgstr ""
+"Трябва да завършите настройката на 2FA, преди да генерирате регенерирани "
+"кодове за възстановяване."
+
+#: includes/customizer/cev-customizer-options.php:141
 msgid "You recently changed the email address {site_title}"
 msgstr "Наскоро променихте имейл адреса {site_title}"
 
-#: includes/login-authentication/class-cev-login-authentication-ajax.php:150
+#: includes/customizer/cev-customizer-options.php:229
+msgid "You're almost there!"
+msgstr "Почти си стигнал/а!"
+
+#: includes/two-factor/class-cev-2fa-login.php:452
+msgid "Your 2FA session expired. Please log in again."
+msgstr "Вашата 2FA сесия изтече. Моля, влезте отново."
+
+#: includes/login-authentication/class-cev-login-authentication-ajax.php:174
 msgid "Your Email is verified!"
 msgstr "Вашият имейл е потвърден!"
 
-#: includes/cev-pro-enqueue.php:148
-#: includes/admin/cev-pro-admin-settings.php:391
-#: includes/edit-account/cev-pro-edit-account-ajax.php:135
-#: includes/edit-account/class-cev-edit-account-verification.php:504
+#: includes/cev-pro-enqueue.php:274
+#: includes/admin/class-wc-customer-email-verification-admin.php:693
+#: includes/admin/cev-pro-admin-settings.php:844
+#: includes/edit-account/cev-pro-edit-account-ajax.php:172
+#: includes/edit-account/class-cev-edit-account-verification.php:517
 msgid "Your email is verified!"
 msgstr "Вашият имейл е потвърден!"
+
+#: includes/cev-pro-enqueue.php:124
+msgid "Your Settings have been successfully saved."
+msgstr "Вашите настройки са успешно запазени."
+
+#: includes/two-factor/class-cev-2fa-login.php:248
+#: includes/two-factor/class-cev-2fa-login.php:269
+msgid ""
+"Your two-factor authentication session has expired. Please log in again."
+msgstr ""
+"Вашата сесия за двуфакторно удостоверяване е изтекла. Моля, влезте отново."
 
 #. Author of the plugin
 msgid "zorem"

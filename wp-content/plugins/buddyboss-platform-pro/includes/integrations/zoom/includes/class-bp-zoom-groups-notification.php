@@ -97,6 +97,7 @@ class BP_Zoom_Groups_Notification extends BP_Core_Notification_Abstract {
 				'email_plain_content' => __( "{{poster.name}} scheduled a Zoom Meeting in the group \"{{group.name}}\":\n\n{{{zoom_meeting}}}", 'buddyboss-pro' ),
 				'situation_label'     => __( 'A Zoom meeting is scheduled in a group', 'buddyboss-pro' ),
 				'unsubscribe_text'    => __( 'You will no longer receive emails when someone schedules a meeting in a group.', 'buddyboss-pro' ),
+				'group'               => 'account',
 			),
 			'bb_groups_new_zoom'
 		);
@@ -112,6 +113,7 @@ class BP_Zoom_Groups_Notification extends BP_Core_Notification_Abstract {
 				'email_plain_content' => __( "{{poster.name}} scheduled a Zoom Webinar in the group \"{{group.name}}\":\n\n{{{zoom_webinar}}}", 'buddyboss-pro' ),
 				'situation_label'     => __( 'A Zoom webinar is scheduled in a group', 'buddyboss-pro' ),
 				'unsubscribe_text'    => __( 'You will no longer receive emails when someone schedules a webinar in a group.', 'buddyboss-pro' ),
+				'group'               => 'account',
 			),
 			'bb_groups_new_zoom'
 		);

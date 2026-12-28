@@ -1,12 +1,14 @@
 (function (wp) {
     var registerBlockType = wp.blocks.registerBlockType;
     var InspectorControls = wp.blockEditor.InspectorControls;
+    var useBlockProps = wp.blockEditor.useBlockProps;
     var el = wp.element.createElement;
     var TextControl = wp.components.TextControl;
     var PanelBody = wp.components.PanelBody;
     var __ = wp.i18n.__;
 
     registerBlockType('mycred-gb-blocks/mycred-content-sale-count', {
+        apiVersion: 3,
         title: __('Content Sale Count', 'mycred'),
         category: 'mycred',
         attributes: {
@@ -22,6 +24,7 @@
             },
         },
         edit: function (props) {
+            var blockProps = useBlockProps ? useBlockProps() : {};
             var { wrapper, postID, salesCount } = props.attributes;
 
             function setPOSTID(value) {
@@ -35,10 +38,14 @@
             function fetchSalesCount(postID) {
                 if (!postID) return;
 
-                jQuery.post(ajaxurl, {
+                var ajaxData = {
                     action: 'mycred_update_sales_count',
                     post_id: postID
-                }).done(function (data) {
+                };
+                if (typeof mycredContentSaleCountData !== 'undefined' && mycredContentSaleCountData.nonce) {
+                    ajaxData.token = mycredContentSaleCountData.nonce;
+                }
+                jQuery.post(ajaxurl, ajaxData).done(function (data) {
                     props.setAttributes({ salesCount: parseInt(data) });
                 });
             }
@@ -48,7 +55,7 @@
                 fetchSalesCount(postID);
             }
 
-            return el('div', {}, [
+            return el('div', blockProps, [
                 el('p', {}, __('Content Sale Count Shortcode', 'mycred')),
                 el(InspectorControls, null,
                     el(PanelBody, { title: __('Shortcode Attributes', 'mycred'), initialOpen: true },
@@ -76,3 +83,4 @@
         }
     });
 })(window.wp);
+

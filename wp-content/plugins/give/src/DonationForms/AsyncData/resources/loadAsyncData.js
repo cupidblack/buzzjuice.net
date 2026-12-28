@@ -45,6 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * This function fetch the async data from the server and set the values to the proper elements in the DOM.
      *
+     * @since 4.21.1.1 Encode the form ID in the request URL.
+     * @since 4.21.0 Show the "Achieved" pill to screen readers too once the goal is reached.
      * @since 3.16.0
      */
     const loadFormData = (
@@ -85,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const signal = controller.signal;
 
         fetch(
-            `${window.GiveDonationFormsAsyncData.ajaxUrl}?action=givewp_get_form_async_data_for_list_view&formId=${formId}&nonce=${window.GiveDonationFormsAsyncData.ajaxNonce}`,
+            `${window.GiveDonationFormsAsyncData.ajaxUrl}?action=givewp_get_form_async_data_for_list_view&formId=${encodeURIComponent(formId)}&nonce=${window.GiveDonationFormsAsyncData.ajaxNonce}`,
             {signal}
         )
             .then(function (response) {
@@ -109,6 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (!!goalAchievedElement && response.data.percentComplete >= 100) {
                         goalAchievedElement.style.opacity = '1';
+                        goalAchievedElement.removeAttribute('aria-hidden');
                     }
 
                     if (isPlaceholder(donationsElement)) {

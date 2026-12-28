@@ -7,6 +7,7 @@
 add_action('init', function () {
 
     // Existing shortlink
+    add_rewrite_rule('^hwoh/?$', 'index.php?shortlink=hwoh', 'top');
     add_rewrite_rule('^r/hs1/?$', 'index.php?shortlink=hs1', 'top');
 
     add_rewrite_rule('^subscribe/?$', 'index.php?shortlink=subscribe', 'top');
@@ -37,6 +38,7 @@ add_action('template_redirect', function () {
 
     // Redirect map
     $map = [
+        'hwoh'          => 'https://docs.google.com/forms/d/e/1FAIpQLSdgwfXm1RD3WlcH0s6UTBzwurGlxeYpepa5xNcISprSgjMmCg/viewform',
         'hs1'           => 'https://buzzjuice.net/course/registration-orientation/?utm_source=telegram&utm_medium=pdf&utm_campaign=hs_diploma_launch',
         'dry80'         => 'https://docs.google.com/forms/d/e/1FAIpQLSdIENspBqltfxUq4uawzQS7gm_wWkSTcLimeIhMR7j0qPMKaw/viewform',
         'telegram'      => 'https://t.me/+IuV7FS16Xjw5NDdk', // Telegram invite
@@ -44,6 +46,7 @@ add_action('template_redirect', function () {
         'signup'        => 'https://buzzjuice.net/register/',
         'tlearn'        => 'https://t.me/+RBmeWLwfrEY2NDRk',
         'login'         => 'https://buzzjuice.net/wp-login.php',
+        
     ];
 
     // If matched, redirect

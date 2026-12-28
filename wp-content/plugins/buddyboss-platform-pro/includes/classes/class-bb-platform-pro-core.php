@@ -35,17 +35,11 @@ class BB_Platform_Pro_Core {
 	 */
 	private function bootstrap() {
 
-		// Load SSO.
-		$this->load_sso();
-
 		// Load Access Control.
 		$this->load_access_control();
 
-		// Load Reactions.
-		$this->load_reactions();
-
-		// Load Polls.
-		$this->load_polls();
+		// Load Blog.
+		$this->load_blog();
 
 		// Load Schedule Posts.
 		$this->load_schedule_posts();
@@ -138,40 +132,24 @@ class BB_Platform_Pro_Core {
 	}
 
 	/**
-	 * Load SSO files.
+	 * Load blog files.
 	 *
-	 * @since 2.6.30
+	 * @since 3.1.0
 	 */
-	private function load_sso() {
+	private function load_blog() {
 		$bb_platform_pro = bb_platform_pro();
 
-		$file = "{$bb_platform_pro->sso_dir}/bb-sso-loader.php";
-		if ( file_exists( $file ) ) {
-			require $file;
-		}
-
-		do_action( 'bb_platform_pro_core_sso_included' );
-	}
-
-	/**
-	 * Load reactions files.
-	 *
-	 * @since 2.4.50
-	 */
-	private function load_reactions() {
-		$bb_platform_pro = bb_platform_pro();
-
-		$file = "{$bb_platform_pro->reactions_dir}/bb-reactions-loader.php";
+		$file = "{$bb_platform_pro->blog_dir}/bb-blog-loader.php";
 		if ( file_exists( $file ) ) {
 			require $file;
 		}
 
 		/**
-		 * Fires after the loading reactions.
+		 * Fires after the loading of blog.
 		 *
-		 * @since 2.4.50
+		 * @since 3.1.0
 		 */
-		do_action( 'bb_platform_pro_core_reactions_included' );
+		do_action( 'bb_platform_pro_core_blog_included' );
 	}
 
 	/**
@@ -214,27 +192,6 @@ class BB_Platform_Pro_Core {
 		 * @since 2.5.20
 		 */
 		do_action( 'bb_platform_pro_activity_schedule_posts_included' );
-	}
-
-	/**
-	 * Load polls files.
-	 *
-	 * @since 2.6.00
-	 */
-	private function load_polls() {
-		$bb_platform_pro = bb_platform_pro();
-
-		$file = "{$bb_platform_pro->polls_dir}/bb-polls-loader.php";
-		if ( file_exists( $file ) ) {
-			require $file;
-		}
-
-		/**
-		 * Fires after the loading polls.
-		 *
-		 * @since 2.6.00
-		 */
-		do_action( 'bb_platform_pro_core_polls_included' );
 	}
 
 	/**

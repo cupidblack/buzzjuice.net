@@ -39,6 +39,8 @@ type GoalProgressOption = {
 };
 
 /**
+ * @since 4.21.1.1 Added canSendTestEmailToAnyAddress and testEmailDefaultAddress
+ * @since 4.17.0 Added externalEmbedScriptUrl
  * @since 3.12.0 Added goalProgressOptions
  * @since 3.9.0 Added intlTelInputSettings
  * @since 3.7.0 Added isExcerptEnabled
@@ -49,6 +51,7 @@ interface FormBuilderWindowData {
     nonce: string;
     resourceURL: string;
     previewURL: string;
+    externalEmbedScriptUrl: string;
     blockData: string;
     settings: string;
     formDesigns: FormDesign[];
@@ -68,6 +71,8 @@ interface FormBuilderWindowData {
     emailTemplateTags: TemplateTag[];
     emailNotifications: EmailNotification[];
     emailDefaultAddress: string;
+    testEmailDefaultAddress: string;
+    canSendTestEmailToAnyAddress: boolean;
     disallowedFieldNames: string[];
     donationConfirmationTemplateTags: TemplateTag[];
     termsAndConditions: TermsAndConditions;

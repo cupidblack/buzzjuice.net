@@ -3,43 +3,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Procedural view template include'd inside a method/hook, so its top-level variables are function-scoped locals, not globals.
+
 $email = ( 'johny@example.com' );
 $Try_again = __('Try again', 'customer-email-verification');
 $CEV_Customizer_Options = new CEV_Customizer_Options();
-$cev_widget_header_image_width =  cev_pro()->function->cev_pro_customizer_settings('cev_widget_header_image_width', '150');
-$cev_button_text_header_font_size = cev_pro()->function->cev_pro_customizer_settings('cev_button_text_header_font_size', '22');
 
-$verification_popup_button_size = cev_pro()->function->cev_pro_customizer_settings('cev_popup_button_size', $CEV_Customizer_Options->defaults['cev_popup_button_size']);
-$cev_button_text_size_widget_header = ( 'large' == $verification_popup_button_size ) ? 18 : 16 ;
-$button_padding = ( 'large' == $verification_popup_button_size ) ? '15px 25px' : '12px 20px' ;
-$cev_button_color_widget_header =  cev_pro()->function->cev_pro_customizer_settings('cev_button_color_widget_header', '#212121');
-$cev_button_text_color_widget_header =  cev_pro()->function->cev_pro_customizer_settings('cev_button_text_color_widget_header', '#ffffff');
 $cev_login_hide_otp_section =  cev_pro()->function->cev_pro_customizer_settings('cev_login_hide_otp_section', $CEV_Customizer_Options->defaults['cev_login_hide_otp_section'] );
-$sample_toggle_switch_cev = cev_pro()->function->cev_pro_customizer_settings('sample_toggle_switch_cev', $CEV_Customizer_Options->defaults['sample_toggle_switch_cev']  );
-$width = ( '1' == $sample_toggle_switch_cev ) ? '100%' : 'auto';
 
 // Get overlay background color for inline style.
-$cev_verification_overlay_color = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_popup_overlay_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_overlay_background_color'] );
-$overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, '0.7' );
+// Popup appearance is emitted once as design tokens on the root element
+// below. Single source of truth: CEV_Functions_Pro::popup_style_tokens().
+$cev_popup_style = cev_pro()->function->popup_style_attr();
+
 ?>
 
-<div class="cev-authorization-grid__visual" style="background-color: <?php echo esc_attr( $overlay_rgba ); ?> !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; z-index: 5000 !important;">
+<div class="cev-authorization-grid__visual" style="<?php echo esc_attr( $cev_popup_style ); ?>">
 	<div class="cev-authorization-grid__holder">
-		<div class="cev-authorization-grid__inner" style="max-width: <?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_widget_content_width', '460') ); ?>;">
-			<div class="cev-authorization" style="background: <?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_verification_popup_background_color', $CEV_Customizer_Options->defaults['cev_verification_popup_background_color'] ) ); ?>;">				
+		<div class="cev-authorization-grid__inner">
+			<div class="cev-authorization">				
 				<form class="cev_login_authentication_form" method="post">    
-					<section class="cev-authorization__holder" style="position: relative; text-align: <?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_content_align', 'center') ); ?>;  padding: <?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_widget_content_padding', '40') ); ?>px; ">
+					<section class="cev-authorization__holder">
 						<!-- Verification Image -->
 						<?php 
 						$image = cev_pro()->function->cev_pro_customizer_settings('cev_verification_image', cev_pro()->plugin_dir_url() . 'assets/css/images/email-verification-icon.svg'); 
 						if ( !empty($image) ) {
 							?>
-							<div class="popup_image">
-								<img src="<?php echo esc_url( $image ); ?>" style="width:<?php echo esc_attr( $cev_widget_header_image_width ); ?>px;" alt="<?php esc_attr_e( 'Email verification', 'customer-email-verification' ); ?>">
-							</div>
+							<?php
+						// Popup header — the built-in mark, or the merchant's Header Image.
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- popup_header_html() escapes the image URL and alt; the mark is a constant SVG.
+						echo cev_pro()->function->popup_header_html( __( 'Email verification', 'customer-email-verification' ) );
+						?>
 						<?php } ?>
 						<div class="cev-authorization__heading">
-							<span class="cev-authorization__title" style="font-size: <?php echo wp_kses_post( $cev_button_text_header_font_size); ?>px;">
+							<span class="cev-authorization__title">
 							<?php
 								$heading_default = __('Verify its you.', 'customer-email-verification');
 								$heading = cev_pro()->function->cev_pro_customizer_settings( 'cev_login_auth_header', $CEV_Customizer_Options->defaults['cev_login_auth_header'] ); 
@@ -50,7 +47,7 @@ $overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, 
 							}
 							?>
 							</span>
-							<span class="cev-authorization__description" style="text-align:<?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_content_align', 'center') ); ?>;">
+							<span class="cev-authorization__description">
 								<?php
 								// Get verification message from customizer settings.
 								$message = cev_pro()->function->cev_pro_customizer_settings(
@@ -62,6 +59,7 @@ $overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, 
 								// Replace {customer_email} with actual email for preview.
 								$message = str_replace( '{customer_email}', '<strong>' . esc_html( $email ) . '</strong>', $message );
 								// Allow filtering of message.
+								// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
 								$message = apply_filters( 'cev_login_auth_message', $message, $email );
 								echo wp_kses_post( $message );
 								?>
@@ -89,7 +87,7 @@ $overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, 
 									<input
 										type="text"
 										maxlength="1"
-										class="otp-input"
+										class="otp-input" placeholder=" "
 										id="otp_input_<?php echo esc_attr( $i ); ?>"
 										aria-label="<?php echo esc_attr( $aria_label ); ?>"
 										inputmode="numeric"
@@ -101,6 +99,20 @@ $overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, 
 							<!-- Error Message Container -->
 							<div class="error_mesg" role="alert" aria-live="polite" style="display: none;"></div>
 
+							<?php
+							// Verify Button preview (Customizer → Popup Style → Verify Button = Show).
+							$cev_show_verify_button_preview = ( 'show' === cev_pro()->function->cev_pro_customizer_settings( 'cev_show_verify_button', 'hide' ) );
+							$cev_login_auth_button_label    = cev_pro()->function->cev_pro_customizer_settings( 'cev_login_auth_button_text', $CEV_Customizer_Options->defaults['cev_login_auth_button_text'] );
+							if ( empty( $cev_login_auth_button_label ) ) {
+								$cev_login_auth_button_label = __( 'Verify Code', 'customer-email-verification' );
+							}
+							?>
+							<?php if ( $cev_show_verify_button_preview ) : ?>
+								<button type="button" class="cev-button cev-button_size_promo cev-button_type_block cev-pin-verification__button" style="margin-top: 16px;">
+									<?php echo wp_kses_post( $cev_login_auth_button_label ); ?>
+								</button>
+							<?php endif; ?>
+
 							<!-- Footer Message -->
 							<?php
 							$footer_message = cev_pro()->function->cev_pro_customizer_settings( 'cev_login_auth_widget_footer', $CEV_Customizer_Options->defaults['cev_login_auth_widget_footer'] );
@@ -111,7 +123,7 @@ $overlay_rgba = cev_pro()->function->hex2rgba( $cev_verification_overlay_color, 
 							}
 							?>
 							<?php if ( ! empty( $footer_message ) ) : ?>
-								<footer class="cev-authorization__footer" style="text-align: <?php echo wp_kses_post( cev_pro()->function->cev_pro_customizer_settings('cev_content_align', 'center') ); ?>;">
+								<footer class="cev-authorization__footer">
 									<?php echo wp_kses_post( $footer_message ); ?>
 								</footer>
 							<?php endif; ?>

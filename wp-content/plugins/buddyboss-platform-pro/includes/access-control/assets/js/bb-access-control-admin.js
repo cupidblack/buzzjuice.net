@@ -117,7 +117,7 @@ window.bp = window.bp || {};
 					{
 						type: 'POST',
 						url: bbAccessControlAdminVars.ajax_url,
-						data: { action: 'plugin_get_access_control_level_options', value: value, key: name, threaded: threaded, label: label, sub_label: subLabel, component_settings: componentSettings },
+						data: { action: 'plugin_get_access_control_level_options', nonce: bbAccessControlAdminVars.nonce, value: value, key: name, threaded: threaded, label: label, sub_label: subLabel, component_settings: componentSettings },
 						success: function ( response ) {
 							$( $this ).siblings( '.loader-repair-tools' ).remove();
 							$( $this ).removeClass( 'loading' );
@@ -161,7 +161,7 @@ window.bp = window.bp || {};
 					{
 						type: 'POST',
 						url: bbAccessControlAdminVars.ajax_url,
-						data: { action: 'gamipress_get_access_control_level_options', value: value, key: name, threaded: threaded, label:label, sub_label : subLabel, component_settings: componentSettings },
+						data: { action: 'gamipress_get_access_control_level_options', nonce: bbAccessControlAdminVars.nonce, value: value, key: name, threaded: threaded, label:label, sub_label : subLabel, component_settings: componentSettings },
 						success: function ( response ) {
 							$( $this ).siblings( '.loader-repair-tools' ).remove();
 							$( $this ).removeClass( 'loading' );
@@ -228,7 +228,7 @@ window.bp = window.bp || {};
 						{
 							type: 'POST',
 							url: bbAccessControlAdminVars.ajax_url,
-							data: { action: 'get_access_control_level_options', value: value, key: name, threaded: threaded, label:label, sub_label: subLabel, component_settings: componentSettings },
+							data: { action: 'get_access_control_level_options', nonce: bbAccessControlAdminVars.nonce, value: value, key: name, threaded: threaded, label:label, sub_label: subLabel, component_settings: componentSettings },
 							success: function ( response ) {
 								$( $this ).siblings( '.loader-repair-tools' ).remove();
 								if ( typeof response.data !== 'undefined' && response.data.message ) {

@@ -5,7 +5,6 @@ namespace Give\PaymentGateways\PayPalCommerce;
 use Exception;
 use Give\Donations\Models\Donation;
 use Give\Donations\Models\DonationNote;
-use Give\Donations\Repositories\DonationRepository;
 use Give\Framework\PaymentGateways\Commands\GatewayCommand;
 use Give\Framework\PaymentGateways\Commands\PaymentComplete;
 use Give\Framework\PaymentGateways\Commands\PaymentRefunded;
@@ -15,6 +14,7 @@ use Give\Framework\PaymentGateways\PaymentGateway;
 use Give\Framework\Support\ValueObjects\Money;
 use Give\Log\Log;
 use Give\PaymentGateways\PayPalCommerce\Models\MerchantDetail;
+use Give\PaymentGateways\PayPalCommerce\PayPalCheckoutSdk\ProcessorResponseError;
 
 /**
  * Class PayPalCommerce
@@ -82,6 +82,8 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
     }
 
     /**
+     * @since 4.19.1 Escape exception messages. Add translators comments.
+     * @since 4.16.9 Capture every order here, and validate the captured amount against the donation.
      * @since 4.16.8.1 Reject a completed order whose amount doesn't match the donation, or whose capture is already recorded against a different donation.
      * @since 4.2.1 updated to use updateOrderFromDonation
      * @since 4.1.0 updated to include 3D Secure validation
@@ -100,30 +102,32 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
 
         $payPalOrder = $payPalOrderRepository->getApprovedOrder($payPalOrderId);
 
-        if ($payPalOrder->status === 'COMPLETED') {
-            $this->validatePayPalOrder($payPalOrder);
-            $this->validateCompletedOrderAmountMatchesDonation($payPalOrder, $donation);
-
-            $transactionId = $payPalOrder->purchase_units[0]->payments->captures[0]->id;
-
-            $this->validateCaptureNotAlreadyRecorded($transactionId, $donation);
-
-        } elseif ($payPalOrder->status === 'APPROVED' || $payPalOrder->status === 'CREATED') {
-            $this->validate3dSecure($payPalOrder);
-
-            if ($this->shouldUpdateOrder($donation, $payPalOrder)){
-                $payPalOrderRepository->updateOrderFromDonation($payPalOrderId, $donation);
-            }
-
-            // ready to capture order, response is the updated PayPal order.
-            $response = $payPalOrderRepository->approveOrder($payPalOrderId);
-
-            $this->validatePayPalOrder($response);
-
-            $transactionId  = $response->purchase_units[0]->payments->captures[0]->id;
-        } else {
-            throw new PaymentGatewayException('PayPal Order status is not found.');
+        /*
+         * An order is only ever captured here, so one that is already captured belongs to another
+         * donation and cannot pay for this one. PayPal captures an order once and answers any
+         * further attempt with an error, which is what limits a capture to a single donation.
+         */
+        if ($payPalOrder->status !== 'APPROVED' && $payPalOrder->status !== 'CREATED') {
+            throw new PaymentGatewayException(esc_html__('PayPal Order is not ready to be captured.', 'give'));
         }
+
+        $this->validate3dSecure($payPalOrder);
+
+        if ($this->shouldUpdateOrder($donation, $payPalOrder)) {
+            $payPalOrderRepository->updateOrderFromDonation($payPalOrderId, $donation);
+        }
+
+        // ready to capture order, response is the updated PayPal order.
+        try {
+            $response = $payPalOrderRepository->approveOrder($payPalOrderId);
+        } catch (Exception $exception) {
+            throw new PaymentGatewayException($this->getCaptureFailureMessage($exception)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- PayPal API text shown on the donation form as JSON/text (HandleHttpResponses); esc_html() here would double-encode quotes, and PayPalCommerceTest asserts these messages verbatim.
+        }
+
+        $this->validatePayPalOrder($response);
+        $this->validateCapturedAmountMatchesDonation($response, $donation);
+
+        $transactionId = $response->purchase_units[0]->payments->captures[0]->id;
 
         give()->payment_meta->update_meta(
             $donation->id,
@@ -134,6 +138,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
         return PaymentComplete::make($transactionId)
             ->setPaymentNotes(
                 sprintf(
+                    /* translators: 1: PayPal transaction ID, 2: PayPal order ID */
                     __('Transaction Successful. PayPal Transaction ID: %1$s    PayPal Order ID: %2$s', 'give'),
                     $transactionId,
                     $payPalOrderId
@@ -142,6 +147,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
     }
 
     /**
+      * @since 4.19.1 Add translators comments.
      * @since 4.5.0 Add Accept Credit Card (Smart Buttons Only) setting.
      * @since 3.0.0 Conditionally add "Transaction Type" setting.
      * @since 2.33.0 Register new payment field type setting.
@@ -199,6 +205,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
             [
                 'name' => esc_html__('Payment Field Type', 'give'),
                 'desc' => sprintf(
+                    /* translators: 1: Opening link tag, 2: Closing link tag */
                     esc_html__(
                         '"Auto" provides the most payment options to the donor as possible, based on your account. "Smart Buttons Only" shows only the payment buttons. There is no "Hosted Only" option at this time due to limitations with PayPal\'s hosted fields. Not sure what this means? %1$sRead here%2$s.',
                         'give'
@@ -329,99 +336,108 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
     }
 
     /**
-     * A completed order's amount cannot be reconciled the way shouldUpdateOrder() does for an
-     * order still pending capture, so a mismatch here is rejected outright.
+     * shouldUpdateOrder() patches the order to the donation amount before the capture, but PayPal
+     * is what finally decides how much was taken, so the captured amount is compared to the
+     * donation rather than assumed to match.
      *
-     * @since 4.16.8.1
+     * @since 4.19.1 Escape exception messages.
+     * @since 4.16.9
      *
      * @throws PaymentGatewayException
      */
-    private function validateCompletedOrderAmountMatchesDonation(object $payPalOrder, Donation $donation): void
+    private function validateCapturedAmountMatchesDonation(object $payPalOrder, Donation $donation): void
     {
-        $purchaseUnit = $payPalOrder->purchase_units[0] ?? null;
+        $capture = $payPalOrder->purchase_units[0]->payments->captures[0] ?? null;
 
-        if (! isset($purchaseUnit->amount->value, $purchaseUnit->amount->currency_code)) {
-            throw new PaymentGatewayException('PayPal Order does not have an amount.');
+        if (! isset($capture->amount->value, $capture->amount->currency_code)) {
+            throw new PaymentGatewayException(esc_html__('PayPal capture does not have an amount.', 'give'));
         }
 
-        $orderAmount = $purchaseUnit->amount->value;
-        $orderCurrency = $purchaseUnit->amount->currency_code;
-        $completedOrderAmount = Money::fromDecimal($orderAmount, $orderCurrency);
+        $capturedAmount = Money::fromDecimal($capture->amount->value, $capture->amount->currency_code);
 
-        if (!$completedOrderAmount->equals($donation->amount)) {
+        if (!$capturedAmount->equals($donation->amount)) {
             Log::error(
                 sprintf(
-                    'Completed PayPal Order amount does not match donation amount. PayPal Order ID: %s, Donation ID: %s',
+                    'Captured PayPal amount does not match donation amount. PayPal Order ID: %s, Donation ID: %s',
                     $payPalOrder->id,
                     $donation->id
                 )
             );
 
-            throw new PaymentGatewayException('PayPal Order amount does not match donation amount.');
-        }
-    }
-
-    /**
-     * @since 4.16.8.1
-     *
-     * @throws PaymentGatewayException
-     */
-    private function validateCaptureNotAlreadyRecorded(string $transactionId, Donation $donation): void
-    {
-        /**
-         * Guard against replaying the same capture for another donation; allow
-         * retry of the same donation. Note: not atomic with PaymentComplete save
-         * — concurrent replays could both pass; a UNIQUE DB constraint is the
-         * future hardening for that race.
-         */
-        $existingDonation = give(DonationRepository::class)
-            ->queryByGatewayTransactionId($transactionId)
-            ->where('ID', $donation->id, '!=')
-            ->get();
-
-        if ($existingDonation) {
-            Log::error(
-                sprintf(
-                    'PayPal capture is already recorded against a different donation. Capture ID: %s, Donation ID: %s, Existing Donation ID: %s',
-                    $transactionId,
-                    $donation->id,
-                    $existingDonation->id
-                )
+            throw new PaymentGatewayException(
+                esc_html__('Captured PayPal amount does not match donation amount.', 'give')
             );
-
-            throw new PaymentGatewayException('This PayPal transaction has already been recorded for another donation.');
         }
     }
 
     /**
+     * PayPal refuses a capture — most often a declined card — with an HTTP error whose body carries
+     * the reason, which the SDK raises as a plain exception. A donor is only shown the message of a
+     * PaymentGatewayException, so the reason is read out here rather than left in the log.
+     *
+     * @since 4.16.9
+     */
+    private function getCaptureFailureMessage(Exception $exception): string
+    {
+        $response = json_decode($exception->getMessage());
+        $issue = $response->details[0]->issue ?? '';
+        $description = $response->details[0]->description ?? '';
+
+        if ($issue === 'INSTRUMENT_DECLINED') {
+            return __('The payment method was declined. Please try another card or payment method.', 'give');
+        }
+
+        return $description ?: __('PayPal was unable to complete the payment.', 'give');
+    }
+
+    /**
+     * @since 4.19.1 Escape exception messages. Add translators comments.
+     * @since 4.16.9 Read the capture defensively, and report a failed or declined capture's processor response.
+     *
      * @throws PaymentGatewayException
      */
     private function validatePayPalOrder(object $payPalOrder): void
     {
-        $transaction = $payPalOrder->purchase_units[0]->payments->captures[0];
+        $transaction = $payPalOrder->purchase_units[0]->payments->captures[0] ?? null;
 
-        $errors = property_exists($payPalOrder, 'details') ? $payPalOrder->details[0] : [];
-
-        if (!$transaction) {
-            throw new PaymentGatewayException('PayPal Order does not have a transaction.');
+        if (! $transaction) {
+            throw new PaymentGatewayException(esc_html__('PayPal Order does not have a transaction.', 'give'));
         }
 
-        if ($transaction->status === "DECLINED") {
-            $errorMessage = sprintf(
+        /*
+         * An invalid CVV or a failed AVS check is reported in the capture's processor response
+         * rather than as a PayPal error, so the reason is read from there when there is one. The
+         * response is only passed on when PayPal sent an object, since it is typed as one. It is
+         * added to the refusal rather than used in its place, because the same code map spells out
+         * the checks that passed too — on its own it can read as though nothing went wrong.
+         */
+        if (in_array($transaction->status, ['DECLINED', 'FAILED'], true)) {
+            $hasProcessorResponse = isset($transaction->processor_response)
+                && $transaction->processor_response instanceof \stdClass;
+
+            $processorError = $hasProcessorResponse
+                ? ProcessorResponseError::getError($transaction->processor_response)
+                : '';
+
+            $message = sprintf(
+                /* translators: %s: Transaction status */
                 __('PayPal Order has been declined.  Transaction status:: %s', 'give'),
                 $transaction->status
             );
 
-            throw new PaymentGatewayException($errorMessage);
+            throw new PaymentGatewayException(trim($message . ' ' . $processorError)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- PayPal processor response text shown on the donation form as JSON/text; esc_html() here would double-encode quotes.
         }
 
-        if (!empty($errors)) {
-            $errorMessage = sprintf(
-                __('PayPal Order has an error: %s', 'give'),
-                $errors->issue[0]->description
-            );
+        $error = $payPalOrder->details[0]->description ?? '';
 
-            throw new PaymentGatewayException($errorMessage);
+        if ($error) {
+            throw new PaymentGatewayException(
+                sprintf(
+                    /* translators: %s: Error message */
+                    esc_html__('PayPal Order has an error: %s', 'give'),
+                    esc_html($error)
+                )
+            );
         }
 
         $this->validate3dSecure($payPalOrder);
@@ -441,6 +457,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
     }
 
     /**
+     * @since 4.19.1 Escape exception messages. Add translators comments.
      * @since 4.7.0
      *
      * @throws Exception
@@ -454,6 +471,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
             DonationNote::create([
                 'donationId' => $donation->id,
                 'content' => sprintf(
+                    /* translators: %s: PayPal transaction ID */
                     __('Donation refunded in PayPal for transaction ID: %s', 'give'),
                     $donation->gatewayTransactionId
                 ),
@@ -464,6 +482,7 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
             DonationNote::create([
                 'donationId' => $donation->id,
                 'content' => sprintf(
+                    /* translators: %s: Donation ID */
                     __(
                         'Error! Donation %s was NOT refunded. Find more details on the error in the logs at Donations > Tools > Logs. To refund the donation, use the PayPal dashboard tools.',
                         'give'
@@ -472,7 +491,8 @@ class PayPalCommerce extends PaymentGateway implements PaymentGatewayRefundable
                 ),
             ]);
 
-            throw new PaymentGatewayException(sprintf(__('PayPal API error: %s', 'give'), $e->getMessage()));
+            /* translators: %s: Error message */
+            throw new PaymentGatewayException(sprintf(__('PayPal API error: %s', 'give'), $e->getMessage())); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- PayPal API text shown on the donation form as JSON/text; esc_html() here would double-encode quotes.
         }
     }
 }

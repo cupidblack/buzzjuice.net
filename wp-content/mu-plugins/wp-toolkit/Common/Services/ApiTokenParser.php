@@ -3,9 +3,10 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\Common\Services;
 
+use Webpros\WptkWpPlugin\WpToolkit\Common\HiddenFeatures;
 use Webpros\WptkWpPlugin\WpToolkit\Common\Models\ApiToken;
 
-class ApiTokenParser
+final class ApiTokenParser
 {
     /**
      * @param string $token
@@ -30,7 +31,7 @@ class ApiTokenParser
         }
 
         $jsonData = json_decode($payload, true);
-        if ($jsonData === false) {
+        if (!\is_array($jsonData)) {
             throw new \RuntimeException("Failed to json decode token data: " . $payload);
         }
 
@@ -46,11 +47,20 @@ class ApiTokenParser
             throw new \RuntimeException("Failed to get notBefore from token data");
         }
 
+        $rawHiddenFeatures = isset($jsonData['hiddenFeatures']) && \is_array($jsonData['hiddenFeatures'])
+            ? $jsonData['hiddenFeatures']
+            : [];
+        $hiddenFeatures = array_values(array_unique(array_intersect(
+            array_filter($rawHiddenFeatures, '\is_string'),
+            HiddenFeatures::all()
+        )));
+
         return new ApiToken(
             (int)$jsonData['installationId'],
             (string)$jsonData['apiUrl'],
             isset($jsonData['analyticsId']) ? (string) $jsonData['analyticsId'] : null,
-            (float)$jsonData['nbf']
+            (float)$jsonData['nbf'],
+            $hiddenFeatures
         );
     }
 

@@ -19,9 +19,6 @@ class Better_Messages_Privacy {
         add_action( 'admin_init', array( $this, 'add_privacy_policy_content' ) );
     }
 
-    /**
-     * Register data exporter.
-     */
     public function register_exporter( $exporters ) {
         $exporters['better-messages'] = array(
             'exporter_friendly_name' => __( 'Better Messages', 'bp-better-messages' ),
@@ -30,9 +27,6 @@ class Better_Messages_Privacy {
         return $exporters;
     }
 
-    /**
-     * Register data eraser.
-     */
     public function register_eraser( $erasers ) {
         $erasers['better-messages'] = array(
             'eraser_friendly_name' => __( 'Better Messages', 'bp-better-messages' ),
@@ -41,9 +35,6 @@ class Better_Messages_Privacy {
         return $erasers;
     }
 
-    /**
-     * Export personal data for a user.
-     */
     public function export_personal_data( $email_address, $page = 1 ) {
         global $wpdb;
 
@@ -60,16 +51,19 @@ class Better_Messages_Privacy {
         $user_id = $user->ID;
         $export_items = array();
 
+        if ( 1 === (int) $page ) {
+            $export_items = $this->address_items( $user_id );
+        }
+
         $messages_table = bm_get_table( 'messages' );
         $threads_table  = bm_get_table( 'threads' );
 
         if ( ! $messages_table || ! $threads_table ) {
-            return array( 'data' => array(), 'done' => true );
+            return array( 'data' => $export_items, 'done' => true );
         }
 
         $offset = ( $page - 1 ) * $per_page;
 
-        // Get messages sent by this user
         $messages = $wpdb->get_results( $wpdb->prepare(
             "SELECT m.id, m.thread_id, m.message, m.date_sent, t.subject
              FROM {$messages_table} m
@@ -80,11 +74,16 @@ class Better_Messages_Privacy {
             $user_id, $per_page, $offset
         ) );
 
+        foreach ( $messages as $stored ) {
+            $stored->message = Better_Messages()->encryption->open_message( $stored->message, $stored->thread_id );
+            $stored->subject = Better_Messages()->encryption->open_subject( $stored->subject, $stored->thread_id );
+        }
+
         foreach ( $messages as $message ) {
             $data = array(
                 array(
                     'name'  => __( 'Message', 'bp-better-messages' ),
-                    'value' => wp_strip_all_tags( $message->message ),
+                    'value' => wp_strip_all_tags( Better_Messages_Mentions::mentions_as_names( $message->message ) ),
                 ),
                 array(
                     'name'  => __( 'Date Sent', 'bp-better-messages' ),
@@ -97,6 +96,24 @@ class Better_Messages_Privacy {
                     'name'  => __( 'Conversation Subject', 'bp-better-messages' ),
                     'value' => wp_strip_all_tags( $message->subject ),
                 ) );
+            }
+
+            $sent_from = function_exists( 'Better_Messages_Message_Addresses' ) ? Better_Messages_Message_Addresses()->of( (int) $message->id ) : null;
+
+            if ( $sent_from ) {
+                $data[] = array( 'name' => __( 'IP address', 'bp-better-messages' ), 'value' => $sent_from['ip'] );
+
+                if ( '' !== $sent_from['country'] ) {
+                    $data[] = array( 'name' => __( 'Country', 'bp-better-messages' ), 'value' => $sent_from['country'] );
+                }
+
+                if ( '' !== $sent_from['region'] ) {
+                    $data[] = array( 'name' => __( 'Region', 'bp-better-messages' ), 'value' => $sent_from['region'] );
+                }
+
+                if ( '' !== $sent_from['city'] ) {
+                    $data[] = array( 'name' => __( 'City', 'bp-better-messages' ), 'value' => $sent_from['city'] );
+                }
             }
 
             $export_items[] = array(
@@ -115,10 +132,64 @@ class Better_Messages_Privacy {
         );
     }
 
-    /**
-     * Erase personal data for a user.
-     * Anonymizes messages rather than deleting to preserve conversation context for other participants.
-     */
+    private function address_items( $user_id ) {
+        $addresses = function_exists( 'wordplus_addresses' ) ? wordplus_addresses() : null;
+
+        if ( ! $addresses ) {
+            return array();
+        }
+
+        $items = array();
+
+        foreach ( $addresses->of( (int) $user_id, WordPlus_SDK_Addresses::KEEP ) as $row ) {
+            $data = array(
+                array(
+                    'name'  => __( 'IP address', 'bp-better-messages' ),
+                    'value' => $row['ip'],
+                ),
+            );
+
+            if ( '' !== $row['country'] ) {
+                $data[] = array( 'name' => __( 'Country', 'bp-better-messages' ), 'value' => $row['country'] );
+            }
+
+            if ( '' !== $row['region'] ) {
+                $data[] = array( 'name' => __( 'Region', 'bp-better-messages' ), 'value' => $row['region'] );
+            }
+
+            if ( '' !== $row['city'] ) {
+                $data[] = array( 'name' => __( 'City', 'bp-better-messages' ), 'value' => $row['city'] );
+            }
+
+            $data[] = array( 'name' => __( 'First seen', 'bp-better-messages' ), 'value' => gmdate( 'Y-m-d H:i:s', $row['first_seen'] ) . ' UTC' );
+            $data[] = array( 'name' => __( 'Last seen', 'bp-better-messages' ), 'value' => gmdate( 'Y-m-d H:i:s', $row['last_seen'] ) . ' UTC' );
+
+            $items[] = array(
+                'group_id'    => 'better-messages-addresses',
+                'group_label' => __( 'Addresses', 'bp-better-messages' ),
+                'item_id'     => 'address-' . (int) $user_id . '-' . md5( $row['ip'] ),
+                'data'        => $data,
+            );
+        }
+
+        return $items;
+    }
+
+    private function erase_addresses( $user_id ) {
+        $addresses = function_exists( 'wordplus_addresses' ) ? wordplus_addresses() : null;
+
+        if ( ! $addresses ) {
+            return false;
+        }
+
+        $had = count( $addresses->of( (int) $user_id, 1 ) ) > 0 || '' !== (string) get_user_meta( (int) $user_id, WordPlus_SDK_Addresses::META, true );
+
+        $addresses->forget( (int) $user_id );
+        delete_user_meta( (int) $user_id, WordPlus_SDK_Addresses::META );
+
+        return $had;
+    }
+
     public function erase_personal_data( $email_address, $page = 1 ) {
         global $wpdb;
 
@@ -137,16 +208,17 @@ class Better_Messages_Privacy {
         $user_id = $user->ID;
         $messages_table = bm_get_table( 'messages' );
 
+        $addresses_removed = 1 === (int) $page ? $this->erase_addresses( $user_id ) : false;
+
         if ( ! $messages_table ) {
             return array(
-                'items_removed'  => false,
+                'items_removed'  => $addresses_removed,
                 'items_retained' => false,
-                'messages'       => array(),
+                'messages'       => $addresses_removed ? array( __( 'Addresses have been removed.', 'bp-better-messages' ) ) : array(),
                 'done'           => true,
             );
         }
 
-        // Find messages not yet anonymized (no <!-- BM-PRIVACY-REMOVED --> marker in content)
         $message_ids = $wpdb->get_col( $wpdb->prepare(
             "SELECT id FROM {$messages_table}
              WHERE sender_id = %d AND message NOT LIKE %s
@@ -162,7 +234,6 @@ class Better_Messages_Privacy {
 
             $meta_table = bm_get_table( 'meta' );
 
-            // Delete attachment files if setting enabled
             if ( Better_Messages()->settings['privacyDeleteAttachments'] === '1' && $meta_table ) {
                 $attachment_rows = $wpdb->get_results(
                     "SELECT bm_message_id, meta_key, meta_value FROM {$meta_table}
@@ -179,18 +250,15 @@ class Better_Messages_Privacy {
                         }
                     }
 
-                    // Remove the attachment meta from the message
                     $wpdb->delete( $meta_table, array(
                         'bm_message_id' => $row->bm_message_id,
                         'meta_key'      => $row->meta_key,
                     ) );
 
-                    // Bump message update time so clients re-sync
                     Better_Messages()->functions->update_message_update_time( $row->bm_message_id );
                 }
             }
 
-            // Anonymize message content
             $microtime = Better_Messages()->functions->get_microtime();
             $wpdb->query( $wpdb->prepare(
                 "UPDATE {$messages_table}
@@ -200,7 +268,6 @@ class Better_Messages_Privacy {
                 $microtime
             ) );
 
-            // Remove remaining message meta (reactions, etc.)
             if ( $meta_table ) {
                 $wpdb->query(
                     "DELETE FROM {$meta_table} WHERE bm_message_id IN ({$ids_placeholder})"
@@ -220,17 +287,18 @@ class Better_Messages_Privacy {
             $messages[] = __( 'Conversation participation records are retained so other participants\' conversation history remains intact.', 'bp-better-messages' );
         }
 
+        if ( $addresses_removed ) {
+            $messages[] = __( 'Addresses have been removed.', 'bp-better-messages' );
+        }
+
         return array(
-            'items_removed'  => $items_removed,
-            'items_retained' => $done, // recipients records retained
+            'items_removed'  => $items_removed || $addresses_removed,
+            'items_retained' => $done,
             'messages'       => $messages,
             'done'           => $done,
         );
     }
 
-    /**
-     * Add suggested privacy policy content.
-     */
     public function add_privacy_policy_content() {
         if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
             return;
@@ -238,14 +306,12 @@ class Better_Messages_Privacy {
 
         $sections = array();
 
-        // Introduction
         $sections[] = sprintf(
             '<h3>%s</h3><p>%s</p>',
             __( 'Private Messaging', 'bp-better-messages' ),
             __( 'This site uses Better Messages for private messaging between users. The following describes what personal data is collected, how it is used, and your rights regarding that data.', 'bp-better-messages' )
         );
 
-        // What data is collected
         $sections[] = sprintf(
             '<h4>%s</h4><p>%s</p><ul>' .
             '<li>%s</li>' .
@@ -263,23 +329,39 @@ class Better_Messages_Privacy {
             __( 'Emoji reactions you add to messages', 'bp-better-messages' )
         );
 
-        // Guest users
         if ( Better_Messages()->settings['guestChat'] ?? false ) {
             $sections[] = sprintf(
                 '<h4>%s</h4><p>%s</p>',
                 __( 'Guest users', 'bp-better-messages' ),
-                __( 'If you use the messaging feature as a guest (without an account), your display name, email address (if provided), and IP address are stored to identify you within the conversation.', 'bp-better-messages' )
+                __( 'If you use the messaging feature as a guest (without an account), your display name, your photo and email address (if you give them), and IP address are stored to identify you within the conversation. If you provide an email address, it is used to send you a confirmation link and, once confirmed, to notify you about unread messages and to let you sign in again.', 'bp-better-messages' )
             );
         }
 
-        // Browser storage
+        $sections[] = sprintf(
+            '<h4>%s</h4><p>%s</p>',
+            __( 'Cookies', 'bp-better-messages' ),
+            __( 'No analytics or tracking cookies are set. When a guest or a customer without an account opens a link from an email of this site, a cookie keeps them signed in on that browser for 30 days, or until they sign out. During the website sign-in of the mobile app a cookie holds the sign-in request for up to 10 minutes.', 'bp-better-messages' )
+        );
+
+        $geo = function_exists( 'wordplus_geo' ) ? wordplus_geo() : null;
+
+        if ( $geo && $geo->keeps_addresses() ) {
+            $sections[] = sprintf(
+                '<h4>%s</h4><p>%s</p>',
+                __( 'Addresses and locations', 'bp-better-messages' ),
+                sprintf(
+                    __( 'The addresses you connect from (IP addresses), with the country and city they belong to, are kept for %d days to protect the site from abuse. Locations are determined on this site and no IP address is sent to an external service. Only administrators can see them.', 'bp-better-messages' ),
+                    $geo->days()
+                )
+            );
+        }
+
         $sections[] = sprintf(
             '<h4>%s</h4><p>%s</p>',
             __( 'Browser storage', 'bp-better-messages' ),
             __( 'A copy of your recent messages and conversation data is cached in your browser (IndexedDB) for faster loading. This data stays on your device and is not shared. You can clear it by clearing your browser data.', 'bp-better-messages' )
         );
 
-        // Third-party services
         $third_party_items = array();
 
         if ( Better_Messages()->settings['oEmbedEnable'] === '1' && ( ! isset( Better_Messages()->settings['privacyEmbeds'] ) || Better_Messages()->settings['privacyEmbeds'] !== '1' ) ) {
@@ -298,16 +380,34 @@ class Better_Messages_Privacy {
             $third_party_items[] = __( 'GIF images are loaded directly from Giphy\'s servers (media.giphy.com) when displayed in messages, which may receive your IP address.', 'bp-better-messages' );
         }
 
+        $captcha = Better_Messages()->guests->captcha_asked() ? wordplus_captcha()->provider() : null;
+
+        if ( $captcha && 'work' !== $captcha->kind() ) {
+            $third_party_items[] = sprintf(
+                __( 'The sign-up form of guests is protected by %s, which receives your IP address and information about your browser to tell people from bots.', 'bp-better-messages' ),
+                esc_html( $captcha->name() )
+            );
+        }
+
         if ( ! empty( Better_Messages()->settings['stipopApiKey'] ) ) {
             $third_party_items[] = __( 'Sticker images are loaded directly from Stipop\'s servers (img.stipop.io) when displayed in messages, which may receive your IP address.', 'bp-better-messages' );
         }
 
-        if ( bpbm_fs()->is__premium_only() && ( Better_Messages()->settings['videoCalls'] ?? false ) ) {
+        if ( better_messages_is_websocket_build() && ( Better_Messages()->settings['videoCalls'] ?? false ) ) {
             $third_party_items[] = __( 'Group voice and video calls are routed through a cloud service to connect participants. Private one-on-one calls are established directly between users.', 'bp-better-messages' );
         }
 
-        if ( bpbm_fs()->is__premium_only() && Better_Messages()->realtime ) {
-            $third_party_items[] = __( 'Real-time message delivery is handled through a cloud server (cloud.better-messages.com). Your messages are encrypted in transit and pass through this server for instant delivery.', 'bp-better-messages' );
+        if ( better_messages_is_websocket_build() && Better_Messages()->realtime ) {
+            $hosts = array_unique( array_filter( array(
+                (string) wp_parse_url( Better_Messages()->websocket->server(), PHP_URL_HOST ),
+                (string) wp_parse_url( Better_Messages()->websocket->api_server(), PHP_URL_HOST ),
+            ) ) );
+
+            $third_party_items[] = sprintf(
+                /* translators: %s: the realtime server's host names, such as ws.wordplus.cloud, rest.wordplus.cloud */
+                __( 'Real-time message delivery is handled through a cloud server (%s). Your messages are encrypted in transit and pass through this server for instant delivery.', 'bp-better-messages' ),
+                esc_html( implode( ', ', $hosts ) )
+            );
         }
 
         if ( ! empty( $third_party_items ) ) {
@@ -323,7 +423,6 @@ class Better_Messages_Privacy {
             );
         }
 
-        // AI Chat Bots
         if ( class_exists( 'Better_Messages_AI' ) && Better_Messages()->ai ) {
             $sections[] = sprintf(
                 '<h4>%s</h4><p>%s</p>',
@@ -332,7 +431,42 @@ class Better_Messages_Privacy {
             );
         }
 
-        // Data retention and rights
+        $calls_text = array();
+
+        if ( class_exists( 'Better_Messages_Calls' ) ) {
+            $calls_text[] = __( 'When you call another member, a message in your conversation keeps who called, when, and how long the call lasted.', 'bp-better-messages' );
+        }
+
+        if ( class_exists( 'Better_Messages_Calls_Group' ) && function_exists( 'Better_Messages_Group_Calls_Log' ) && Better_Messages_Group_Calls_Log()->ready() ) {
+            $days = Better_Messages_Group_Calls_Log()->keep_days();
+
+            $calls_text[] = __( 'When you start or join a group call, the site keeps which conversation it was in, who started it, who joined it, and when it started and ended.', 'bp-better-messages' );
+            $calls_text[] = $days > 0
+                ? sprintf( _n( 'The record of a group call is deleted after %d day.', 'The record of a group call is deleted after %d days.', $days, 'bp-better-messages' ), $days )
+                : __( 'The record of a group call is kept until its conversation is deleted.', 'bp-better-messages' );
+        }
+
+        if ( class_exists( 'Better_Messages_Calls_Group' ) && better_messages_is_websocket_build() ) {
+            $calls_text[] = __( 'Site administrators can watch and listen to any group call without being shown in it, and can remove or ban people from it.', 'bp-better-messages' );
+        }
+
+        if ( ! empty( $calls_text ) ) {
+            $sections[] = sprintf( '<h4>%s</h4><p>%s</p>', __( 'Calls', 'bp-better-messages' ), implode( ' ', $calls_text ) );
+        }
+
+        $refused = Better_Messages_Refused_Messages();
+
+        if ( $refused->keeps() && Better_Messages_Hooks()->bad_words_enabled() ) {
+            $sections[] = sprintf(
+                '<h4>%s</h4><p>%s</p>',
+                __( 'Refused messages', 'bp-better-messages' ),
+                sprintf(
+                    _n( 'This site refuses messages with certain words. A refused message is not delivered. Its text is kept for %d day, so a moderator can see why it was refused.', 'This site refuses messages with certain words. A refused message is not delivered. Its text is kept for %d days, so a moderator can see why it was refused.', $refused->keep_days(), 'bp-better-messages' ),
+                    $refused->keep_days()
+                )
+            );
+        }
+
         $sections[] = sprintf(
             '<h4>%s</h4><p>%s</p>',
             __( 'Data retention and your rights', 'bp-better-messages' ),

@@ -13,6 +13,8 @@ class GetOrCreateDonor
     public $donorCreated = false;
 
     /**
+     * @since 4.21.0 Skip updating donor when no phone is submitted.
+     * @since 4.19.1.1 Do not append submitted donation email to existing donor additional emails.
      * @since 3.9.0 Add support to "phone" property
      * @since 3.2.0
      *
@@ -29,19 +31,13 @@ class GetOrCreateDonor
         // first check if donor exists as a user
         $donor = $userId ? Donor::whereUserId($userId) : null;
 
-        // if they exist as a donor & user then make sure they don't already own this email before adding to their additional emails list..
-        if ($donor && !$donor->hasEmail($donorEmail) && !Donor::whereEmail($donorEmail)) {
-            $donor->additionalEmails = array_merge($donor->additionalEmails ?? [], [$donorEmail]);
-            $donor->save();
-        }
-
         // if donor is not a user than check for any donor matching this email
         if (!$donor) {
             $donor = Donor::whereEmail($donorEmail);
         }
 
         // if they exist as a donor & user but don't have a phone number then add it to their profile.
-        if ($donor && empty($donor->phone)) {
+        if ($donor && empty($donor->phone) && !empty($donorPhone)) {
             $donor->phone = $donorPhone;
             $donor->save();
         }

@@ -32,6 +32,9 @@ class myCred_Woo_Gateway_Checkout_Blocks_Integration implements IntegrationInter
 	 * @return string[]
 	 */
 	public function get_script_handles() {
+		if ( function_exists( 'mycred_woo_plus_gateway_active' ) && mycred_woo_plus_gateway_active() ) {
+			return array();
+		}
 		return array( 'mycred-woo-checkout-block' );
 	}
 

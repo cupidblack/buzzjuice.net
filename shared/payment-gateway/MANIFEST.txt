@@ -1,0 +1,33 @@
+Buzzjuice Payment Gateway Bridge v18.0.0
+
+INSTALL/REPLACE
+- wp-content/mu-plugins/bzj-payment-gateway.php
+- shared/payment-gateway/pgb-client.php
+- shared/payment-gateway/pgb-client-streams.php
+- shared/payment-gateway/core/class-pgb-config.php
+- shared/payment-gateway/core/class-pgb-logger.php
+- shared/payment-gateway/core/class-pgb-database.php
+- shared/payment-gateway/core/class-pgb-currency.php
+- shared/payment-gateway/core/class-pgb-order.php
+- shared/payment-gateway/core/class-pgb-streams.php
+- shared/payment-gateway/core/class-pgb-fulfillment.php
+- shared/payment-gateway/core/class-pgb-bootstrap.php
+- shared/payment-gateway/addons/pgb-addons-affiliate-wp.php
+- shared/payment-gateway/int/pgb-int-jewel-affiliate.php
+- shared/payment-gateway/js/README.txt
+- shared/payment-gateway/log/.gitkeep
+- streams/assets/wow-pgb/wow-pgb_init.php
+- streams/admin-panel/pages/payment-settings/content-wow-pgb-v18.phtml
+- streams/admin-panel/pages/payment-settings/content-wow-pgb-v18-js.phtml
+- streams/requests-payment-settings-v18.php.txt
+- streams/wow-pgb_webhook.php
+- wp-content/plugins/blue-crown-wp/wow-pgb_sync/wow-pgb_sync.php
+
+DELETE
+- wp-content/mu-plugins/buzzjuice-affwp-order-complete.php
+
+MANUAL
+- Disable the old WooCommerce webhook.
+- Add BZJ_PGB_HANDOFF_SECRET to the shared environment.
+- Replace the Woo bridge section in streams/admin-panel/pages/payment-settings/content.phtml using content-wow-pgb-v18.phtml.
+- Replace the Woo settings writes in streams/requests.php using requests-payment-settings-v18.php.txt.

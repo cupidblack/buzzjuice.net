@@ -43,6 +43,13 @@ class Admin {
 		$this->register_rest_controller();
 	}
 
+	private function should_use_url_mismatch_modal(): bool {
+		return apply_filters(
+			'elementor_pro/license/use_url_mismatch_modal',
+			One::is_connected() && $this->is_editor_one_active()
+		);
+	}
+
 	private function get_switch_account_button( string $license_status ): array {
 		return [
 			'text' => esc_html__( 'Switch account', 'elementor-pro' ),
@@ -56,50 +63,61 @@ class Admin {
 		];
 	}
 
-	public function get_errors_details() {
-		$license_data = API::get_license_data();
-		$license_page_link = self::get_url();
+	private function get_subscription_ended_notice( string $license_status ): array {
+		return [
+			'title' => esc_html__( 'Your Elementor Pro subscription has expired', 'elementor-pro' ),
+			'description' => esc_html__( 'Upgrade to continue editing with Pro features.', 'elementor-pro' ),
+			'buttons' => [
+				[
+					'text' => esc_html__( 'Upgrade now', 'elementor-pro' ),
+					'url' => self::CANCELLED_LICENSE_RENEW_URL,
+					'type' => 'promotion',
+					'new_tab' => true,
+				],
+				$this->get_switch_account_button( $license_status ),
+			],
+			'type' => 'promotion',
+		];
+	}
+
+	private function get_expired_notice_details( array $license_data ): array {
+		$expires_timestamp = ! empty( $license_data['expires'] )
+			? strtotime( $license_data['expires'] )
+			: false;
+
+		$has_time_to_renew = false !== $expires_timestamp && $expires_timestamp > current_time( 'timestamp' );
+
+		if ( ! $has_time_to_renew ) {
+			return $this->get_subscription_ended_notice( API::STATUS_EXPIRED );
+		}
 
 		return [
-			API::STATUS_EXPIRED => [
-				'title' => sprintf(
+			'title' => sprintf(
 				/* translators: %s: Days to expire. */
-					esc_html__( 'Your Elementor Pro subscription has expired - %s to renew', 'elementor-pro' ),
-					human_time_diff(
-						current_time( 'timestamp' ),
-						strtotime( isset( $license_data['expires'] ) ? $license_data['expires'] : '' )
-					)
-				),
-				'description' => esc_html__( 'Renew to keep using Pro features and lock in your current rate.', 'elementor-pro' ),
-				'buttons' => [
-					[
-						'text' => esc_html__( 'Renew now', 'elementor-pro' ),
-						'url' => API::get_renew_url( self::EXPIRED_LICENSE_RENEW_URL ),
-						'type' => 'promotion',
-						'new_tab' => true,
-					],
-					$this->get_switch_account_button( API::STATUS_EXPIRED ),
+				esc_html__( 'Your Elementor Pro subscription has expired - %s to renew', 'elementor-pro' ),
+				human_time_diff( current_time( 'timestamp' ), $expires_timestamp )
+			),
+			'description' => esc_html__( 'Renew to keep using Pro features and lock in your current rate.', 'elementor-pro' ),
+			'buttons' => [
+				[
+					'text' => esc_html__( 'Renew now', 'elementor-pro' ),
+					'url' => API::get_renew_url( self::EXPIRED_LICENSE_RENEW_URL ),
+					'type' => 'promotion',
+					'new_tab' => true,
 				],
-				'type' => 'promotion',
+				$this->get_switch_account_button( API::STATUS_EXPIRED ),
 			],
-			API::STATUS_CANCELLED => [
-				'title' => esc_html__( 'Your Elementor Pro subscription has expired', 'elementor-pro' ),
-				'description' => sprintf(
-					esc_html__( 'Upgrade to continue editing with Pro features.', 'elementor-pro' ),
-					'<strong>',
-					'</strong>'
-				),
-				'buttons' => [
-					[
-						'text' => esc_html__( 'Upgrade now', 'elementor-pro' ),
-						'url' => self::CANCELLED_LICENSE_RENEW_URL,
-						'type' => 'promotion',
-						'new_tab' => true,
-					],
-					$this->get_switch_account_button( API::STATUS_CANCELLED ),
-				],
-				'type' => 'promotion',
-			],
+			'type' => 'promotion',
+		];
+	}
+
+	public function get_errors_details() {
+		$license_data = API::get_license_data();
+		$is_one_pro_mismatch = $this->should_use_url_mismatch_modal();
+
+		return [
+			API::STATUS_EXPIRED => $this->get_expired_notice_details( $license_data ),
+			API::STATUS_CANCELLED => $this->get_subscription_ended_notice( API::STATUS_CANCELLED ),
 			API::STATUS_SITE_INACTIVE => [
 				'title' => esc_html__( 'License Mismatch', 'elementor-pro' ),
 				'description' => sprintf(
@@ -111,9 +129,9 @@ class Admin {
 				'buttons' => [
 					[
 						'text' => esc_html__( 'Reactivate License', 'elementor-pro' ),
-						'url' => $license_page_link,
+						'url' => $is_one_pro_mismatch ? One::get_url_mismatch_url() : self::get_url(),
 						'type' => 'error',
-						'new_tab' => true,
+						'new_tab' => ! $is_one_pro_mismatch,
 					],
 					$this->get_switch_account_button( API::STATUS_SITE_INACTIVE ),
 				],
@@ -208,6 +226,8 @@ class Admin {
 	}
 
 	public function register_page() {
+		return;
+
 		if ( $this->is_editor_one_active() ) {
 			return;
 		}
@@ -378,7 +398,7 @@ class Admin {
 				<p id="tier-upgrade-promotion" class="<?php echo esc_attr( $this->get_license_box_classes( 'e-row-stretch' ) ); ?>">
 					<span><?php echo esc_html__( 'Get more advanced features', 'elementor-pro' ); ?></span>
 					<a class="button elementor-upgrade-link" target="_blank" href="https://go.elementor.com/go-pro-advanced-license-screen/">
-						<?php echo Pro_Utils::is_sale_time() ? esc_html__( 'Discounted Upgrades', 'elementor-pro' ) : esc_html__( 'Upgrade now', 'elementor-pro' ); ?>
+						<?php echo Pro_Utils::is_sale_time() ? esc_html__( 'Sale! Upgrade Now', 'elementor-pro' ) : esc_html__( 'Upgrade now', 'elementor-pro' ); ?>
 					</a>
 				</p>
 			<?php endif; ?>

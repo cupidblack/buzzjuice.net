@@ -2,9 +2,17 @@ import React from "react";
 import { __ } from "@wordpress/i18n";
 import HeaderLogo from "./HeaderLogo";
 
-const PRO_URL = "https://mycred.me/pricing/";
+const PRO_URL = "https://mycred.me/pricing/?utm_source=plugin&utm_medium=addons_header";
 
 const Header = ({ handleOpen, upgraded }) => {
+  const openUpgrade = () => {
+    if (typeof handleOpen === "function") {
+      handleOpen();
+      return;
+    }
+    window.open(PRO_URL, "_blank", "noopener");
+  };
+
   return (
     <div className="mycred-addons-head">
       <div>
@@ -24,7 +32,7 @@ const Header = ({ handleOpen, upgraded }) => {
         <button
           type="button"
           className="mycred-addons-btn-pro"
-          onClick={handleOpen}
+          onClick={openUpgrade}
         >
           <span className="mycred-addons-btn-pro-text">
             {__("Supercharge with", "mycred")}{" "}

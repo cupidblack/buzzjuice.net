@@ -35,7 +35,12 @@ class BP_Zoom_Integration extends BP_Integration {
 		if ( ! bb_pro_should_lock_features() ) {
 			new BP_Zoom_Conference_Api();
 			new BP_Zoom_Group();
-			new BP_Zoom_Ajax();
+
+			// Only load frontend AJAX handlers during AJAX requests — skip on admin page renders.
+			if ( wp_doing_ajax() ) {
+				new BP_Zoom_Ajax();
+			}
+
 			new BP_Zoom_Blocks();
 
 			// Register the template stack for buddyboss so that theme can overrride.
@@ -50,7 +55,11 @@ class BP_Zoom_Integration extends BP_Integration {
 	 */
 	public function setup_actions() {
 		add_action( 'bp_init', array( $this, 'register_meta_table' ), 9 );
-		add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		// @todo: Remove after 3 release. Legacy admin enqueue — Settings 2.0 React has its own styles. - Start
+		if ( ! function_exists( 'bb_register_feature' ) ) {
+			add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		}
+		// @todo: Remove after 3 release. Legacy admin enqueue — Settings 2.0 React has its own styles. - End
 		parent::setup_actions();
 	}
 
@@ -58,6 +67,8 @@ class BP_Zoom_Integration extends BP_Integration {
 	 * Enqueue admin related scripts and styles.
 	 *
 	 * @since 1.0.0
+	 *
+	 * @todo Remove after 3 release. Legacy admin CSS/JS — Settings 2.0 React has its own styles.
 	 */
 	public function enqueue_scripts_styles() {
 		$min     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
@@ -131,11 +142,20 @@ class BP_Zoom_Integration extends BP_Integration {
 	}
 
 	/**
-	 * Register zoom setting tab
+	 * Register zoom setting tab.
+	 *
+	 * When Settings 2.0 is active, Zoom settings are managed under
+	 * Integrations > Zoom panel, so the legacy integration tab is not needed.
 	 *
 	 * @since 1.0.0
 	 */
 	public function setup_admin_integration_tab() {
+
+		// @todo: Remove after 3 release. Legacy integration tab — Settings 2.0 React handles admin UI. - Start
+		if ( function_exists( 'bb_register_feature' ) ) {
+			return;
+		}
+		// @todo: Remove after 3 release. Legacy integration tab — Settings 2.0 React handles admin UI. - End
 
 		require_once trailingslashit( bb_platform_pro()->integration_dir ) . $this->id . '/bp-zoom-admin-tab.php';
 

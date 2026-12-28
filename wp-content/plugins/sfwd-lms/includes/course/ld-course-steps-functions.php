@@ -7,6 +7,7 @@
  * @package LearnDash\Course_Steps
  */
 
+use LearnDash\Core\Models\Course;
 use LearnDash\Core\Utilities\Cast;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -739,37 +740,9 @@ function learndash_course_add_child_to_parent( int $course_id, int $child_id, in
  */
 function learndash_check_course_step( $wp ) {
 	if ( is_single() ) {
-        global $post;
-        
-        // Validate global $post safely
-        if ( ! isset($post) || ! is_object($post) || empty($post->post_type) ) {
-        
-            if (function_exists('bzj_log_once')) {
-                bzj_log_once(
-                    'debug-learndash.log',
-                    "Invalid or NULL global \$post in ld-course-steps-functions.php. Value: " . var_export($post, true),
-                    __FILE__,
-                    __LINE__,
-                    60
-                );
-            }
-        
-            // Soft fallback: prevent fatal but DO NOT break execution flow aggressively
-            $post_type = null;
-        
-        } else {
-            $post_type = $post->post_type;
-        }
-        
-        if (
-            $post_type &&
-            in_array($post_type, array('sfwd-lessons', 'sfwd-topic', 'sfwd-quiz'), true) &&
-            'yes' === LearnDash_Settings_Section::get_section_setting(
-                'LearnDash_Settings_Section_Permalinks',
-                'nested_urls'
-            )
-        ) {
-            $course_slug = get_query_var('sfwd-courses');
+		global $post;
+		if ( ( in_array( $post->post_type, array( 'sfwd-lessons', 'sfwd-topic', 'sfwd-quiz' ), true ) === true ) && ( 'yes' === LearnDash_Settings_Section::get_section_setting( 'LearnDash_Settings_Section_Permalinks', 'nested_urls' ) ) ) {
+			$course_slug = get_query_var( 'sfwd-courses' );
 
 			// Check first if there is an existing course part of the URL. Maybe the student is trying to user a lesson URL part for a different course.
 			if ( ! empty( $course_slug ) ) {
@@ -1214,7 +1187,7 @@ function learndash_course_steps_delete_post_meta( $meta_id = 0, $object_id = '',
 			}
 		} elseif ( 'lesson_id' === $meta_key ) {
 			if ( in_array( get_post_type( $object_id ), learndash_get_post_types( 'course_steps' ), true ) ) {
-				$in_process = false;
+				$in_process = true;
 
 				$lesson_id_new     = absint( $meta_value );
 				$lesson_id_current = get_post_meta( $object_id, $meta_key, true );
@@ -1269,7 +1242,7 @@ function learndash_course_steps_add_post_meta( $object_id, $meta_key, $meta_valu
 			}
 		} elseif ( 'lesson_id' === $meta_key ) {
 			if ( in_array( get_post_type( $object_id ), learndash_get_post_types( 'course_steps' ), true ) ) {
-				$in_process = false;
+				$in_process = true;
 
 				$lesson_id = absint( $meta_value );
 				$course_id = get_post_meta( $lesson_id, 'course_id', true );
@@ -1287,44 +1260,28 @@ add_action( 'add_post_meta', 'learndash_course_steps_add_post_meta', 20, 3 );
 /**
  * Returns all step ids for a course in a linear (flattened) array.
  *
- * @since 4.11.0
+ * Steps that are not visible to the user (e.g. drafts for a regular student) are filtered out,
+ * so navigation and "Resume Course" never land on an inaccessible step.
  *
- * @param int $course_id Course post ID.
+ * @since 4.11.0
+ * @since 5.1.5 Added the `$user` parameter and visibility filtering, delegating to the Course model.
+ *
+ * @param int              $course_id Course post ID.
+ * @param WP_User|int|null $user      Optional. The user to control steps visibility.
+ *                                    If null or empty, the current user is used. Default null.
  *
  * @return int[] Array of step IDs.
  */
-function learndash_course_get_linear_step_ids( int $course_id ): array {
+function learndash_course_get_linear_step_ids( int $course_id, $user = null ): array {
 	if ( $course_id <= 0 ) {
 		return [];
 	}
 
-	$course_steps_handler = LDLMS_Factory_Post::course_steps( $course_id );
+	$course = Course::find( $course_id );
 
-	if ( ! $course_steps_handler instanceof LDLMS_Course_Steps ) {
-		return [];
-	}
-
-	$flattened_steps_with_post_type_prefix = $course_steps_handler->get_steps( 'l' );
-
-	if ( empty( $flattened_steps_with_post_type_prefix ) ) {
-		return [];
-	}
-
-	$step_ids = [];
-
-	// Extracting post ids from strings like "sfwd-lessons:272".
-	foreach ( $flattened_steps_with_post_type_prefix as $step_with_post_type_prefix ) {
-		[ , $step_id ] = explode(
-			':',
-			Cast::to_string( $step_with_post_type_prefix ) // Casting to be safe.
-		);
-
-		$step_id = Cast::to_int( $step_id );
-
-		if ( $step_id > 0 ) {
-			$step_ids[] = $step_id;
-		}
-	}
+	$step_ids = $course instanceof Course
+		? $course->get_linear_step_ids( $user )
+		: [];
 
 	/**
 	 * Filters the flattened step ids for a course.

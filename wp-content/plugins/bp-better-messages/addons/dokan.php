@@ -61,24 +61,28 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
             if( $vendor_layout === 'legacy' ){
             ?>
             <style type="text/css">
-                .dokan-dashboard-content .bp-messages-wrap{
+                .dokan-dashboard-content .bm-wrap,
+                .dokan-dashboard-content .bm-card{
                     border-radius: 0 !important;
                 }
 
                 @media (min-width: 768px) {
-                    .dokan-dashboard-content .bp-messages-wrap{
+                    .dokan-dashboard-content .bm-wrap,
+                    .dokan-dashboard-content .bm-card{
                         border-left: 0;
                     }
                 }
                 @media (max-width: 767px) {
-                    .dokan-dashboard-content .bp-messages-wrap{
+                    .dokan-dashboard-content .bm-wrap,
+                    .dokan-dashboard-content .bm-card{
                         border-top: 0;
                     }
                 }
             </style>
             <?php } else { ?>
                    <style type="text/css">
-                       .dokan-dashboard-content .bp-messages-wrap{
+                       .dokan-dashboard-content .bm-wrap,
+                       .dokan-dashboard-content .bm-card{
                            border-radius: 0 !important;
                            border: none !important;
                        }
@@ -101,15 +105,12 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
                            height: 100%;
                        }
 
-                       .dokan-dashboard-content .bp-messages-wrap-main{
+                       .dokan-dashboard-content .bm-wrap-main{
                            height: 100%;
                        }
 
-                       .dokan-dashboard-content .bp-messages-wrap-main .bp-messages-wrap{
-                           height: 100% !important;
-                       }
-
-                       .dokan-dashboard-content .bp-messages-wrap-main .bp-messages-wrap .bp-messages-threads-wrapper{
+                       .dokan-dashboard-content .bm-wrap-main .bm-wrap,
+                       .dokan-dashboard-content .bm-wrap-main .bm-threads-wrapper{
                            height: 100% !important;
                        }
                    </style>
@@ -117,13 +118,6 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
             <div class="dokan-dashboard-wrap">
                 <?php
 
-                /**
-                 *  dokan_dashboard_content_before hook
-                 *
-                 *  @hooked get_dashboard_side_navigation
-                 *
-                 *  @since 2.4
-                 */
                 do_action( 'dokan_dashboard_content_before' );
                 ?>
 
@@ -131,25 +125,13 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
 
                     <?php
 
-                    /**
-                     *  dokan_chat_content_inside_before hook
-                     *
-                     *  @hooked show_seller_dashboard_notice
-                     *
-                     *  @since 2.4
-                     */
                     do_action( 'dokan_chat_content_inside_before' );
                     ?>
 
-                    <?php echo do_shortcode( '[better_messages]' ); ?>
+                    <?php echo do_shortcode( '[better_messages host_sized="1"]' ); ?>
 
                     <?php
 
-                    /**
-                     *  dokan_chat_content_inside_after hook
-                     *
-                     *  @since 2.4
-                     */
                     do_action( 'dokan_chat_content_inside_after' );
                     ?>
 
@@ -158,11 +140,6 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
 
                 <?php
 
-                /**
-                 *  dokan_dashboard_content_after hook
-                 *
-                 *  @since 2.4
-                 */
                 do_action( 'dokan_dashboard_content_after' );
                 ?>
 
@@ -210,7 +187,9 @@ if ( ! class_exists( 'Better_Messages_Dokan' ) ) {
                 $store_user    = dokan()->vendor->get( $user_id );
 
                 $item['url'] = esc_url( $store_user->get_shop_url() );
-                $item['avatar'] = esc_url( $store_user->get_avatar() );
+                if( ! method_exists( $store_user, 'get_avatar_id' ) || $store_user->get_avatar_id() ) {
+                    $item['avatar'] = esc_url( $store_user->get_avatar() );
+                }
                 $item['name'] = esc_attr( $store_user->get_shop_name() );
             }
 

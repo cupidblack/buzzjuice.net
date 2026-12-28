@@ -61,17 +61,13 @@ class Utils {
 	public static function get_elementor_post_types( $exclude = [] ) {
 		$elementor_post_types = get_post_types_by_support( 'elementor' );
 
-		return array_filter( $elementor_post_types, function ( $value ) {
+		return array_filter( $elementor_post_types, function ( $value ) use ( $exclude ) {
 			// Templates are handled in a separate process.
 			if ( 'elementor_library' === $value ) {
 				return false;
 			}
 
-			if ( ! empty( $exclude ) && in_array( $value, $exclude, true ) ) {
-				return false;
-			}
-
-			return 'elementor_library' !== $value;
+			return ! in_array( $value, $exclude, true );
 		} );
 	}
 
@@ -167,9 +163,21 @@ class Utils {
 			$max_base_length = $max_length - strlen( $suffix_str );
 			$base_label = mb_substr( $label, 0, $max_base_length );
 			$new_label = $base_label . $suffix_str;
-			$suffix++;
+			++$suffix;
 		} while ( in_array( strtolower( $new_label ), $existing_labels, true ) && $suffix < $max_suffix_attempts );
 
 		return $new_label;
+	}
+
+	public static function can_activate_theme( string $theme_slug ): bool {
+		if ( ! current_user_can( 'switch_themes' ) ) {
+			return false;
+		}
+
+		if ( ! is_multisite() || current_user_can( 'manage_network_themes' ) ) {
+			return true;
+		}
+
+		return wp_get_theme( $theme_slug )->is_allowed();
 	}
 }

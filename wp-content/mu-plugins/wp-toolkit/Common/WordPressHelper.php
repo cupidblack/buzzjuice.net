@@ -44,15 +44,17 @@ class WordPressHelper
      */
     public static function addAction($tag, $callback, $priority, $acceptedArgs)
     {
-        // @TODO improve in scope of EXTWPTOOLK-13017
-        /**
-         * @return void
-         */
+        /** @return void */
         $callbackErrorHandler = function () use ($callback, $tag) {
             try {
                 \call_user_func_array($callback, \func_get_args());
             } catch (\Exception $e) {
-                error_log("WP Toolkit error in action hook callback $tag: {$e->getMessage()}");
+                error_log(\sprintf(
+                    'WP Toolkit: unhandled %s in action hook "%s": %s',
+                    \get_class($e),
+                    $tag,
+                    $e->getMessage()
+                ));
             }
         };
 

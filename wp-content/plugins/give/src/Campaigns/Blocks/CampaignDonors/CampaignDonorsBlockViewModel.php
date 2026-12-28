@@ -50,12 +50,18 @@ class CampaignDonorsBlockViewModel
 
 
     /**
+     * @since 4.20.0.2 Stop stripping shortcodes from name/company individually; render.php now encodes
+     *   brackets in the finished markup instead, which also covers a tag split across the two fields.
+     * @since 4.16.9 Added additional sanitization to donor data.
      * @since 4.14.0 add avatar URL to donors data
      * @since 4.0.0
      */
     private function formatDonorsData(array $donors): array
     {
         return array_map(static function ($entry) {
+            $entry->name = $entry->name ?? '';
+            $entry->company = $entry->company ?? '';
+
             if (isset($entry->date)) {
                 $entry->date = human_time_diff(strtotime($entry->date));
             }

@@ -23,6 +23,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_Notice' ) ) {
 	 * Displays a dismissible notice about Analytics for WooCommerce Subscriptions
 	 * when the WooCommerce Subscriptions plugin is active.
 	 */
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 	class CEV_Pro_Admin_Notice {
 
 		/**
@@ -159,6 +160,7 @@ if ( ! class_exists( 'CEV_Pro_Admin_Notice' ) ) {
 		 * @return bool True if on settings page, false otherwise.
 		 */
 		private function is_settings_page() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only settings-page check; no state change.
 			$current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
 			return self::SETTINGS_PAGE_SLUG === $current_page;
 		}
@@ -170,13 +172,12 @@ if ( ! class_exists( 'CEV_Pro_Admin_Notice' ) ) {
 		 * @return string Dismiss URL with query parameter.
 		 */
 		private function get_dismiss_url() {
-			return esc_url(
-				add_query_arg(
-					self::DISMISS_QUERY_PARAM,
-					'true',
-					admin_url( 'admin.php' )
-				)
+			$dismiss_url = add_query_arg(
+				self::DISMISS_QUERY_PARAM,
+				'true',
+				admin_url( 'admin.php' )
 			);
+			return esc_url( wp_nonce_url( $dismiss_url, self::DISMISS_QUERY_PARAM, '_cev_notice_nonce' ) );
 		}
 
 		/**
@@ -266,13 +267,14 @@ if ( ! class_exists( 'CEV_Pro_Admin_Notice' ) ) {
 		 * @return void
 		 */
 		public function cev_pro_notice_ignore() {
-			// Check if dismiss parameter is present in URL.
-			if ( ! isset( $_GET[ self::DISMISS_QUERY_PARAM ] ) ) {
+			// Verify the dismiss nonce before any state change.
+			$nonce = isset( $_GET['_cev_notice_nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_cev_notice_nonce'] ) ) : '';
+			if ( '' === $nonce || ! wp_verify_nonce( $nonce, self::DISMISS_QUERY_PARAM ) ) {
 				return;
 			}
 
-			// Verify the parameter value.
-			$dismiss_value = sanitize_text_field( wp_unslash( $_GET[ self::DISMISS_QUERY_PARAM ] ) );
+			// Nonce verified — read the dismiss flag.
+			$dismiss_value = isset( $_GET[ self::DISMISS_QUERY_PARAM ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::DISMISS_QUERY_PARAM ] ) ) : '';
 
 			if ( 'true' === $dismiss_value ) {
 				// Save option to mark notice as dismissed.

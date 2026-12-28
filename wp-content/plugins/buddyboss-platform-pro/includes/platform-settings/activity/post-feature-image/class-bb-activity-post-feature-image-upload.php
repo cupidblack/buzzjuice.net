@@ -995,7 +995,8 @@ class BB_Activity_Post_Feature_Image_Upload {
 		$content   = '';
 		$excerpt   = '';
 
-		if ( str_starts_with( $type, 'image/' ) ) {
+		// Use strpos for PHP 7.4 compatibility — str_starts_with is PHP 8.0+.
+		if ( 0 === strpos( $type, 'image/' ) ) {
 			$image_meta = wp_read_image_metadata( $file_path );
 
 			if ( $image_meta ) {

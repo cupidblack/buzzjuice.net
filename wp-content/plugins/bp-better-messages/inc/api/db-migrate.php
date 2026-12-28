@@ -4,7 +4,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
     class Better_Messages_Rest_Api_DB_Migrate
     {
 
-        private $db_version = 2.2;
+        private $db_version = 3.11;
 
         public static function instance()
         {
@@ -66,7 +66,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
         public function export_admin_options(){
 
             $nonce    = $_POST['nonce'];
-            if ( ! wp_verify_nonce($nonce, 'bpbm-import-options') ){
+            if ( ! wp_verify_nonce($nonce, 'bm-import-options') ){
                 exit;
             }
 
@@ -81,7 +81,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
         public function import_admin_options(){
 
             $nonce    = $_POST['nonce'];
-            if ( ! wp_verify_nonce($nonce, 'bpbm-import-options') ){
+            if ( ! wp_verify_nonce($nonce, 'bm-import-options') ){
                 exit;
             }
 
@@ -117,7 +117,275 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 bm_get_table('bulk_jobs'),
                 bm_get_table('bulk_job_threads'),
                 bm_get_table('ai_usage'),
+                bm_get_table('ai_failures'),
+                bm_get_table('files'),
+                bm_get_table('scheduled'),
+                bm_get_table('refused'),
+                bm_get_table('group_calls'),
             ];
+        }
+
+        public function group_calls_table_sql(){
+            return "CREATE TABLE `" . bm_get_table('group_calls') . "` (
+                    `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                    `blog_id` bigint(20) NOT NULL DEFAULT 1,
+                    `thread_id` bigint(20) NOT NULL,
+                    `type` varchar(10) NOT NULL DEFAULT 'video',
+                    `started_by` bigint(20) NOT NULL DEFAULT 0,
+                    `started_at` bigint(20) NOT NULL DEFAULT 0,
+                    `ended_at` bigint(20) NOT NULL DEFAULT 0,
+                    `joined` int(11) NOT NULL DEFAULT 0,
+                    `peak` int(11) NOT NULL DEFAULT 0,
+                    `people` longtext NOT NULL,
+                    `recording_id` bigint(20) NOT NULL DEFAULT 0,
+                    `credits` decimal(14,4) NOT NULL DEFAULT 0,
+                    `sampled_at` bigint(20) NOT NULL DEFAULT 0,
+                    PRIMARY KEY (`id`),
+                    KEY `blog_ended` (`blog_id`, `ended_at`),
+                    KEY `thread_type` (`thread_id`, `type`, `ended_at`)
+                ) ENGINE=InnoDB;";
+        }
+
+        public function ai_failures_table_sql(){
+            return "CREATE TABLE `" . bm_get_table('ai_failures') . "` (
+                    `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                    `bot_id` bigint(20) NOT NULL DEFAULT 0,
+                    `area` varchar(20) NOT NULL DEFAULT '',
+                    `kind` varchar(20) NOT NULL DEFAULT '',
+                    `provider` varchar(60) NOT NULL DEFAULT '',
+                    `model` varchar(190) NOT NULL DEFAULT '',
+                    `thread_id` bigint(20) NOT NULL DEFAULT 0,
+                    `message_id` bigint(20) NOT NULL DEFAULT 0,
+                    `user_id` bigint(20) NOT NULL DEFAULT 0,
+                    `error` text NOT NULL,
+                    `created_at` bigint(20) NOT NULL DEFAULT 0,
+                    PRIMARY KEY (`id`),
+                    KEY `bot_id_created_at` (`bot_id`, `created_at`),
+                    KEY `created_at_index` (`created_at`)
+                ) ENGINE=InnoDB;";
+        }
+
+        public function refused_table_sql(){
+            return "CREATE TABLE `" . bm_get_table('refused') . "` (
+                    `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                    `blog_id` bigint(20) NOT NULL DEFAULT 1,
+                    `sender_id` bigint(20) NOT NULL,
+                    `thread_id` bigint(20) NOT NULL DEFAULT 0,
+                    `kind` varchar(20) NOT NULL DEFAULT 'message',
+                    `word` varchar(190) NOT NULL DEFAULT '',
+                    `message` longtext NOT NULL,
+                    `same` varchar(64) NOT NULL DEFAULT '',
+                    `times` int(11) NOT NULL DEFAULT 1,
+                    `first_at` bigint(20) NOT NULL DEFAULT 0,
+                    `last_at` bigint(20) NOT NULL DEFAULT 0,
+                    PRIMARY KEY (`id`),
+                    KEY `blog_last` (`blog_id`, `last_at`),
+                    KEY `sender_last` (`sender_id`, `last_at`),
+                    KEY `thread_id_index` (`thread_id`)
+                ) ENGINE=InnoDB;";
+        }
+
+        public function scheduled_table_sql(){
+            return "CREATE TABLE `" . bm_get_table('scheduled') . "` (
+                    `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                    `blog_id` bigint(20) NOT NULL DEFAULT 1,
+                    `thread_id` bigint(20) NOT NULL,
+                    `sender_id` bigint(20) NOT NULL,
+                    `message` longtext NOT NULL,
+                    `meta` longtext NOT NULL,
+                    `attachments` text NOT NULL,
+                    `send_at` bigint(20) NOT NULL DEFAULT 0,
+                    `next_try` bigint(20) NOT NULL DEFAULT 0,
+                    `status` varchar(20) NOT NULL DEFAULT 'scheduled',
+                    `attempts` int(11) NOT NULL DEFAULT 0,
+                    `message_id` bigint(20) NOT NULL DEFAULT 0,
+                    `error` varchar(64) NOT NULL DEFAULT '',
+                    `created_at` bigint(20) NOT NULL DEFAULT 0,
+                    `updated_at` bigint(20) NOT NULL DEFAULT 0,
+                    PRIMARY KEY (`id`),
+                    KEY `status_next_try` (`blog_id`, `status`, `next_try`),
+                    KEY `sender_status` (`sender_id`, `status`),
+                    KEY `thread_sender` (`thread_id`, `sender_id`)
+                ) ENGINE=InnoDB;";
+        }
+
+        public function files_table_sql(){
+            return "CREATE TABLE `" . bm_get_table('files') . "` (
+                    `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                    `blog_id` bigint(20) NOT NULL DEFAULT 1,
+                    `attachment_id` bigint(20) DEFAULT NULL,
+                    `object_id` bigint(20) unsigned NOT NULL DEFAULT 0,
+                    `thread_id` bigint(20) NOT NULL DEFAULT 0,
+                    `message_id` bigint(20) NOT NULL DEFAULT 0,
+                    `uploader_id` bigint(20) NOT NULL DEFAULT 0,
+                    `name` varchar(1024) NOT NULL DEFAULT '',
+                    `mime` varchar(100) NOT NULL DEFAULT '',
+                    `size` bigint(20) unsigned NOT NULL DEFAULT 0,
+                    `kind` varchar(10) NOT NULL DEFAULT 'file',
+                    `created_at` bigint(20) NOT NULL DEFAULT 0,
+                    `updated_at` bigint(20) NOT NULL DEFAULT 0,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `blog_attachment` (`blog_id`, `attachment_id`),
+                    KEY `object_id` (`object_id`),
+                    KEY `blog_thread_created` (`blog_id`, `thread_id`, `created_at`),
+                    KEY `blog_uploader` (`blog_id`, `uploader_id`),
+                    KEY `blog_created` (`blog_id`, `created_at`)
+                ) ENGINE=InnoDB;";
+        }
+
+        public function move_storage_to_sdk(){
+            global $wpdb;
+
+            $files_table = bm_get_table('files');
+
+            if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $files_table ) ) !== $files_table ){
+                return;
+            }
+
+            if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'object_id'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$files_table}` ADD COLUMN `object_id` bigint(20) unsigned NOT NULL DEFAULT 0 AFTER `attachment_id`, ADD INDEX `object_id` (`object_id`)" );
+            }
+
+            $storage = Better_Messages_Storage();
+            $sdk     = $storage->sdk();
+
+            if( ! $sdk ){
+                return;
+            }
+
+            $sdk->get_settings();
+
+            $has_old_columns = ! empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'location'" ) );
+
+            if( $has_old_columns && $sdk->install() ){
+                $blog_id = get_current_blog_id();
+                $base    = trailingslashit( $storage->base_dir_name() );
+                $objects = $sdk->table();
+                $last    = 0;
+
+                do {
+                    $rows = $wpdb->get_results( $wpdb->prepare(
+                        "SELECT * FROM `{$files_table}` WHERE `blog_id` = %d AND `id` > %d ORDER BY `id` ASC LIMIT 500",
+                        $blog_id, $last
+                    ) );
+
+                    foreach( $rows as $row ){
+                        $last = (int) $row->id;
+
+                        if( $row->attachment_id === null ){
+                            if( in_array( $row->state, array( 'deleting', 'removing', 'delete_failed' ), true ) && $row->object_key !== '' ){
+                                $wpdb->insert( $objects, array(
+                                    'blog_id'         => $blog_id,
+                                    'location'        => (string) $row->location,
+                                    'object_key'      => (string) $row->object_key,
+                                    'state'           => 'deleting',
+                                    'attempts'        => (int) $row->attempts,
+                                    'next_attempt_at' => (int) $row->next_attempt_at,
+                                    'error'           => $row->error,
+                                    'created_at'      => (int) $row->created_at,
+                                    'updated_at'      => time(),
+                                ) );
+                            } else if( $row->state === 'uploading' && $row->object_key !== '' && $row->location !== '' ){
+                                $wpdb->insert( $objects, array(
+                                    'blog_id'         => $blog_id,
+                                    'location'        => (string) $row->location,
+                                    'object_key'      => (string) $row->object_key,
+                                    'state'           => 'deleting',
+                                    'next_attempt_at' => time(),
+                                    'created_at'      => (int) $row->created_at,
+                                    'updated_at'      => time(),
+                                ) );
+                            }
+
+                            $wpdb->delete( $files_table, array( 'id' => (int) $row->id ) );
+                            continue;
+                        }
+
+                        $attachment_id = (int) $row->attachment_id;
+                        $file          = (string) get_post_meta( $attachment_id, '_wp_attached_file', true );
+                        $location      = (string) $row->location;
+                        $object_key    = (string) $row->object_key;
+
+                        if( $location === '' ){
+                            $location   = (string) get_post_meta( $attachment_id, Better_Messages_Storage::META_LOCATION, true );
+                            $object_key = (string) get_post_meta( $attachment_id, Better_Messages_Storage::META_KEY, true );
+                        }
+
+                        $state = (string) $row->state;
+
+                        if( $state === 'moving' ){
+                            $state = $object_key !== '' && $location !== '' ? 'stored' : ( $location !== '' ? 'pending_move' : 'local' );
+                        }
+
+                        if( ! in_array( $state, array( 'local', 'pending_move', 'stored', 'failed', 'deleting', 'removing', 'delete_failed' ), true ) ){
+                            $state = $location !== '' && $object_key !== '' ? 'stored' : 'local';
+                        }
+
+                        if( in_array( $state, array( 'local', 'failed' ), true ) && $location !== '' && $object_key !== '' ){
+                            $state = 'stored';
+                        }
+
+                        $deleting = in_array( $state, array( 'deleting', 'removing', 'delete_failed' ), true );
+                        $existing = $sdk->get( Better_Messages_Storage::PLUGIN, $attachment_id, '', true );
+
+                        if( $existing ){
+                            $object_id = (int) $existing->id;
+                        } else {
+                            $wpdb->insert( $objects, array(
+                                'blog_id'         => $blog_id,
+                                'plugin'          => Better_Messages_Storage::PLUGIN,
+                                'ref'             => $deleting && ! get_post( $attachment_id ) ? null : $attachment_id,
+                                'variant'         => '',
+                                'path'            => $file,
+                                'item_key'        => strpos( $file, $base ) === 0 ? substr( $file, strlen( $base ) ) : ltrim( $file, '/' ),
+                                'name'            => mb_substr( (string) $row->name, 0, 255 ),
+                                'mime'            => $row->kind === 'e2e' ? 'application/octet-stream' : Better_Messages_Storage::stored_type( (string) $row->mime ),
+                                'size'            => (int) $row->size,
+                                'user_id'         => (int) $row->uploader_id,
+                                'location'        => in_array( $state, array( 'local', 'failed' ), true ) ? '' : $location,
+                                'target'          => $row->target === null ? null : (string) $row->target,
+                                'object_key'      => in_array( $state, array( 'local', 'failed', 'pending_move' ), true ) ? '' : $object_key,
+                                'state'           => $state === 'removing' ? 'deleting' : $state,
+                                'attempts'        => (int) $row->attempts,
+                                'next_attempt_at' => (int) $row->next_attempt_at,
+                                'error'           => $row->error,
+                                'created_at'      => (int) $row->created_at,
+                                'updated_at'      => time(),
+                            ) );
+
+                            $object_id = (int) $wpdb->insert_id;
+                        }
+
+                        if( $object_id > 0 ){
+                            $wpdb->update( $files_table, array( 'object_id' => $object_id ), array( 'id' => (int) $row->id ) );
+                        }
+                    }
+                } while( count( $rows ) === 500 );
+
+                $missing = (int) $wpdb->get_var( $wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$wpdb->postmeta} m LEFT JOIN `{$objects}` o ON o.`blog_id` = %d AND o.`plugin` = %s AND o.`ref` = m.`post_id` AND o.`variant` = '' AND o.`state` = 'stored'
+                     WHERE m.`meta_key` = %s AND o.`id` IS NULL",
+                    $blog_id, Better_Messages_Storage::PLUGIN, Better_Messages_Storage::META_LOCATION
+                ) );
+
+                if( $missing === 0 ){
+                    $wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE `meta_key` IN ('bm-storage-location','bm-storage-key','bm-storage-size','bm-storage-etag')" );
+                }
+            }
+
+            $stored = get_option( Better_Messages_Storage::OPTION, false );
+
+            if( is_array( $stored ) && $sdk->has_locations() ){
+                update_option( Better_Messages_Storage::OPTION, array( 'groups' => isset( $stored['groups'] ) && is_array( $stored['groups'] ) ? $stored['groups'] : array() ), false );
+                delete_option( Better_Messages_Storage::SITE_OPTION );
+            }
+
+            foreach( array( 'better_messages_storage_migration', 'better_messages_storage_sweeps', 'better_messages_storage_fallbacks' ) as $option ){
+                delete_option( $option );
+            }
+
+            $storage->reset_caches();
+            $storage->schedule_job();
         }
 
         public function update_collate(){
@@ -140,7 +408,16 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 bm_get_table('bulk_jobs'),
                 bm_get_table('bulk_job_threads'),
                 bm_get_table('ai_usage'),
+                bm_get_table('ai_failures'),
+                bm_get_table('files'),
+                bm_get_table('scheduled'),
+                bm_get_table('refused'),
+                bm_get_table('group_calls'),
             ];
+
+            if ( class_exists( 'Better_Messages_AI_Knowledge' ) && '1' === get_option( Better_Messages_AI_Knowledge::INSTALLED ) ) {
+                $tables[] = Better_Messages_AI_Knowledge::table();
+            }
 
             foreach( $tables as $table ){
                 $wpdb->query( "ALTER TABLE `{$table}` CONVERT TO CHARACTER SET {$charset} COLLATE {$collation};" );
@@ -183,8 +460,10 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                        `thread_id` bigint(20) NOT NULL,
                        `message_id` bigint(20) NOT NULL,
                        `user_id` bigint(20) NOT NULL,
-                       `type` enum('mention','reply','reaction') NOT NULL,
-                       PRIMARY KEY (`id`)
+                       `type` enum('mention','reply','reaction','everyone') NOT NULL,
+                       PRIMARY KEY (`id`),
+                       KEY `user_thread_index` (`user_id`, `thread_id`),
+                       KEY `message_id_index` (`message_id`)
                     ) ENGINE=InnoDB;",
 
                 "CREATE TABLE `" . bm_get_table('messages') ."` (
@@ -227,6 +506,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                       `last_email` datetime NOT NULL DEFAULT '1970-01-01',
                       `is_muted` tinyint(1) NOT NULL DEFAULT '0',
                       `is_pinned` tinyint(1) NOT NULL DEFAULT '0',
+                      `is_translated` tinyint(1) NOT NULL DEFAULT '0',
                       `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
                       `last_update` bigint(20) NOT NULL DEFAULT '0',
                       `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -253,8 +533,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
 
                 "CREATE TABLE `" . bm_get_table('threads') ."` (
                       `id` bigint(20) NOT NULL AUTO_INCREMENT,
-                      `subject` varchar(255) NOT NULL,
-                      `type` enum('thread','group','chat-room','course') NOT NULL DEFAULT 'thread',
+                      `subject` varchar(1024) NOT NULL,
+                      `type` enum('thread','group','chat-room','course','booking') NOT NULL DEFAULT 'thread',
                       PRIMARY KEY (`id`)
                     ) ENGINE=InnoDB;",
 
@@ -262,7 +542,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                   `id` bigint(20) NOT NULL AUTO_INCREMENT,
                   `user_id` bigint(20) NOT NULL,
                   `thread_id` bigint(20) NOT NULL,
-                  `type` enum('ban','mute','bypass_moderation','force_moderation') NOT NULL,
+                  `type` enum('ban','mute','bypass_moderation','force_moderation','call_ban','suspend') NOT NULL,
                   `expiration` datetime NULL DEFAULT NULL,
                   `admin_id` bigint(20) NOT NULL,
                   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -273,15 +553,23 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
 
                 "CREATE TABLE `" . bm_get_table('guests') . "` (
                  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-                 `secret` varchar(30) NOT NULL,
+                 `secret` varchar(60) NOT NULL,
                  `name` varchar(255) NOT NULL,
-                 `email` varchar(100) DEFAULT NULL,
-                 `ip` varchar(40) NOT NULL,
+                 `email` varchar(512) DEFAULT NULL,
+                 `email_hash` char(32) DEFAULT NULL,
+                 `ip` varchar(255) NOT NULL,
+                 `ip_hash` char(32) DEFAULT NULL,
+                 `bot_id` bigint(20) NOT NULL DEFAULT 0,
+                 `blog_id` bigint(20) NOT NULL DEFAULT 0,
                  `meta` longtext NOT NULL,
                  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
                  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                  `deleted_at` datetime DEFAULT NULL,
-                 PRIMARY KEY (`id`)
+                 PRIMARY KEY (`id`),
+                 KEY `bot_id_index` (`bot_id`),
+                 KEY `email_index` (`email`(100)),
+                 KEY `email_hash_index` (`email_hash`),
+                 KEY `ip_hash_index` (`ip_hash`)
                 ) ENGINE=InnoDB;",
 
                 "CREATE TABLE `" . bm_get_table('roles') . "` (
@@ -308,7 +596,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 "CREATE TABLE `" . bm_get_table('bulk_jobs') . "` (
                     `id` bigint(20) NOT NULL AUTO_INCREMENT,
                     `sender_id` bigint(20) NOT NULL,
-                    `subject` varchar(255) NOT NULL DEFAULT '',
+                    `subject` varchar(1024) NOT NULL DEFAULT '',
                     `message` longtext NOT NULL,
                     `selectors` longtext NOT NULL,
                     `attachment_ids` text NOT NULL DEFAULT '',
@@ -352,22 +640,102 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                     `is_summary` tinyint(1) NOT NULL DEFAULT 0,
                     `points_charged` int(11) NOT NULL DEFAULT 0,
                     `cost_data` longtext NOT NULL,
+                    `provider` varchar(60) NOT NULL DEFAULT '',
+                    `account` varchar(40) NOT NULL DEFAULT '',
+                    `cost` double DEFAULT NULL,
                     `created_at` bigint(20) NOT NULL DEFAULT 0,
                     PRIMARY KEY (`id`),
                     KEY `bot_id_index` (`bot_id`),
                     KEY `bot_id_created_at` (`bot_id`, `created_at`),
+                    KEY `created_at_index` (`created_at`),
                     KEY `message_id_index` (`message_id`)
-                ) ENGINE=InnoDB;"
+                ) ENGINE=InnoDB;",
+
+                $this->files_table_sql(),
+
+                $this->scheduled_table_sql(),
+
+                $this->refused_table_sql(),
+
+                $this->group_calls_table_sql(),
+
+                $this->ai_failures_table_sql()
             ];
 
             dbDelta($sql);
 
             $this->update_collate();
 
+            $this->floor_guests_counter();
+
             Better_Messages_Users()->schedule_sync_all_users();
             Better_Messages_Capabilities()->register_capabilities();
 
+            $this->keep_new_defaults_off();
+            $this->seed_spam_level();
+
             update_option( 'better_messages_2_db_version', $this->db_version, false );
+        }
+
+        public function keep_new_defaults_off(){
+            $settings = get_option( 'bp-better-chat-settings', false );
+
+            if( false === $settings ){
+                return false;
+            }
+
+            $changed = false;
+
+            if( is_array( $settings ) ){
+                foreach( array( 'profileName', 'profilePhoto' ) as $key ){
+                    if( ! isset( $settings[ $key ] ) ){
+                        $settings[ $key ] = '0';
+                        Better_Messages()->settings[ $key ] = '0';
+                        $changed = true;
+                    }
+                }
+
+                if( $changed ){
+                    update_option( 'bp-better-chat-settings', $settings );
+                }
+            }
+
+            if( function_exists( 'wordplus_geo' ) && wordplus_geo() && method_exists( wordplus_geo(), 'settle' ) && wordplus_geo()->settle( array( 'keep' => false ) ) ){
+                $changed = true;
+            }
+
+            return $changed;
+        }
+
+        public function keep_held_emails_per_message(){
+            $settings = get_option( 'bp-better-chat-settings', false );
+
+            if( ! is_array( $settings ) || isset( $settings['spamDigestHours'] ) ){
+                return false;
+            }
+
+            $settings['spamDigestHours'] = 0;
+            update_option( 'bp-better-chat-settings', $settings );
+            Better_Messages()->settings['spamDigestHours'] = 0;
+
+            return true;
+        }
+
+        public function seed_spam_level(){
+            if( false !== get_option( 'bp-better-chat-settings', false ) ){
+                return false;
+            }
+
+            update_option( 'bp-better-chat-settings', array( 'spamLevel' => 'balanced', 'profileName' => '1', 'profilePhoto' => '1' ) );
+            Better_Messages()->settings['spamLevel'] = 'balanced';
+            Better_Messages()->settings['profileName'] = '1';
+            Better_Messages()->settings['profilePhoto'] = '1';
+
+            if( function_exists( 'wordplus_geo' ) && wordplus_geo() && method_exists( wordplus_geo(), 'settle' ) ){
+                wordplus_geo()->settle( array( 'keep' => true, 'days' => 90 ) );
+            }
+
+            return true;
         }
 
         public function upgrade( $current_version ){
@@ -456,7 +824,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
 
                         Better_Messages_Users()->schedule_sync_all_users();
 
-                        // Migrating data from usermeta to new table
                         $wpdb->query("
                         INSERT INTO `" . bm_get_table('users') . "` (ID, last_activity)
                         SELECT `user_id` as `ID`, `meta_value` as `last_activity`
@@ -473,7 +840,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         ON DUPLICATE KEY 
                         UPDATE last_activity = `guests`.`last_active`");
 
-                        // Deleting old user meta to clean up
                         $wpdb->query("DELETE FROM  `{$wpdb->usermeta}` WHERE `meta_key` = 'bpbm_last_activity'");
                         $wpdb->query("ALTER TABLE `" . bm_get_table('guests') . "` DROP `last_active`;");
                     }
@@ -516,7 +882,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                     "DELETE FROM `" . bm_get_table('meta') ."` WHERE `meta_key` = 'bm_tmp_id';",
                     "UPDATE `" . bm_get_table('messages') ."`
                     SET `created_at` = (
-                        SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                        SELECT CONCAT(TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', date_sent), '0000')
                         FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
                         WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
                     )
@@ -531,7 +897,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 '1.2' => [
                     "UPDATE `" . bm_get_table('messages') ."`
                     SET `created_at` = (
-                        SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                        SELECT CONCAT(TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', date_sent), '0000')
                         FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
                         WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
                     )
@@ -610,7 +976,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                             ) ENGINE=InnoDB;"
                         ]);
 
-                        // Migrate old bpbm-bulk-report posts to new table
                         $reports = get_posts([
                             'post_type'      => 'bpbm-bulk-report',
                             'post_status'    => 'any',
@@ -669,7 +1034,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                                     }
                                 }
 
-                                // Delete old post and its meta
                                 wp_delete_post( $report->ID, true );
                             }
                         }
@@ -713,7 +1077,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         ) ENGINE=InnoDB;"]);
                     },
                     function () {
-                        // Migrate points system: auto-detect provider for existing installs
                         $stored = get_option( 'bp-better-chat-settings', [] );
                         $current = $stored['pointsSystem'] ?? 'none';
                         if ( $current !== 'none' ) return;
@@ -787,6 +1150,260 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                             $wpdb->query( "ALTER TABLE `{$recipients_table}` ADD KEY `created_at_index` (`created_at`)" );
                         }
                     }
+                ],
+                '2.3' => [
+                    function () {
+                        global $wpdb;
+
+                        if ( ! function_exists( 'buddypress' ) ) return;
+
+                        $bp = buddypress();
+
+                        if ( empty( $bp->members ) || empty( $bp->members->table_name_last_activity ) ) return;
+
+                        $table = $bp->members->table_name_last_activity;
+
+                        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) return;
+
+                        $deleted = $wpdb->query( $wpdb->prepare(
+                            "DELETE FROM `{$table}` WHERE `component` = %s AND `type` = 'last_activity' AND `user_id` < 0",
+                            $bp->members->id
+                        ) );
+
+                        if ( $deleted ) {
+                            delete_transient( 'bp_active_member_count' );
+
+                            if ( function_exists( 'wp_cache_flush_group' ) ) {
+                                wp_cache_flush_group( 'bp_last_activity' );
+                            }
+                        }
+                    }
+                ],
+                '2.4' => [
+                    function (){
+                        global $wpdb;
+
+                        $dir_name = apply_filters( 'bp_better_messages_upload_dir_name', 'bp-better-messages' );
+                        $path_like = $wpdb->esc_like( trailingslashit( $dir_name ) ) . '%';
+
+                        do {
+                            $ids = $wpdb->get_col( $wpdb->prepare(
+                                "SELECT `posts`.`ID`
+                                 FROM `{$wpdb->posts}` `posts`
+                                 LEFT JOIN `{$wpdb->postmeta}` `marker`
+                                     ON `posts`.`ID` = `marker`.`post_id`
+                                     AND `marker`.`meta_key` = 'bp-better-messages-attachment'
+                                 LEFT JOIN `{$wpdb->postmeta}` `file`
+                                     ON `posts`.`ID` = `file`.`post_id`
+                                     AND `file`.`meta_key` = '_wp_attached_file'
+                                 WHERE `posts`.`post_type` = 'attachment'
+                                 AND `posts`.`post_status` = 'inherit'
+                                 AND ( `marker`.`meta_value` = '1' OR `file`.`meta_value` LIKE %s )
+                                 GROUP BY `posts`.`ID`
+                                 LIMIT 1000",
+                                $path_like
+                            ) );
+
+                            if( empty( $ids ) ) break;
+
+                            $wpdb->query(
+                                "UPDATE `{$wpdb->posts}` SET `post_status` = 'private'
+                                 WHERE `ID` IN (" . implode( ',', array_map( 'intval', $ids ) ) . ")"
+                            );
+
+                            foreach( $ids as $id ){
+                                clean_post_cache( (int) $id );
+                            }
+                        } while( count( $ids ) === 1000 );
+                    }
+                ],
+                '2.5' => [
+                    [ $this, 'migrate_translation_columns' ]
+                ],
+                '2.6' => [
+                    [ $this, 'migrate_translation_columns' ],
+                    function (){
+                        global $wpdb;
+
+                        $guests_table = bm_get_table('guests');
+                        $has_column = $wpdb->get_var( "SHOW COLUMNS FROM `{$guests_table}` LIKE 'bot_id'" );
+
+                        if( empty( $has_column ) ){
+                            $wpdb->query( "ALTER TABLE `{$guests_table}` ADD `bot_id` bigint(20) NOT NULL DEFAULT 0 AFTER `ip`, ADD KEY `bot_id_index` (`bot_id`)" );
+                        }
+
+                        $bot_rows = $wpdb->get_results( "SELECT `id`, `ip` FROM `{$guests_table}` WHERE `ip` LIKE 'ai-chat-bot-%' AND `secret` = '' AND `bot_id` = 0" );
+
+                        foreach( $bot_rows as $row ){
+                            $bot_id = (int) substr( $row->ip, strlen( 'ai-chat-bot-' ) );
+                            if( $bot_id <= 0 ) continue;
+
+                            $wpdb->update( $guests_table, [ 'bot_id' => $bot_id ], [ 'id' => (int) $row->id ], [ '%d' ], [ '%d' ] );
+                            wp_cache_delete( 'guest_user_' . (int) $row->id, 'bm_messages' );
+                            wp_cache_delete( 'bot_user_' . $bot_id, 'bm_messages' );
+                        }
+
+                        $spoofed = $wpdb->get_col( "SELECT `id` FROM `{$guests_table}` WHERE `ip` LIKE 'ai-chat-bot-%' AND `secret` != '' AND `deleted_at` IS NULL" );
+
+                        foreach( $spoofed as $guest_id ){
+                            Better_Messages()->guests->delete_guest_user( (int) $guest_id );
+                        }
+                    }
+                ],
+                '2.8' => [
+                    function (){
+                        global $wpdb;
+
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+
+                        $files_table = bm_get_table('files');
+
+                        if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $files_table ) ) === $files_table ){
+                            $has_blog_id = $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'blog_id'" );
+
+                            if( empty( $has_blog_id ) ){
+                                $wpdb->query( "DROP TABLE `{$files_table}`" );
+                            }
+                        }
+
+                        dbDelta( [ $this->files_table_sql() ] );
+                    }
+                ],
+                '2.9' => [
+                    function (){
+                        global $wpdb;
+
+                        $files_table = bm_get_table('files');
+
+                        if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $files_table ) ) === $files_table && ! empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'upload_id'" ) ) ){
+                            $wpdb->query( "ALTER TABLE `{$files_table}` MODIFY `upload_id` varchar(1024) NOT NULL DEFAULT ''" );
+                        }
+                    }
+                ],
+                '2.91' => [
+                    function (){
+                        global $wpdb;
+
+                        $files_table = bm_get_table('files');
+
+                        if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $files_table ) ) !== $files_table || empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'location'" ) ) ){
+                            return;
+                        }
+
+                        if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'target'" ) ) ){
+                            $wpdb->query( "ALTER TABLE `{$files_table}` ADD COLUMN `target` varchar(32) DEFAULT NULL AFTER `location`" );
+                        }
+
+                        if( empty( $wpdb->get_var( "SHOW INDEX FROM `{$files_table}` WHERE Key_name = 'blog_target'" ) ) ){
+                            $wpdb->query( "ALTER TABLE `{$files_table}` ADD INDEX `blog_target` (`blog_id`, `target`)" );
+                        }
+                    }
+                ],
+                '2.92' => [
+                    function (){
+                        global $wpdb;
+
+                        $files_table = bm_get_table('files');
+
+                        if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $files_table ) ) !== $files_table || empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$files_table}` LIKE 'object_key'" ) ) ){
+                            return;
+                        }
+
+                        if( empty( $wpdb->get_var( "SHOW INDEX FROM `{$files_table}` WHERE Key_name = 'object_key'" ) ) ){
+                            $wpdb->query( "ALTER TABLE `{$files_table}` ADD INDEX `object_key` (`object_key`(191))" );
+                        }
+                    }
+                ],
+                '2.93' => [
+                    function (){
+                        $this->move_storage_to_sdk();
+                    }
+                ],
+                '2.94' => [
+                    function (){
+                        $this->migrate_mentions_table();
+                    }
+                ],
+                '2.95' => [
+                    "ALTER TABLE `" . bm_get_table('moderation') ."` MODIFY COLUMN `type` enum('ban','mute','bypass_moderation','force_moderation','call_ban') NOT NULL;",
+                ],
+                '2.96' => [
+                    function (){
+                        $this->move_guests_to_registry();
+                    }
+                ],
+                '2.97' => [
+                    function (){
+                        $this->move_ai_keys_to_keychain();
+                    }
+                ],
+                '2.98' => [
+                    function (){
+                        $this->refresh_ai_bots();
+                    }
+                ],
+                '2.99' => [
+                    "ALTER TABLE `" . bm_get_table('threads') . "` MODIFY `type` enum('thread','group','chat-room','course','booking') NOT NULL DEFAULT 'thread';"
+                ],
+                '3.0' => [
+                    function (){
+                        $this->guests_blog_and_email();
+                    }
+                ],
+                '3.01' => [
+                    function (){
+                        $this->widen_for_encryption();
+                    }
+                ],
+                '3.02' => [
+                    "ALTER TABLE `" . bm_get_table('moderation') ."` MODIFY COLUMN `type` enum('ban','mute','bypass_moderation','force_moderation','call_ban','suspend') NOT NULL;",
+                    array( $this, 'keep_held_emails_per_message' )
+                ],
+                '3.03' => [
+                    array( $this, 'keep_new_defaults_off' )
+                ],
+                '3.04' => [
+                    function (){
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+                        dbDelta( [ $this->scheduled_table_sql() ] );
+                    }
+                ],
+                '3.05' => [
+                    function (){
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+                        dbDelta( [ $this->group_calls_table_sql() ] );
+                    }
+                ],
+                '3.06' => [
+                    function (){
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+                        dbDelta( [ $this->group_calls_table_sql() ] );
+                    }
+                ],
+                '3.07' => [
+                    function (){
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+                        dbDelta( [ $this->ai_failures_table_sql() ] );
+
+                        if( ! get_option( 'better_messages_ai_failures_since' ) ){
+                            update_option( 'better_messages_ai_failures_since', time(), false );
+                        }
+                    }
+                ],
+                '3.08' => [
+                    function (){
+                        $this->ai_usage_costs();
+                    }
+                ],
+                '3.09' => [
+                    array( $this, 'relabel_polls' )
+                ],
+                '3.11' => [
+                    function (){
+                        require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+
+                        dbDelta( [ $this->refused_table_sql() ] );
+                    }
                 ]
             ];
 
@@ -814,6 +1431,284 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
             }
 
             update_option( 'better_messages_2_db_version', $this->db_version, false );
+        }
+
+        public function relabel_polls(){
+            global $wpdb;
+
+            $ids = $wpdb->get_col( "SELECT DISTINCT `bm_message_id` FROM `" . bm_get_table( 'meta' ) . "` WHERE `meta_key` = 'poll_id'" );
+
+            if( empty( $ids ) ){
+                return;
+            }
+
+            $functions = Better_Messages()->functions;
+            $polls     = function_exists( 'wordplus_polls' ) && class_exists( 'WordPlus_SDK_Polls' ) ? wordplus_polls() : null;
+
+            foreach( $ids as $message_id ){
+                $message_id = (int) $message_id;
+                $row        = $wpdb->get_row( $wpdb->prepare( "SELECT `thread_id`, `message` FROM `" . bm_get_table( 'messages' ) . "` WHERE `id` = %d", $message_id ) );
+
+                if( ! $row ){
+                    continue;
+                }
+
+                $thread_id = (int) $row->thread_id;
+                $text      = Better_Messages()->encryption->open_or_null( (string) $row->message, $thread_id );
+
+                if( null === $text || 0 === strpos( $text, '<!--' ) ){
+                    continue;
+                }
+
+                if( class_exists( 'Better_Messages_E2E_Encryption' ) && Better_Messages_E2E_Encryption::is_valid_e2e_ciphertext( $text ) ){
+                    continue;
+                }
+
+                $poll = null !== $polls ? $polls->get( 'better-messages', $message_id ) : null;
+
+                if( is_array( $poll ) && isset( $poll['question'] ) ){
+                    $label = WordPlus_SDK_Polls::label( (string) $poll['question'] );
+                } else if( false !== strpos( $text, '<' ) || false !== stripos( $text, '&lt;' ) ){
+                    $label = strtr( $text, array( '&amp;' => '&', '&quot;' => '"', '&#039;' => "'", '&#39;' => "'", '&gt;' => '>' ) );
+                    $label = preg_replace_callback( '/&#x[0-9a-f]+;/i', function( $match ){
+                        return html_entity_decode( $match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+                    }, $label );
+                } else {
+                    continue;
+                }
+
+                $label = $functions->messages_filter_kses( $functions->filter_message_content( $label ) );
+
+                if( ! $wpdb->has_cap( 'utf8mb4' ) ){
+                    $label = wp_encode_emoji( $label );
+                }
+
+                if( '' === trim( $label ) || $label === $text ){
+                    continue;
+                }
+
+                $wpdb->update( bm_get_table( 'messages' ), array(
+                    'message' => Better_Messages()->encryption->seal_message( $label, $thread_id )
+                ), array( 'id' => $message_id ), array( '%s' ), array( '%d' ) );
+
+                Better_Messages()->encryption->index_edited_message( $message_id, $thread_id );
+                $functions->update_message_update_time( $message_id );
+            }
+        }
+
+        public function ai_usage_costs(){
+            global $wpdb;
+
+            $table = bm_get_table('ai_usage');
+
+            if( empty( $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $table ) ) ) ){
+                return;
+            }
+
+            if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$table}` LIKE 'provider'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD `provider` varchar(60) NOT NULL DEFAULT '' AFTER `cost_data`" );
+            }
+
+            if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$table}` LIKE 'account'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD `account` varchar(40) NOT NULL DEFAULT '' AFTER `provider`" );
+            }
+
+            if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$table}` LIKE 'cost'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD `cost` double DEFAULT NULL AFTER `account`" );
+            }
+
+            if( empty( $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Key_name = 'created_at_index'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD KEY `created_at_index` (`created_at`)" );
+            }
+
+            $last = 0;
+
+            do {
+                $rows = $wpdb->get_results( $wpdb->prepare( "SELECT `id`, `cost_data` FROM `{$table}` WHERE `id` > %d AND `provider` = '' ORDER BY `id` ASC LIMIT 2000", $last ) );
+
+                foreach ( $rows as $row ) {
+                    $last = (int) $row->id;
+                    $data = json_decode( (string) $row->cost_data, true );
+
+                    if( ! is_array( $data ) ){
+                        continue;
+                    }
+
+                    $wpdb->update( $table, array(
+                        'provider' => substr( sanitize_key( isset( $data['provider'] ) ? (string) $data['provider'] : '' ), 0, 60 ),
+                        'cost'     => isset( $data['totalCost'] ) && is_numeric( $data['totalCost'] ) ? (float) $data['totalCost'] : null,
+                    ), array( 'id' => $last ), array( '%s', '%f' ), array( '%d' ) );
+                }
+            } while ( count( $rows ) === 2000 );
+        }
+
+        public function guests_blog_and_email(){
+            global $wpdb;
+
+            $table = bm_get_table('guests');
+
+            if( empty( $wpdb->get_var( "SHOW COLUMNS FROM `{$table}` LIKE 'blog_id'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD `blog_id` bigint(20) NOT NULL DEFAULT 0 AFTER `bot_id`" );
+            }
+
+            if( empty( $wpdb->get_results( "SHOW INDEX FROM `{$table}` WHERE Key_name = 'email_index'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD KEY `email_index` (`email`(100))" );
+            }
+
+            $ip = $wpdb->get_row( "SHOW COLUMNS FROM `{$table}` LIKE 'ip'" );
+
+            if( $ip && preg_match( '/varchar\((\d+)\)/i', (string) $ip->Type, $width ) && (int) $width[1] < 45 ){
+                $wpdb->query( "ALTER TABLE `{$table}` MODIFY `ip` varchar(45) NOT NULL" );
+            }
+        }
+
+        public function widen_for_encryption(){
+            global $wpdb;
+
+            $guests = bm_get_table( 'guests' );
+            $have   = array_map( 'strtolower', (array) $wpdb->get_col( "SHOW COLUMNS FROM `{$guests}`" ) );
+
+            $wpdb->query( "ALTER TABLE `" . bm_get_table( 'threads' ) . "` MODIFY COLUMN `subject` varchar(1024) NOT NULL" );
+            $wpdb->query( "ALTER TABLE `" . bm_get_table( 'files' ) . "` MODIFY COLUMN `name` varchar(1024) NOT NULL DEFAULT ''" );
+            $wpdb->query( "ALTER TABLE `" . bm_get_table( 'bulk_jobs' ) . "` MODIFY COLUMN `subject` varchar(1024) NOT NULL DEFAULT ''" );
+
+            $changes = array(
+                "MODIFY COLUMN `email` varchar(512) DEFAULT NULL",
+                "MODIFY COLUMN `ip` varchar(255) NOT NULL",
+            );
+
+            $email_index = $wpdb->get_row( "SHOW INDEX FROM `{$guests}` WHERE Key_name = 'email_index'" );
+
+            if ( $email_index && null === $email_index->Sub_part ) {
+                array_unshift( $changes, "DROP INDEX `email_index`" );
+                $changes[] = "ADD KEY `email_index` (`email`(100))";
+            }
+
+            if ( ! in_array( 'email_hash', $have, true ) ) {
+                $changes[] = "ADD COLUMN `email_hash` char(32) DEFAULT NULL AFTER `email`";
+                $changes[] = "ADD KEY `email_hash_index` (`email_hash`)";
+            }
+
+            if ( ! in_array( 'ip_hash', $have, true ) ) {
+                $changes[] = "ADD COLUMN `ip_hash` char(32) DEFAULT NULL AFTER `ip`";
+                $changes[] = "ADD KEY `ip_hash_index` (`ip_hash`)";
+            }
+
+            $wpdb->query( "ALTER TABLE `{$guests}` " . implode( ', ', $changes ) );
+        }
+
+        public function move_ai_keys_to_keychain(){
+            if ( class_exists( 'Better_Messages_AI' ) && method_exists( 'Better_Messages_AI', 'seal_typed_keys' ) ) {
+                Better_Messages_AI::seal_typed_keys();
+            }
+        }
+
+        public function refresh_ai_bots(){
+            if ( ! function_exists( 'Better_Messages_AI' ) || ! method_exists( 'Better_Messages_AI', 'bot_user_changed' ) ) {
+                return;
+            }
+
+            $ai = Better_Messages_AI();
+
+            foreach ( $ai->bot_users( true ) as $user_id => $bot_id ) {
+                $ai->bot_user_changed( $user_id, $bot_id );
+            }
+        }
+
+        public function move_guests_to_registry(){
+            global $wpdb;
+
+            $table  = bm_get_table('guests');
+            $column = $wpdb->get_row( "SHOW COLUMNS FROM `{$table}` LIKE 'secret'" );
+
+            if( $column && preg_match( '/varchar\((\d+)\)/i', (string) $column->Type, $width ) && (int) $width[1] < 60 ){
+                $wpdb->query( "ALTER TABLE `{$table}` MODIFY `secret` varchar(60) NOT NULL" );
+            }
+
+            $this->floor_guests_counter();
+
+            delete_option( Better_Messages_Guests::REGISTRY_OPTION );
+
+            if( function_exists( 'Better_Messages_Worker' ) ){
+                Better_Messages_Worker()->run_soon( 'better_messages_guests_registry_job' );
+            }
+        }
+
+        public function floor_guests_counter(){
+            global $wpdb;
+
+            $table = bm_get_table('guests');
+            $floor = (int) Better_Messages_Guests::COUNTER_FLOOR;
+
+            $wpdb->query( $wpdb->prepare(
+                "INSERT IGNORE INTO `{$table}` (`id`, `secret`, `name`, `email`, `ip`, `bot_id`, `meta`, `deleted_at`) VALUES (%d, '', '', '', '', 0, '', %s)",
+                $floor - 1,
+                current_time( 'mysql', true )
+            ) );
+
+            $wpdb->query( "ALTER TABLE `{$table}` AUTO_INCREMENT = {$floor}" );
+        }
+
+        public function migrate_mentions_table(){
+            global $wpdb;
+
+            $table = bm_get_table('mentions');
+
+            if( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ){
+                return;
+            }
+
+            $type = $wpdb->get_row( "SHOW COLUMNS FROM `{$table}` LIKE 'type'" );
+
+            if( $type && strpos( (string) $type->Type, "'everyone'" ) === false ){
+                $wpdb->query( "ALTER TABLE `{$table}` MODIFY `type` enum('mention','reply','reaction','everyone') NOT NULL" );
+            }
+
+            if( empty( $wpdb->get_var( "SHOW INDEX FROM `{$table}` WHERE Key_name = 'user_thread_index'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD INDEX `user_thread_index` (`user_id`, `thread_id`)" );
+            }
+
+            if( empty( $wpdb->get_var( "SHOW INDEX FROM `{$table}` WHERE Key_name = 'message_id_index'" ) ) ){
+                $wpdb->query( "ALTER TABLE `{$table}` ADD INDEX `message_id_index` (`message_id`)" );
+            }
+
+            $recipients = bm_get_table('recipients');
+
+            do {
+                $ids = $wpdb->get_col( "SELECT `m`.`id`
+                    FROM `{$table}` `m`
+                    LEFT JOIN `{$recipients}` `r` ON `r`.`thread_id` = `m`.`thread_id` AND `r`.`user_id` = `m`.`user_id`
+                    WHERE `m`.`type` IN ('mention','reply')
+                    AND ( `r`.`id` IS NULL OR `r`.`unread_count` = 0 )
+                    LIMIT 5000" );
+
+                if( empty( $ids ) ){
+                    break;
+                }
+
+                $wpdb->query( "DELETE FROM `{$table}` WHERE `id` IN (" . implode( ',', array_map( 'intval', $ids ) ) . ")" );
+            } while( count( $ids ) === 5000 );
+        }
+
+        public function migrate_translation_columns(){
+            global $wpdb;
+
+            $recipients = bm_get_table( 'recipients' );
+            $has_column = $wpdb->get_var( "SHOW COLUMNS FROM `{$recipients}` LIKE 'is_translated'" );
+
+            if( empty( $has_column ) ){
+                $wpdb->query( "ALTER TABLE `{$recipients}` ADD `is_translated` TINYINT(1) NOT NULL DEFAULT '0' AFTER `is_pinned`" );
+            }
+
+            $meta     = bm_get_table( 'meta' );
+            $messages = bm_get_table( 'messages' );
+
+            $wpdb->query(
+                "DELETE `meta` FROM `{$meta}` `meta`
+                 INNER JOIN `{$messages}` `messages` ON `messages`.`id` = `meta`.`bm_message_id`
+                 WHERE `meta`.`meta_key` IN ( 'bm_translations', 'bm_translations_pending' )
+                 AND `messages`.`message` LIKE '%<span class=\"bpbm-call %'"
+            );
         }
 
         public function get_target_db_version(){
@@ -900,7 +1795,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
 
                         $wpdb->query("UPDATE `" . bm_get_table('messages') ."`
                         SET `created_at` = (
-                            SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                            SELECT CONCAT(TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', date_sent), '0000')
                             FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
                             WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
                         )
@@ -924,9 +1819,13 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         'thread_id'  => "bigint(20) NOT NULL",
                         'message_id' => "bigint(20) NOT NULL",
                         'user_id'    => "bigint(20) NOT NULL",
-                        'type'       => "enum('mention','reply','reaction') NOT NULL",
+                        'type'       => "enum('mention','reply','reaction','everyone') NOT NULL",
                     ],
                     'primary_key' => 'id',
+                    'keys' => [
+                        'user_thread_index' => 'user_id, thread_id',
+                        'message_id_index'  => 'message_id',
+                    ],
                 ],
                 'messages' => [
                     'columns' => [
@@ -975,6 +1874,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         'last_email'     => "datetime NOT NULL DEFAULT '1970-01-01'",
                         'is_muted'       => "tinyint(1) NOT NULL DEFAULT '0'",
                         'is_pinned'      => "tinyint(1) NOT NULL DEFAULT '0'",
+                        'is_translated'  => "tinyint(1) NOT NULL DEFAULT '0'",
                         'is_deleted'     => "tinyint(1) NOT NULL DEFAULT '0'",
                         'last_update'    => "bigint(20) NOT NULL DEFAULT '0'",
                         'created_at'     => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP",
@@ -1009,8 +1909,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 'threads' => [
                     'columns' => [
                         'id'      => "bigint(20) NOT NULL AUTO_INCREMENT",
-                        'subject' => "varchar(255) NOT NULL",
-                        'type'    => "enum('thread','group','chat-room','course') NOT NULL DEFAULT 'thread'",
+                        'subject' => "varchar(1024) NOT NULL",
+                        'type'    => "enum('thread','group','chat-room','course','booking') NOT NULL DEFAULT 'thread'",
                     ],
                     'primary_key' => 'id',
                 ],
@@ -1019,7 +1919,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         'id'         => "bigint(20) NOT NULL AUTO_INCREMENT",
                         'user_id'    => "bigint(20) NOT NULL",
                         'thread_id'  => "bigint(20) NOT NULL",
-                        'type'       => "enum('ban','mute','bypass_moderation','force_moderation') NOT NULL",
+                        'type'       => "enum('ban','mute','bypass_moderation','force_moderation','call_ban','suspend') NOT NULL",
                         'expiration' => "datetime NULL DEFAULT NULL",
                         'admin_id'   => "bigint(20) NOT NULL",
                         'created_at' => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP",
@@ -1033,16 +1933,26 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 'guests' => [
                     'columns' => [
                         'id'         => "bigint(20) NOT NULL AUTO_INCREMENT",
-                        'secret'     => "varchar(30) NOT NULL",
+                        'secret'     => "varchar(60) NOT NULL",
                         'name'       => "varchar(255) NOT NULL",
-                        'email'      => "varchar(100) DEFAULT NULL",
-                        'ip'         => "varchar(40) NOT NULL",
+                        'email'      => "varchar(512) DEFAULT NULL",
+                        'email_hash' => "char(32) DEFAULT NULL",
+                        'ip'         => "varchar(255) NOT NULL",
+                        'ip_hash'    => "char(32) DEFAULT NULL",
+                        'bot_id'     => "bigint(20) NOT NULL DEFAULT 0",
+                        'blog_id'    => "bigint(20) NOT NULL DEFAULT 0",
                         'meta'       => "longtext NOT NULL",
                         'created_at' => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP",
                         'updated_at' => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
                         'deleted_at' => "datetime DEFAULT NULL",
                     ],
                     'primary_key' => 'id',
+                    'keys' => [
+                        'bot_id_index'     => 'bot_id',
+                        'email_index'      => 'email(100)',
+                        'email_hash_index' => 'email_hash',
+                        'ip_hash_index'    => 'ip_hash',
+                    ],
                 ],
                 'roles' => [
                     'columns' => [
@@ -1078,7 +1988,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                     'columns' => [
                         'id'                  => "bigint(20) NOT NULL AUTO_INCREMENT",
                         'sender_id'           => "bigint(20) NOT NULL",
-                        'subject'             => "varchar(255) NOT NULL DEFAULT ''",
+                        'subject'             => "varchar(1024) NOT NULL DEFAULT ''",
                         'message'             => "longtext NOT NULL",
                         'selectors'           => "longtext NOT NULL",
                         'attachment_ids'      => "text NOT NULL DEFAULT ''",
@@ -1128,18 +2038,213 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         'is_summary'     => "tinyint(1) NOT NULL DEFAULT 0",
                         'points_charged' => "int(11) NOT NULL DEFAULT 0",
                         'cost_data'      => "longtext NOT NULL",
+                        'provider'       => "varchar(60) NOT NULL DEFAULT ''",
+                        'account'        => "varchar(40) NOT NULL DEFAULT ''",
+                        'cost'           => "double DEFAULT NULL",
                         'created_at'     => "bigint(20) NOT NULL DEFAULT 0",
                     ],
                     'primary_key' => 'id',
                     'keys' => [
                         'bot_id_index'      => 'bot_id',
                         'bot_id_created_at' => 'bot_id, created_at',
+                        'created_at_index'  => 'created_at',
                         'message_id_index'  => 'message_id',
+                    ],
+                ],
+                'ai_failures' => [
+                    'columns' => [
+                        'id'         => "bigint(20) NOT NULL AUTO_INCREMENT",
+                        'bot_id'     => "bigint(20) NOT NULL DEFAULT 0",
+                        'area'       => "varchar(20) NOT NULL DEFAULT ''",
+                        'kind'       => "varchar(20) NOT NULL DEFAULT ''",
+                        'provider'   => "varchar(60) NOT NULL DEFAULT ''",
+                        'model'      => "varchar(190) NOT NULL DEFAULT ''",
+                        'thread_id'  => "bigint(20) NOT NULL DEFAULT 0",
+                        'message_id' => "bigint(20) NOT NULL DEFAULT 0",
+                        'user_id'    => "bigint(20) NOT NULL DEFAULT 0",
+                        'error'      => "text NOT NULL",
+                        'created_at' => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'keys' => [
+                        'bot_id_created_at' => 'bot_id, created_at',
+                        'created_at_index'  => 'created_at',
+                    ],
+                ],
+                'files' => [
+                    'columns' => [
+                        'id'            => "bigint(20) unsigned NOT NULL AUTO_INCREMENT",
+                        'blog_id'       => "bigint(20) NOT NULL DEFAULT 1",
+                        'attachment_id' => "bigint(20) DEFAULT NULL",
+                        'object_id'     => "bigint(20) unsigned NOT NULL DEFAULT 0",
+                        'thread_id'     => "bigint(20) NOT NULL DEFAULT 0",
+                        'message_id'    => "bigint(20) NOT NULL DEFAULT 0",
+                        'uploader_id'   => "bigint(20) NOT NULL DEFAULT 0",
+                        'name'          => "varchar(1024) NOT NULL DEFAULT ''",
+                        'mime'          => "varchar(100) NOT NULL DEFAULT ''",
+                        'size'          => "bigint(20) unsigned NOT NULL DEFAULT 0",
+                        'kind'          => "varchar(10) NOT NULL DEFAULT 'file'",
+                        'created_at'    => "bigint(20) NOT NULL DEFAULT 0",
+                        'updated_at'    => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'unique_keys' => [
+                        'blog_attachment' => 'blog_id, attachment_id',
+                    ],
+                    'keys' => [
+                        'object_id'           => 'object_id',
+                        'blog_thread_created' => 'blog_id, thread_id, created_at',
+                        'blog_uploader'       => 'blog_id, uploader_id',
+                        'blog_created'        => 'blog_id, created_at',
+                    ],
+                ],
+                'group_calls' => [
+                    'columns' => [
+                        'id'           => "bigint(20) NOT NULL AUTO_INCREMENT",
+                        'blog_id'      => "bigint(20) NOT NULL DEFAULT 1",
+                        'thread_id'    => "bigint(20) NOT NULL",
+                        'type'         => "varchar(10) NOT NULL DEFAULT 'video'",
+                        'started_by'   => "bigint(20) NOT NULL DEFAULT 0",
+                        'started_at'   => "bigint(20) NOT NULL DEFAULT 0",
+                        'ended_at'     => "bigint(20) NOT NULL DEFAULT 0",
+                        'joined'       => "int(11) NOT NULL DEFAULT 0",
+                        'peak'         => "int(11) NOT NULL DEFAULT 0",
+                        'people'       => "longtext NOT NULL",
+                        'recording_id' => "bigint(20) NOT NULL DEFAULT 0",
+                        'credits'      => "decimal(14,4) NOT NULL DEFAULT 0",
+                        'sampled_at'   => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'keys' => [
+                        'blog_ended'  => 'blog_id, ended_at',
+                        'thread_type' => 'thread_id, type, ended_at',
+                    ],
+                ],
+                'refused' => [
+                    'columns' => [
+                        'id'        => "bigint(20) NOT NULL AUTO_INCREMENT",
+                        'blog_id'   => "bigint(20) NOT NULL DEFAULT 1",
+                        'sender_id' => "bigint(20) NOT NULL",
+                        'thread_id' => "bigint(20) NOT NULL DEFAULT 0",
+                        'kind'      => "varchar(20) NOT NULL DEFAULT 'message'",
+                        'word'      => "varchar(190) NOT NULL DEFAULT ''",
+                        'message'   => "longtext NOT NULL",
+                        'same'      => "varchar(64) NOT NULL DEFAULT ''",
+                        'times'     => "int(11) NOT NULL DEFAULT 1",
+                        'first_at'  => "bigint(20) NOT NULL DEFAULT 0",
+                        'last_at'   => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'keys' => [
+                        'blog_last'       => 'blog_id, last_at',
+                        'sender_last'     => 'sender_id, last_at',
+                        'thread_id_index' => 'thread_id',
+                    ],
+                ],
+                'scheduled' => [
+                    'columns' => [
+                        'id'          => "bigint(20) NOT NULL AUTO_INCREMENT",
+                        'blog_id'     => "bigint(20) NOT NULL DEFAULT 1",
+                        'thread_id'   => "bigint(20) NOT NULL",
+                        'sender_id'   => "bigint(20) NOT NULL",
+                        'message'     => "longtext NOT NULL",
+                        'meta'        => "longtext NOT NULL",
+                        'attachments' => "text NOT NULL",
+                        'send_at'     => "bigint(20) NOT NULL DEFAULT 0",
+                        'next_try'    => "bigint(20) NOT NULL DEFAULT 0",
+                        'status'      => "varchar(20) NOT NULL DEFAULT 'scheduled'",
+                        'attempts'    => "int(11) NOT NULL DEFAULT 0",
+                        'message_id'  => "bigint(20) NOT NULL DEFAULT 0",
+                        'error'       => "varchar(64) NOT NULL DEFAULT ''",
+                        'created_at'  => "bigint(20) NOT NULL DEFAULT 0",
+                        'updated_at'  => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'keys' => [
+                        'status_next_try' => 'blog_id, status, next_try',
+                        'sender_status'   => 'sender_id, status',
+                        'thread_sender'   => 'thread_id, sender_id',
                     ],
                 ],
             ];
 
+            $schemas = array_merge( $schemas, $this->sdk_schemas() );
+
             return apply_filters( 'better_messages_db_schemas', $schemas );
+        }
+
+        private function sdk_schemas(){
+            global $wpdb;
+
+            $schemas = [];
+
+            if ( (int) get_site_option( 'wordplus_storage_db', 0 ) > 0 ) {
+                $schemas['storage_objects'] = [
+                    'shared'      => true,
+                    'table_name'  => isset( $wpdb->wordplus_storage_objects ) ? $wpdb->wordplus_storage_objects : $wpdb->base_prefix . 'wordplus_storage_objects',
+                    'columns'     => [
+                        'id'              => "bigint(20) unsigned NOT NULL AUTO_INCREMENT",
+                        'blog_id'         => "bigint(20) NOT NULL DEFAULT 1",
+                        'plugin'          => "varchar(64) NOT NULL DEFAULT ''",
+                        'ref'             => "bigint(20) DEFAULT NULL",
+                        'variant'         => "varchar(32) NOT NULL DEFAULT ''",
+                        'path'            => "varchar(1024) NOT NULL DEFAULT ''",
+                        'item_key'        => "varchar(1024) NOT NULL DEFAULT ''",
+                        'name'            => "varchar(255) NOT NULL DEFAULT ''",
+                        'mime'            => "varchar(100) NOT NULL DEFAULT ''",
+                        'size'            => "bigint(20) unsigned NOT NULL DEFAULT 0",
+                        'user_id'         => "bigint(20) NOT NULL DEFAULT 0",
+                        'location'        => "varchar(32) NOT NULL DEFAULT ''",
+                        'target'          => "varchar(32) DEFAULT NULL",
+                        'object_key'      => "varchar(1024) NOT NULL DEFAULT ''",
+                        'upload_id'       => "varchar(1024) NOT NULL DEFAULT ''",
+                        'state'           => "varchar(20) NOT NULL DEFAULT 'local'",
+                        'attempts'        => "smallint(5) unsigned NOT NULL DEFAULT 0",
+                        'next_attempt_at' => "bigint(20) NOT NULL DEFAULT 0",
+                        'error'           => "text NULL",
+                        'created_at'      => "bigint(20) NOT NULL DEFAULT 0",
+                        'updated_at'      => "bigint(20) NOT NULL DEFAULT 0",
+                    ],
+                    'primary_key' => 'id',
+                    'unique_keys' => [
+                        'item' => 'blog_id, plugin, ref, variant',
+                    ],
+                    'keys'        => [
+                        'queue'      => 'blog_id, state, next_attempt_at',
+                        'place'      => 'blog_id, location',
+                        'target'     => 'blog_id, target',
+                        'uploads'    => 'blog_id, plugin, user_id, state',
+                        'object_key' => 'object_key(191)',
+                    ],
+                ];
+            }
+
+            if ( (int) get_option( 'wordplus_push_db', 0 ) > 0 ) {
+                $schemas['push_subscriptions'] = [
+                    'shared'      => true,
+                    'table_name'  => isset( $wpdb->wordplus_push_subscriptions ) ? $wpdb->wordplus_push_subscriptions : $wpdb->prefix . 'wordplus_push_subscriptions',
+                    'columns'     => [
+                        'id'            => "bigint(20) unsigned NOT NULL AUTO_INCREMENT",
+                        'user_id'       => "bigint(20) unsigned NOT NULL",
+                        'endpoint_hash' => "char(64) NOT NULL",
+                        'endpoint'      => "text NOT NULL",
+                        'p256dh'        => "varchar(200) NOT NULL",
+                        'auth'          => "varchar(100) NOT NULL",
+                        'device'        => "varchar(100) NOT NULL DEFAULT ''",
+                        'created_at'    => "datetime NOT NULL",
+                        'updated_at'    => "datetime NOT NULL",
+                    ],
+                    'primary_key' => 'id',
+                    'unique_keys' => [
+                        'endpoint_hash' => 'endpoint_hash',
+                    ],
+                    'keys'        => [
+                        'user_id' => 'user_id',
+                    ],
+                ];
+            }
+
+            return $schemas;
         }
 
         public function build_create_sql( $table_name, $schema ){
@@ -1320,12 +2425,13 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                     }
                 }
 
+                $shared          = ! empty( $schema['shared'] );
                 $missing_indexes = [];
                 $extra_indexes   = [];
                 foreach ( $expected_indexes as $name => $exp ) {
                     if ( ! isset( $actual_idx_normalized[ $name ] )
-                         || $actual_idx_normalized[ $name ]['columns'] !== $exp['columns']
-                         || $actual_idx_normalized[ $name ]['unique'] !== $exp['unique'] ) {
+                         || ( ! $shared && $actual_idx_normalized[ $name ]['columns'] !== $exp['columns'] )
+                         || ( ! $shared && $actual_idx_normalized[ $name ]['unique'] !== $exp['unique'] ) ) {
                         $missing_indexes[] = [
                             'name'    => $name,
                             'unique'  => $exp['unique'],
@@ -1341,6 +2447,11 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                             'columns' => $act['columns'],
                         ];
                     }
+                }
+
+                if ( $shared ) {
+                    $extra         = [];
+                    $extra_indexes = [];
                 }
 
                 $status = ( empty( $missing ) && empty( $extra ) && empty( $enum_mismatches ) && empty( $missing_indexes ) && empty( $extra_indexes ) ) ? 'ok' : 'mismatch';
@@ -1654,6 +2765,10 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 return [ 'dropped' => [], 'errors' => [ "Unknown table: {$logical}" ] ];
             }
 
+            if ( ! empty( $schemas[ $logical ]['shared'] ) ) {
+                return [ 'dropped' => [], 'errors' => [ "{$logical} is shared with other WordPlus plugins, so nothing is dropped from it." ] ];
+            }
+
             $expected_index_names = [ 'PRIMARY' ];
             if ( ! empty( $schemas[ $logical ]['unique_keys'] ) ) {
                 $expected_index_names = array_merge( $expected_index_names, array_keys( $schemas[ $logical ]['unique_keys'] ) );
@@ -1695,6 +2810,10 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
             $schemas = $this->get_schemas();
             if ( ! isset( $schemas[ $logical ] ) ) {
                 return [ 'dropped' => [], 'errors' => [ "Unknown table: {$logical}" ] ];
+            }
+
+            if ( ! empty( $schemas[ $logical ]['shared'] ) ) {
+                return [ 'dropped' => [], 'errors' => [ "{$logical} is shared with other WordPlus plugins, so nothing is dropped from it." ] ];
             }
 
             $expected_cols = array_keys( $schemas[ $logical ]['columns'] );
@@ -1808,12 +2927,41 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 'installed_db_version' => (string) get_option( 'better_messages_2_db_version', '0' ),
                 'totals'               => $totals,
                 'utf8mb4_supported'    => $this->is_utf8mb4_supported(),
+                'connection'           => $this->get_connection_charset(),
             ];
         }
 
         private function is_utf8mb4_supported(){
             global $wpdb;
             return $wpdb->has_cap( 'utf8mb4' );
+        }
+
+        public function get_connection_charset(){
+            global $wpdb;
+
+            $row = $wpdb->get_row( 'SELECT @@character_set_client AS cs_client, @@character_set_connection AS cs_connection, @@character_set_results AS cs_results' );
+
+            if ( ! $row ) {
+                return [
+                    'client'     => '',
+                    'connection' => '',
+                    'results'    => '',
+                    'expected'   => (string) $wpdb->charset,
+                    'ok'         => null,
+                ];
+            }
+
+            $client     = (string) $row->cs_client;
+            $connection = (string) $row->cs_connection;
+            $results    = $row->cs_results === null ? '' : (string) $row->cs_results;
+
+            return [
+                'client'     => $client,
+                'connection' => $connection,
+                'results'    => $results,
+                'expected'   => (string) $wpdb->charset,
+                'ok'         => $client === 'utf8mb4' && $connection === 'utf8mb4' && in_array( $results, [ 'utf8mb4', 'binary', '' ], true ),
+            ];
         }
 
         public function get_thread_type( $thread_id ){

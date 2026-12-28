@@ -47,7 +47,7 @@ wp.hooks.addFilter('better_messages_navigate_url', 'bm_fluent_com', function( re
 
 
 document.addEventListener('fluentCommunityUtilReady', function () {
-  const isMobile = document.body.classList.contains('bp-messages-mobile');
+  const isMobile = document.body.classList.contains('bm-mobile');
   const fullSize = ( typeof settings !== 'undefined' && typeof settings.fullScreen !== 'undefined' ) ? settings.fullScreen : false;
   const containerClass = fullSize ? 'fcom_full_size_container' : 'fcom_boxed_container';
   const containerStyle = fullSize ? 'padding: 0;' : 'padding: 20px;';
@@ -56,7 +56,7 @@ document.addEventListener('fluentCommunityUtilReady', function () {
   updateDynamicCSS();
 
   document.addEventListener('click', function(e) {
-    var link = e.target.closest('.fcom_mobile_menu a');
+    var link = e.target.closest('.fcom_mobile_menu a, a.fcom_better_messages_menu');
     if( link && link.querySelector('.bm-unread-badge') && window.location.pathname.endsWith(path) && window.location.hash && window.location.hash !== '#/' && window.location.hash !== '#' ) {
       e.preventDefault();
       e.stopPropagation();
@@ -71,10 +71,11 @@ document.addEventListener('fluentCommunityUtilReady', function () {
       component: {
         template: header +
           '<div class="fcom_better_messages_wrap ' + containerClass + '" style="' + containerStyle + '">' +
-          '<div class="bp-messages-wrap-main" style="height: 900px"></div>' +
+          '<div class="bm-wrap-main bm-host-sized" style="height: 900px"></div>' +
           '</div>',
         mounted() {
           updateDynamicCSS();
+          bmFcSuppressPullToRefresh();
           if (window.BetterMessages && typeof window.BetterMessages.initialize === 'function') {
             window.BetterMessages.initialize();
           }
@@ -87,9 +88,9 @@ document.addEventListener('fluentCommunityUtilReady', function () {
             return false;
           }
 
-          document.body.classList.remove('bp-messages-mobile');
+          document.body.classList.remove('bm-mobile');
 
-          var container = document.querySelector('.bp-messages-wrap-main');
+          var container = document.querySelector('.bm-wrap-main');
           if( container ){
             if( container.reactRoot ) container.reactRoot.unmount()
             container.remove();
@@ -198,6 +199,13 @@ function bmFluentCommunityCourseButtonsMixin(app) {
   return app;
 }
 
+function bmFcSuppressPullToRefresh(){
+  var nodes = document.querySelectorAll('.fcom_better_messages_wrap, .bp-messages-wrap, .bm-wrap-main');
+  for( var i = 0; i < nodes.length; i++ ){
+    nodes[i].setAttribute('data-fcom-no-ptr', '');
+  }
+}
+
 function updateDynamicCSS(){
   var body = document.body;
 
@@ -222,18 +230,19 @@ function updateDynamicCSS(){
   var windowHeight = window.innerHeight;
   css += `--bm-fcom-window-height:${windowHeight}px;`;
 
+  // Always emit these two. The whole :root block is rewritten on every call,
+  // so a variable left out here is not "kept from last time", it is DROPPED —
+  // and the messenger then falls back to the literal in its own var(), which
+  // is 41px against a nav that is really 65px. The reply area ends up under
+  // the nav by the difference. Absent or hidden means zero, and zero is a
+  // value worth stating.
   var mobileMenu = document.querySelector('.fcom_mobile_menu');
-  if( mobileMenu ) {
-    var height = mobileMenu.offsetHeight;
-    css += `--bm-fcom-footer-height:${height}px;`;
-  }
+  var footerHeight = mobileMenu ? mobileMenu.offsetHeight : 0;
+  css += `--bm-fcom-footer-height:${footerHeight}px;`;
 
   var topMenu = document.querySelector('.fcom_top_menu');
-
-  if( topMenu ) {
-    var topMenuHeight = topMenu.offsetHeight ;
-    css += `--bm-fcom-menu-height:${topMenuHeight}px;`;
-  }
+  var topMenuHeight = topMenu ? topMenu.offsetHeight : 0;
+  css += `--bm-fcom-menu-height:${topMenuHeight}px;`;
 
   var headerTitle = document.querySelector('.fhr_content_layout_header');
 
@@ -259,8 +268,57 @@ const observer = new MutationObserver(callback);
 
 observer.observe(html, config);
 
+bmFcSuppressPullToRefresh();
+
+new MutationObserver(bmFcSuppressPullToRefresh).observe(document.body, { childList: true });
+
 if( window.visualViewport ){
   var lastViewportHeight = window.visualViewport.height;
+
+  // FluentCommunity hides its bottom menu while the keyboard is up
+  // (fcom_keyboard_open) and shows it again once the visual viewport has grown
+  // back, which an iPhone reports at the end of the keyboard's slide: measured
+  // 560-600ms after the tap that closed it, the messenger standing in the
+  // menu's place until then and jumping up when the menu came (ticket 10500).
+  // The window is back to its full height 60ms after that tap, as the slide
+  // starts, but iOS fires no resize for it until the end either, so the frames
+  // after a field lets go are watched instead, and the menu comes back on the
+  // first one where the window has grown back. A field taking the focus again
+  // keeps the keyboard, and the menu away.
+  var isTyping = function(){
+    var active = document.activeElement;
+    return !! active && ( active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test( active.tagName ) );
+  };
+
+  var watchKeyboardClosing = function(){
+    var heightTyping = window.innerHeight;
+    var started = Date.now();
+
+    var frame = function(){
+      if( ! html.classList.contains('fcom_keyboard_open') || isTyping() || Date.now() - started > 1000 ) return;
+
+      if( window.innerHeight - heightTyping > 100 ){
+        html.classList.remove('fcom_keyboard_open');
+
+        var menu = document.querySelector('.fcom_mobile_menu');
+        if( menu ){
+          document.body.style.setProperty('--fcom-mobile-menu-height', menu.offsetHeight + 'px');
+        }
+        return;
+      }
+
+      requestAnimationFrame(frame);
+    };
+
+    requestAnimationFrame(frame);
+  };
+
+  document.addEventListener('focusout', function(){
+    if( html.classList.contains('fcom_keyboard_open') ) watchKeyboardClosing();
+  }, true);
+
+  window.addEventListener('resize', updateDynamicCSS);
+  window.addEventListener('orientationchange', updateDynamicCSS);
 
   window.visualViewport.addEventListener('resize', function(){
     var currentHeight = window.visualViewport.height;

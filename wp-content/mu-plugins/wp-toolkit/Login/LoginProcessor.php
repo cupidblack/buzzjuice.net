@@ -3,6 +3,8 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\Login;
 
+use Webpros\WptkWpPlugin\WpToolkit\Common\Hooks;
+
 class LoginProcessor
 {
     /**
@@ -72,6 +74,7 @@ class LoginProcessor
             if (!$this->storage->removeTokenData()) {
                 wp_die('User token is invalid, please generate a new token');
             }
+            do_action(Hooks::LOGIN_TOKEN_VALIDATED);
             $this->makeAuth($login);
         } else {
             wp_die('User token is invalid, please generate a new token');

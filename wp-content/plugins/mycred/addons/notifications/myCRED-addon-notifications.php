@@ -249,7 +249,7 @@ if ( ! class_exists( 'myCRED_Notifications_Module' ) ) :
 		<hr />
 		<div class="row">
 			<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-				<p><strong>Tip:</strong> <?php printf( 'The %s add-on allows you to further style and customize notifications.', sprintf( '<a href="https://mycred.me/store/notifications-plus-add-on/" target="_blank">%s</a>', 'Notifications Plus' ) ); ?></p>
+				<p><strong>Tip:</strong> <?php printf( 'The %s add-on allows you to further style and customize notifications.', sprintf( '<a href="https://mycred.me/store/notifications-plus-add-on/?utm_source=plugin&utm_medium=notifications_upsell" target="_blank">%s</a>', 'Notifications Plus' ) ); ?></p>
 			</div>
 		</div>
 		<?php endif; ?>

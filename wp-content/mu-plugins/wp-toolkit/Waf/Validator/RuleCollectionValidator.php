@@ -3,20 +3,18 @@
 
 namespace Webpros\WptkWpPlugin\WpToolkit\Waf\Validator;
 
-use WP_CLI;
-
 final class RuleCollectionValidator
 {
     /**
-     * @param array $rules
+     * @param mixed $rules
      *
      * @return void
-     * @throws \WP_CLI\ExitException
+     * @throws ValidationException
      */
     public static function validate($rules)
     {
         if (\is_array($rules) === false) {
-            WP_CLI::error('Rules is not an array');
+            throw new ValidationException('Rules is not an array');
         }
 
         foreach ($rules as $rule) {

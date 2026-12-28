@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Handles AJAX requests for login authentication with OTP verification.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Login_Authentication_Ajax {
 
 	/**
@@ -76,7 +77,7 @@ class CEV_Login_Authentication_Ajax {
 
 		// Get stored and submitted OTP.
 		$stored_otp   = get_user_meta( $user_id, 'cev_login_otp', true );
-		$submitted_otp = isset( $_POST['cev_login_otp'] ) ? wc_clean( wp_unslash( $_POST['cev_login_otp'] ) ) : '';
+		$submitted_otp = isset( $_POST['cev_login_otp'] ) ? sanitize_text_field( wp_unslash( $_POST['cev_login_otp'] ) ) : '';
 
 		// Validate OTP presence.
 		if ( empty( $stored_otp ) ) {
@@ -95,6 +96,18 @@ class CEV_Login_Authentication_Ajax {
 
 		// Verify OTP match.
 		if ( $stored_otp !== $submitted_otp ) {
+			// Analytics: failed login OTP entry.
+			$user_obj = get_user_by( 'id', $user_id );
+			if ( $user_obj && method_exists( cev_pro()->function, 'log_event' ) ) {
+				cev_pro()->function->log_event(
+					$user_obj->user_email,
+					'otp_failed',
+					'login_auth',
+					array(),
+					$user_id
+				);
+			}
+
 			$max_attempts    = 5;
 			$failed_attempts = (int) get_user_meta( $user_id, 'cev_login_failed_attempts', true );
 			$failed_attempts++;
@@ -110,11 +123,22 @@ class CEV_Login_Authentication_Ajax {
 			return;
 		}
 
+		// Analytics: successful login OTP entry.
+		$user_obj_ok = get_user_by( 'id', $user_id );
+		if ( $user_obj_ok && method_exists( cev_pro()->function, 'log_event' ) ) {
+			cev_pro()->function->log_event(
+				$user_obj_ok->user_email,
+				'otp_verified',
+				'login_auth',
+				array(),
+				$user_id
+			);
+		}
+
 		// OTP verified successfully - process verification.
 		try {
 			$this->process_successful_verification( $user_id );
 		} catch ( Exception $e ) {
-			error_log( 'CEV Login OTP Verification Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 			return;
 		}
@@ -138,14 +162,21 @@ class CEV_Login_Authentication_Ajax {
 		delete_user_meta( $user_id, 'cev_user_resend_times' );
 		delete_user_meta( $user_id, 'cev_login_failed_attempts' );
 
+		// The code was emailed to this customer's address and they entered it
+		// correctly, so the address is confirmed — record it. Only for a
+		// customer who was NOT already verified: re-writing the meta for one
+		// who is already 'true' could downgrade them to 'pending_paid_order'
+		// when Paid-Order Gatekeeping is on.
+		$this->record_email_verified_from_login( $user_id );
+
 		// Update login details.
 		$login_details = $this->login_auth->get_current_login_details();
 		if ( ! empty( $login_details ) ) {
 			$this->login_auth->update_user_login_details( $user_id, $login_details );
 		}
 
-		// Get success message.
-		$verification_success_message = get_option(
+		// Get success message (translated into the visitor's language via Polylang).
+		$verification_success_message = cev_pro()->function->cev_pro_admin_message(
 			'cev_verification_success_message',
 			__( 'Your Email is verified!', 'customer-email-verification' )
 		);
@@ -161,6 +192,47 @@ class CEV_Login_Authentication_Ajax {
 			$verification_success_message,
 			'otp_verified'
 		);
+	}
+
+	/**
+	 * Record email verification earned by a successful login OTP.
+	 *
+	 * The code is emailed to the address on the account, so entering it is
+	 * proof of ownership — the same proof the signup and account-verify flows
+	 * accept. Runs only for a customer who was not already verified, so a
+	 * customer already marked 'true' is never rewritten (which would downgrade
+	 * them to 'pending_paid_order' while Paid-Order Gatekeeping is on).
+	 *
+	 * @since 3.0.3
+	 * @param int $user_id User ID.
+	 * @return void
+	 */
+	private function record_email_verified_from_login( $user_id ) {
+		if ( cev_pro()->function->is_user_email_verified( $user_id ) ) {
+			return;
+		}
+
+		$new_state = cev_pro()->function->resolve_post_verification_state( $user_id );
+		update_user_meta( $user_id, 'customer_email_verified', $new_state );
+
+		// Clear the markers the account-verify prompt keys off, so the popup
+		// does not chase a customer who just verified at login.
+		delete_user_meta( $user_id, 'cev_email_verification_pin' );
+		delete_user_meta( $user_id, 'cev_force_reverified_at' );
+
+		if ( ! method_exists( cev_pro()->function, 'log_event' ) ) {
+			return;
+		}
+
+		$user = get_user_by( 'id', $user_id );
+		if ( ! $user instanceof WP_User ) {
+			return;
+		}
+
+		cev_pro()->function->log_event( $user->user_email, 'otp_verified', 'login', array(), $user_id );
+		if ( 'pending_paid_order' === $new_state ) {
+			cev_pro()->function->log_event( $user->user_email, 'verification_pending_paid_order', 'login', array(), $user_id );
+		}
 	}
 
 	/**
@@ -200,8 +272,12 @@ class CEV_Login_Authentication_Ajax {
 		$user_email = $user->user_email;
 
 		// Ensure session exists.
-		if ( false === WC()->session->has_session() ) {
-			WC()->session->set_customer_session_cookie( true );
+		$cev_session = WC()->session;
+		if ( method_exists( $cev_session, 'has_session' )
+			&& method_exists( $cev_session, 'set_customer_session_cookie' )
+			&& false === $cev_session->has_session()
+		) {
+			$cev_session->set_customer_session_cookie( true );
 		}
 
 		// Get stored OTP.
@@ -223,9 +299,9 @@ class CEV_Login_Authentication_Ajax {
 		if ( $resend_limit > 0 ) {
 			// Check if resend limit is reached.
 			if ( cev_pro()->function->is_resend_limit_reached( $user_id ) ) {
-				$resend_limit_message = cev_pro()->function->cev_pro_admin_settings( 
-					'cev_resend_limit_message', 
-					__( 'Too many attempts, please contact us for further assistance', 'customer-email-verification' ) 
+				$resend_limit_message = cev_pro()->function->cev_pro_admin_message(
+					'cev_resend_limit_message',
+					__( 'Too many attempts, please contact us for further assistance', 'customer-email-verification' )
 				);
 				CEV_Ajax_Response::send_error(
 					'resend_limit_reached',

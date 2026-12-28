@@ -44,18 +44,22 @@ jQuery(document).ready(function($) {
             daterangepicker: 'slimstat-daterangepicker',
             active: 'active'
         },
-        DATE_FORMAT: 'DD/MM/YYYY',
+        DATE_FORMAT: SlimStatDatePicker.options?.date_format || 'YYYY-MM-DD',
         SERVER_FORMAT: 'YYYY-MM-DD'
     };
 
     // Global variables
     const wpTimezone = SlimStatDatePicker.options?.wp_timezone || null;
-    const startOfWeek = parseInt(SlimStatDatePicker.options?.start_of_week) || 1;
+    const configuredWeekStart = Number(SlimStatDatePicker.options?.start_of_week);
+    const startOfWeek = Number.isInteger(configuredWeekStart) && configuredWeekStart >= 0 && configuredWeekStart <= 6 ? configuredWeekStart : 1;
     let validTimezone = wpTimezone;
 
     // Initialize moment locale with WordPress week start
     if (typeof moment !== 'undefined') {
-        moment.updateLocale('en', {
+        moment.updateLocale(moment.locale(), {
+            // Month names in the site language, for formats such as "F j, Y".
+            months: SlimStatDatePicker.strings.months,
+            monthsShort: SlimStatDatePicker.strings.months_short,
             week: {
                 dow: startOfWeek
             }
@@ -164,10 +168,10 @@ jQuery(document).ready(function($) {
         const end = moment(endDate).format(CONFIG.DATE_FORMAT);
 
         if (start === end) {
-            return `${label} ${start}`;
+            return `${label} \u2068${start}\u2069`;
         }
 
-        return `${label} ${start} – ${end}`;
+        return `${label} \u2068${start}\u2069 – \u2068${end}\u2069`;
     }
 
     /**
@@ -202,6 +206,19 @@ jQuery(document).ready(function($) {
             return {
                 startDate: fromDate,
                 endDate: toDate,
+                preset: 'custom'
+            };
+        }
+
+        // Saved filters use native fs[date] fields rather than from/to. The
+        // server has already resolved those fields and the site timezone.
+        const $resolved = $(CONFIG.SELECTORS.dateInput);
+        const resolvedStart = moment($resolved.attr('data-start'), CONFIG.SERVER_FORMAT, true);
+        const resolvedEnd = moment($resolved.attr('data-end'), CONFIG.SERVER_FORMAT, true);
+        if (resolvedStart.isValid() && resolvedEnd.isValid()) {
+            return {
+                startDate: normalizeDate(resolvedStart, validTimezone),
+                endDate: normalizeDate(resolvedEnd, validTimezone),
                 preset: 'custom'
             };
         }
@@ -295,6 +312,16 @@ jQuery(document).ready(function($) {
      */
     function generateSlimStatUrl(startDate, endDate, presetType = null) {
         const url = new URL(window.location);
+
+        // Drilldowns and saved segments submit filters by POST, so the URL alone
+        // cannot carry them into a new date range. The rendered form is authoritative.
+        $('#slimstat-filters-form .slimstat-post-filter').each(function() {
+            if ($(this).hasClass('slimstat-date-filter') || this.name === 'fs[start_from]') {
+                url.searchParams.delete(this.name);
+            } else {
+                url.searchParams.set(this.name, this.value);
+            }
+        });
 
         // Clear existing date-related parameters
         url.searchParams.delete('from');
@@ -401,6 +428,16 @@ jQuery(document).ready(function($) {
         const ranges = getPresetRanges();
         const currentRange = getCurrentDateRange();
 
+        // A range resolved from the URL or a saved filter can still be a preset; name it
+        // as the picker will highlight it, not "Custom range".
+        if (currentRange.preset === 'custom') {
+            const day = (date) => moment(date).format(CONFIG.SERVER_FORMAT);
+            const match = Object.keys(ranges).find((key) => day(ranges[key][0]) === day(currentRange.startDate) && day(ranges[key][1]) === day(currentRange.endDate));
+            if (match) {
+                currentRange.preset = detectPresetType(match);
+            }
+        }
+
         // Click handler for button
         $button.on('click', function(e) {
             e.preventDefault();
@@ -412,6 +449,10 @@ jQuery(document).ready(function($) {
             autoApply: false, // We'll handle apply logic manually for better control
             ranges: ranges,
             locale: {
+                daysOfWeek: SlimStatDatePicker.strings.weekdays,
+                monthNames: SlimStatDatePicker.strings.months,
+                firstDay: startOfWeek,
+                direction: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr',
                 customRangeLabel: SlimStatDatePicker.strings.custom_range,
                 format: CONFIG.DATE_FORMAT,
                 cancelLabel: SlimStatDatePicker.strings.cancel,
@@ -430,15 +471,42 @@ jQuery(document).ready(function($) {
             autoUpdateInput: false
         };
 
-        // Set the chosen label if we have a preset
-        if (currentRange.preset && currentRange.preset !== 'custom') {
-            const presetLabel = getPresetLabel(currentRange.preset);
-            if (presetLabel) {
-                datePickerOptions.chosenLabel = presetLabel;
-            }
-        }
-
         $input.daterangepicker(datePickerOptions);
+
+        const picker = $input.data('daterangepicker');
+        picker.container.find('.ranges li').each(function() {
+            // The vendor reads the clicked element's range key, including nested buttons.
+            $(this).wrapInner($('<button type="button"></button>').attr('data-range-key', $(this).attr('data-range-key')));
+        });
+        // Native date fields provide a keyboard alternative to the vendor's pointer-only calendars.
+        const $dates = $('<div class="slimstat-custom-dates"></div>').insertBefore(picker.container.find('.drp-calendar').first());
+        const dateField = (label) => $('<input type="date" required>').appendTo($('<label></label>').text(label).appendTo($dates));
+        const $start = dateField(SlimStatDatePicker.strings.start_date);
+        const $end = dateField(SlimStatDatePicker.strings.end_date);
+        function syncDateFields() {
+            // Clicking the first calendar day leaves the end date pending.
+            $start.val(picker.startDate.format(CONFIG.SERVER_FORMAT)).attr('max', (picker.endDate || picker.maxDate).format(CONFIG.SERVER_FORMAT));
+            $end.val(picker.endDate ? picker.endDate.format(CONFIG.SERVER_FORMAT) : '').attr({ min: picker.startDate.format(CONFIG.SERVER_FORMAT), max: picker.maxDate.format(CONFIG.SERVER_FORMAT) });
+        }
+        $dates.on('change', 'input', function() {
+            $start.attr('max', $end.val() || picker.maxDate.format(CONFIG.SERVER_FORMAT));
+            $end.attr('min', $start.val());
+            const valid = $start[0].checkValidity() && $end[0].checkValidity();
+            picker.container.find('.applyBtn').prop('disabled', !valid);
+            if (!valid) {
+                $start[0].reportValidity() && $end[0].reportValidity();
+                return;
+            }
+            picker.setStartDate(moment($start.val(), CONFIG.SERVER_FORMAT, true));
+            picker.setEndDate(moment($end.val(), CONFIG.SERVER_FORMAT, true));
+            picker.updateView();
+        });
+        // Calendar selection redraws its clicked cell before a click can bubble.
+        const updatePickerView = picker.updateView;
+        picker.updateView = function() {
+            updatePickerView.call(this);
+            syncDateFields();
+        };
 
         // Set initial button label based on current range
         const initialLabel = currentRange.preset && currentRange.preset !== 'custom'
@@ -449,19 +517,30 @@ jQuery(document).ready(function($) {
 
         // Add custom CSS class to the daterangepicker and handle calendar visibility
         $input.on('show.daterangepicker', function(ev, picker) {
+            syncDateFields();
+            // maxDate can make different presets identical; retain the button's resolved selection.
+            const resolvedLabel = getPresetLabel(currentRange.preset) || SlimStatDatePicker.strings.custom_range;
+            picker.chosenLabel = resolvedLabel;
+            picker.container.find('.ranges li').removeClass('active')
+                .filter(function() { return $(this).attr('data-range-key') === resolvedLabel; })
+                .addClass('active');
             picker.container.addClass(CONFIG.CLASSES.daterangepicker);
             $button.addClass(CONFIG.CLASSES.active);
             $button.attr('aria-expanded', 'true');
 
-            // Position the dropdown below the button
-            const buttonOffset = $button.offset();
-            const buttonHeight = $button.outerHeight();
-            const buttonWidth = $button.outerWidth();
-
-            picker.container.css({
-                'top': buttonOffset.top + buttonHeight + 10,
-                'z-index': 9999
-            });
+            function positionPicker() {
+                const rect = $button[0].getBoundingClientRect();
+                const toolbar = document.getElementById('wpadminbar');
+                const topEdge = Math.max(8, (toolbar ? toolbar.getBoundingClientRect().bottom : 0) + 8);
+                picker.container.css({ position: 'fixed', 'box-sizing': 'border-box', 'max-width': 'calc(100vw - 16px)', 'max-height': Math.max(0, window.innerHeight - topEdge - 8), 'overflow-y': 'auto', 'z-index': 9999 });
+                const width = picker.container.outerWidth();
+                const desired = document.documentElement.dir === 'rtl' ? rect.right - width : rect.left;
+                picker.container.css({ top: Math.max(topEdge, Math.min(rect.bottom + 8, window.innerHeight - picker.container.outerHeight() - 8)), left: Math.max(8, Math.min(desired, window.innerWidth - width - 8)), right: 'auto' });
+            }
+            requestAnimationFrame(positionPicker);
+            $(window).off('.slimstatPickerPosition').on('resize.slimstatPickerPosition scroll.slimstatPickerPosition', positionPicker);
+            $input.one('hide.daterangepicker', () => $(window).off('.slimstatPickerPosition'));
+            picker.container.off('click.slimstatPickerPosition').on('click.slimstatPickerPosition', () => requestAnimationFrame(positionPicker));
 
             // Check if current selection is a custom range
             const isCustomRange = currentRange.preset === 'custom';
@@ -477,7 +556,7 @@ jQuery(document).ready(function($) {
             }
 
             // Add click handlers to range options to show/hide calendars
-            picker.container.find('.ranges li').on('click', function() {
+            picker.container.find('.ranges li').off('click.slimstatRange').on('click.slimstatRange', function() {
                 const rangeText = $(this).attr('data-range-key') || $(this).text().trim();
                 const customRangeLabel = SlimStatDatePicker.strings.custom_range;
 
@@ -486,28 +565,23 @@ jQuery(document).ready(function($) {
                     picker.container.addClass('custom-range-active');
                     // Show Apply/Cancel buttons for custom range
                     picker.container.find('.drp-buttons').show();
+                    syncDateFields();
+                    $start.trigger('focus');
                 } else {
                     // Hide calendars for preset ranges
                     picker.container.removeClass('custom-range-active');
                     // Hide Apply/Cancel buttons for preset ranges
                     picker.container.find('.drp-buttons').hide();
 
-                    // Apply the preset range immediately
-                    setTimeout(() => {
-                        picker.clickApply();
-                    }, 200);
+                    // The vendor's range handler applies the selected preset.
                 }
             });
 
-            // Inject Clear Cache button under the preset ranges list (only once per open)
-            const $ranges = picker.container.find('.ranges');
-            if ($ranges.length && picker.container.find(CONFIG.SELECTORS.clearCacheBtn).length === 0) {
-                const $clearWrap = $('<div class="slimstat-clear-cache-wrap" style="padding:8px 12px 12px;">');
-                const $clearBtn = $('<button type="button" class="button button-secondary" id="slimstat-clear-cache"></button>')
+            // Clear cache is an action, not a range: it sits in a footer below the presets and calendars.
+            if (picker.container.find(CONFIG.SELECTORS.clearCacheBtn).length === 0) {
+                const $clearBtn = $('<button type="button" class="button-link" id="slimstat-clear-cache"></button>')
                     .text(SlimStatDatePicker.strings.clear_cache);
-                $clearWrap.append($clearBtn);
-                // Place it after the ranges list
-                $ranges.append($clearWrap);
+                picker.container.append($('<div class="slimstat-clear-cache-wrap">').append($clearBtn));
             }
 
             // No footer buttons needed - preset ranges auto-apply, custom ranges use built-in Apply/Cancel
@@ -558,11 +632,11 @@ jQuery(document).ready(function($) {
         // Accessibility improvements
         $input.on('show.daterangepicker', function(ev, picker) {
             // Focus management
-            picker.container.find('.ranges li:first').attr('tabindex', '0').focus();
+            picker.container.find('.ranges button').first().focus();
 
             // Arrow key navigation for ranges
-            picker.container.find('.ranges li').on('keydown', function(e) {
-                const $items = picker.container.find('.ranges li');
+            picker.container.find('.ranges button').off('keydown.slimstatRange').on('keydown.slimstatRange', function(e) {
+                const $items = picker.container.find('.ranges button');
                 const currentIndex = $items.index(this);
 
                 switch(e.key) {
@@ -576,17 +650,28 @@ jQuery(document).ready(function($) {
                         const prevIndex = currentIndex === 0 ? $items.length - 1 : currentIndex - 1;
                         $items.eq(prevIndex).focus();
                         break;
+                    case 'Home':
+                        e.preventDefault();
+                        $items.first().focus();
+                        break;
+                    case 'End':
+                        e.preventDefault();
+                        $items.last().focus();
+                        break;
+                    case ' ':
                     case 'Enter':
                         e.preventDefault();
                         $(this).trigger("click");
                         break;
-                    case 'Escape':
-                        e.preventDefault();
-                        $input.data('daterangepicker').hide();
-                        $button.focus();
-                        break;
                 }
             });
+        });
+        picker.container.on('keydown.slimstatRange', function(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                picker.hide();
+                $button.focus();
+            }
         });
     }
 
@@ -617,6 +702,8 @@ jQuery(document).ready(function($) {
 
     // Initialize everything when DOM is ready
     function init() {
+        // Settings pages share these assets but have no report date filter.
+        if (!$(CONFIG.SELECTORS.dateFilters).length) return;
         console.log('SlimStat DatePicker: Initializing...');
 
         if (typeof moment === 'undefined') {

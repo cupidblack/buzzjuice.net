@@ -96,7 +96,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 			register_rest_route( 'mycred/v1', '/install-toolkit', array(
 				'methods'  => 'POST',
 				'callback' => array( $this, 'rest_install_toolkit' ),
-				'permission_callback' => array( $this, 'rest_verify_permissions' )
+				'permission_callback' => array( $this, 'rest_install_toolkit_permissions' )
 			) );
 		}
 
@@ -114,6 +114,28 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 			if ( ! current_user_can( 'manage_options' ) ) {
 				return new WP_Error( 'rest_forbidden', __( 'You do not have permission to perform this action.', 'mycred' ), array( 'status' => 403 ) );
 			}
+			return true;
+		}
+
+		/**
+		 * Install writes a plugin into the shared plugins directory and activates it.
+		 * manage_options is not enough: on Multisite a site Administrator has that
+		 * capability without install_plugins, activate_plugins, or network admin rights.
+		 */
+		public function rest_install_toolkit_permissions( $request ) {
+			$verified = $this->rest_verify_permissions( $request );
+			if ( is_wp_error( $verified ) ) {
+				return $verified;
+			}
+
+			if ( is_multisite() && ! is_super_admin() ) {
+				return new WP_Error( 'rest_forbidden', __( 'Only a network administrator can install plugins.', 'mycred' ), array( 'status' => 403 ) );
+			}
+
+			if ( ! current_user_can( 'install_plugins' ) || ! current_user_can( 'activate_plugins' ) ) {
+				return new WP_Error( 'rest_forbidden', __( 'You do not have permission to install or activate plugins.', 'mycred' ), array( 'status' => 403 ) );
+			}
+
 			return true;
 		}
 
@@ -262,7 +284,12 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 		 * Install & activate mycred-toolkit plugin
 		 */
 		public function rest_install_toolkit( $request ) {
-			
+
+			$permissions = $this->rest_install_toolkit_permissions( $request );
+			if ( is_wp_error( $permissions ) ) {
+				return $permissions;
+			}
+
 			$params = $request->get_json_params();
 			$addon_slug = isset( $params['addon_slug'] ) ? sanitize_text_field( $params['addon_slug'] ) : '';
 
@@ -427,14 +454,14 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 
 			wp_add_inline_style(
 				'mycred-addons-style',
-				'#mycred-addons{background:#fafafc}'
+				'#mycred-addons{background:var(--mycred-addons-bg,#fafafc)}'
 				. 'body.mycred-addons-admin-page #myCRED-wrap>h1{display:none}'
 				. '#mycred-addons .mycred-addons-section{container-type:inline-size;container-name:addons-section}'
 				. '#mycred-addons .mycred-addons-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}'
 				. '@container addons-section (min-width:640px){#mycred-addons .mycred-addons-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}'
 				. '@container addons-section (min-width:1400px){#mycred-addons .mycred-addons-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}'
-				. '#mycred-addons .mycred-addons-card{background:#fff;border:1px solid #e9e4f6;border-radius:8px;padding:16px 16px 0}'
-				. '#mycred-addons .mycred-addons-skeleton{background:#eee;border-radius:6px}'
+				. '#mycred-addons .mycred-addons-card{background:var(--mycred-addons-card,#fff);border:1px solid var(--mycred-addons-line,#e9e4f6);border-radius:8px;padding:16px 16px 0}'
+				. '#mycred-addons .mycred-addons-skeleton{background:var(--mycred-addons-skeleton-from,#eee);border-radius:6px}'
 			);
 
 			wp_register_script(
@@ -698,7 +725,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.1.2',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/notifications-plus-add-on/',
+				'pro_url'     => 'https://mycred.me/store/notifications-plus-add-on/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=notifications',
 				'screenshot'  =>  plugins_url( 'assets/images/notifications-addon.png', myCRED_THIS ),
 				'requires'    => array()
 			);
@@ -746,7 +773,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.6',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/transfer-plus/',
+				'pro_url'     => 'https://mycred.me/store/transfer-plus/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=transfer',
 				'screenshot'  => plugins_url( 'assets/images/transfer-addon.png', myCRED_THIS ),
 				'requires'    => array()
 			);
@@ -759,7 +786,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
                 'version'     => '1.0',
                 'author'      => 'myCred',
                 'author_url'  => 'https://www.mycred.me',
-                'pro_url'     => 'https://mycred.me/store',
+                'pro_url'     => 'https://mycred.me/store/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=woocommerce',
                 'screenshot'  => plugins_url( 'assets/images/transfer-addon.png', myCRED_THIS ),
                 'requires'    => array()
             );
@@ -772,7 +799,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.0.0',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/mycred-badge-plus/',
+				'pro_url'     => 'https://mycred.me/store/mycred-badge-plus/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=badge-plus',
 				'screenshot'  => plugins_url( 'assets/images/mycred-badge-plus.png', myCRED_THIS ),
 				'requires'    => array()
 			);
@@ -785,7 +812,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.0.1',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/mycred-rank-plus/',
+				'pro_url'     => 'https://mycred.me/store/mycred-rank-plus/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=rank-plus',
 				'screenshot'  => plugins_url( 'assets/images/mycred-rank-plus.png', myCRED_THIS ),
 				'requires'    => array()
 			);
@@ -798,7 +825,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.0',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/mycred-badge-editor/',
+				'pro_url'     => 'https://mycred.me/store/mycred-badge-editor/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=badge-editor',
 				'screenshot'  => plugins_url( 'assets/images/mycred-badge-editor.jpg', myCRED_THIS ),
 				'requires'    => array()
 			);
@@ -811,7 +838,7 @@ if ( ! class_exists( 'myCRED_Addons_Module' ) ) :
 				'version'     => '1.0',
 				'author'      => 'myCred',
 				'author_url'  => 'https://www.mycred.me',
-				'pro_url'     => 'https://mycred.me/store/mycred-birthdays/',
+				'pro_url'     => 'https://mycred.me/store/mycred-birthdays/?utm_source=plugin&utm_medium=addons_pro_url&utm_id=birthday',
 				'screenshot'  => plugins_url( 'assets/images/myCred-Birthdays.png', myCRED_THIS ),
 				'requires'    => array()
 			);

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -6,12 +5,11 @@ import {
 } from '@mui/material';
 import MyCredLogo from '../assets/header/mycred-logo.svg';
 import DiamondIcon from '../assets/header/diamond.svg';
-import UpgradeDialog from './UpgradeDialog';
+
+const PRO_URL = 'https://mycred.me/pricing/?utm_source=plugin&utm_medium=loyalty_widget_header';
 
 const Header = () => {
-    const [upgradeOpen, setUpgradeOpen] = useState(false);
-    const openUpgrade = () => setUpgradeOpen(true);
-    const closeUpgrade = () => setUpgradeOpen(false);
+    const openUpgrade = () => window.open(PRO_URL, '_blank', 'noopener');
 
     // Checking toolkit pro from global data if available
     const isToolkitProActive = Boolean(window.mycredLoyaltyWidgetData?.is_toolkit_pro_active);
@@ -109,7 +107,6 @@ const Header = () => {
                             </Box>
                         </Box>
                     }
-                    <UpgradeDialog open={upgradeOpen} handleClose={closeUpgrade} />
                 </Toolbar>
             </AppBar>
         </Box>

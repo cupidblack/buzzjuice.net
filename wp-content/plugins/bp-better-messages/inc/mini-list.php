@@ -7,19 +7,15 @@ class Better_Messages_Mini_List
     public static function instance()
     {
 
-        // Store the instance locally to avoid private static replication
         static $instance = null;
 
-        // Only run these methods if they haven't been run previously
         if ( null === $instance ) {
             $instance = new Better_Messages_Mini_List;
             $instance->setup_actions();
         }
 
-        // Always return the instance
         return $instance;
 
-        // The last metroid is in captivity. The galaxy is at peace.
     }
 
     public function setup_actions()
@@ -43,10 +39,12 @@ class Better_Messages_Mini_List
         $chat_rooms = isset( Better_Messages()->script_variables['miniChatRooms'] ) && Better_Messages()->script_variables['miniChatRooms'] === '1';
         $users      = isset( Better_Messages()->script_variables['miniUsers'] ) && Better_Messages()->script_variables['miniUsers'] === '1';
 
-        if( $threads || $friends || $groups || $courses || $ai_bots || $chat_rooms || $users ) {
-            $class = "bp-messages-wrap bp-better-messages-list";
+        $custom_tabs = Better_Messages()->navigation->has_tabs_on( 'mini' ) > 0;
 
-            $mod = get_theme_mod('bm-mini-widgets-bottom', 0 );
+        if( $threads || $friends || $groups || $courses || $ai_bots || $chat_rooms || $users || $custom_tabs ) {
+            $class = "bm-wrap bm-mini-widgets-wrap";
+
+            $mod = Better_Messages_Design::instance()->get_design_var_int( '--bm-mini-widget-offset-y' );
 
             if( $mod > 0 ) {
                 $class .= ' bm-widget-not-at-bottom';
@@ -55,6 +53,9 @@ class Better_Messages_Mini_List
             if ( Better_Messages()->settings['miniWidgetsStyle'] === 'bubble' ) {
                 $class .= ' bm-widget-bubble';
             }
+
+            $class .= Better_Messages_Design::instance()->dock_classes();
+
             echo '<div class="' . $class . '"></div>';
         }
     }

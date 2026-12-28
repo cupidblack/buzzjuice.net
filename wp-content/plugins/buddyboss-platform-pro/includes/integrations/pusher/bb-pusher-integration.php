@@ -108,6 +108,12 @@ class BB_Pusher_Integration extends BP_Integration {
 	 */
 	public function setup_admin_integration_tab() {
 
+		// @todo: Remove after 3 release. Legacy integration tab — Settings 2.0 React handles admin UI. - Start
+		if ( function_exists( 'bb_register_feature' ) ) {
+			return;
+		}
+		// @todo: Remove after 3 release. Legacy integration tab — Settings 2.0 React handles admin UI. - End
+
 		require_once trailingslashit( bb_platform_pro()->integration_dir ) . $this->id . '/bb-pusher-admin-tab.php';
 
 		new BB_Pusher_Admin_Integration_Tab(

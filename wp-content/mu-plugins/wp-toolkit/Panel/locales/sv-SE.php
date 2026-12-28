@@ -2,10 +2,10 @@
 // Copyright 1999-2026. WebPros International GmbH. All rights reserved.
 
 $messagesBackend = [
-    'menu.item.backToPanel' => 'All Websites',
-    'backToPanel.redirecting' => 'Redirecting to Dashboard',
-    'backToPanel.loading' => 'Loading...',
-    'backToPanel.unableToRedirect' => 'Unable to redirect back to panel',
+    'menu.item.backToPanel' => 'Alla webbplatser',
+    'backToPanel.redirecting' => 'Omdirigerar till instrumentpanel',
+    'backToPanel.loading' => 'Laddar…',
+    'backToPanel.unableToRedirect' => 'Det går inte att omdirigera tillbaka till panelen',
 ];
 
 $messagesFrontend = [];

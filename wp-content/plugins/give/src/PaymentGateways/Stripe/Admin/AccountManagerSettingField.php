@@ -5,6 +5,9 @@ namespace Give\PaymentGateways\Stripe\Admin;
 use Give\Framework\Http\ConnectServer\Client\ConnectClient;
 use Give\PaymentGateways\Stripe\Repositories\AccountDetail;
 use Give\PaymentGateways\Stripe\Repositories\Settings;
+use Give\PaymentGateways\Stripe\StripeConnectState;
+use Give\PaymentGateways\Stripe\Webhooks\Controllers\EnsureWebhookEndpointsController;
+use Give\PaymentGateways\Stripe\Webhooks\Controllers\ManageWebhookEndpointsController;
 use Give_Admin_Settings;
 
 use function add_query_arg;
@@ -87,6 +90,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.19.1 Escape output.
      * Render Stripe account manager setting field.
      *
      * @since 2.13.0
@@ -99,7 +103,7 @@ class AccountManagerSettingField
         $classes = ! empty($field['wrapper_class']) ? esc_attr($field['wrapper_class']) : ''
         ?>
         <div class="<?php
-        echo $classes; ?>">
+        echo esc_attr($classes); ?>">
 
             <div id="give-stripe-account-manager-errors"></div>
             <?php
@@ -121,6 +125,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.19.1 Escape output. Add translators comments.
      * @since 2.13.0
      */
     private function getIntroductionSectionMarkup()
@@ -155,10 +160,11 @@ class AccountManagerSettingField
 
             <p class="give-stripe-subheading-description">
                 <?php
-                printf(
+                echo wp_kses_post(sprintf(
+                    /* translators: %s: URL of the Stripe fees documentation */
                     __('Connect to the Stripe payment gateway using this section. Multiple Stripe accounts can be connected simultaneously. All donation forms will use the "Default Account" unless configured otherwise. To specify a different Stripe account for a form, configure the settings within the "Stripe Account" tab on the individual form edit screen. An additional 2%% fee is applied to donations for free users (removed with any premium product license). Read our <a href="%s" target="_blank" rel="noopener noreferrer">Stripe documentation</a> for more information.', 'give'),
-                    'https://docs.givewp.com/stripe-fees'
-                );
+                    esc_url('https://docs.givewp.com/stripe-fees')
+                ));
                 ?>
             </p>
             <hr style="margin: 25px 0; display: block" />
@@ -190,6 +196,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.19.1 Escape output.
      * @since 2.13.0
      */
     private function getAddNewStripeAccountSectionMarkup()
@@ -218,6 +225,7 @@ class AccountManagerSettingField
                 <?php
 
                 // Output Stripe Connect Button.
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getStripeConnectButtonMarkup() returns a button with an inline <svg> icon; its own values (URL, label) are escaped, and wp_kses_post() would strip the svg.
                 echo $this->getStripeConnectButtonMarkup();
 
                 // Check if premium is active.
@@ -239,6 +247,8 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.20.0 Add the Webhook Status field.
+     * @since 4.19.1 Escape output. Add nonces to the set default and statement descriptor requests.
      * @since 2.13.0
      *
      * @param array $stripeAccount
@@ -269,19 +279,19 @@ class AccountManagerSettingField
                 'action' => 'edit_stripe_account_statement_descriptor',
                 'account-slug' => $stripeAccountSlug,
             ],
-            admin_url('admin-ajax.php')
+            wp_nonce_url(admin_url('admin-ajax.php'), 'give_edit_stripe_statement_descriptor_' . $stripeAccountSlug)
         ));
 
         $classes = $stripeAccountSlug === $this->defaultStripeAccountSlug ? ' give-stripe-boxshadow-option-wrap__selected' : '';
         ?>
         <div
             id="give-stripe-<?php
-            echo $stripeAccountSlug; ?>"
+            echo esc_attr($stripeAccountSlug); ?>"
             class="give-stripe-account-manager-list-item give-stripe-boxshadow-option-wrap<?php
-            echo $classes; ?>"
+            echo esc_attr($classes); ?>"
         >
             <input type="hidden" name="stripe-account-slug" value="<?php
-            echo $stripeAccountSlug; ?>" readonly>
+            echo esc_attr($stripeAccountSlug); ?>" readonly>
             <input type="hidden" name="setting-page" value="<?php
             echo $this->isGlobalSettingPage() ? 'global' : 'form'; ?>" readonly>
             <?php
@@ -338,7 +348,7 @@ class AccountManagerSettingField
                 </span>
                 <div class="give-stripe-connect-data-field">
                     <?php
-                    echo give_stripe_connection_type_name($stripeAccount['type']); ?>
+                    echo esc_html(give_stripe_connection_type_name($stripeAccount['type'])); ?>
                 </div>
             </div>
 
@@ -347,9 +357,9 @@ class AccountManagerSettingField
                     <?php
                     esc_html_e('Statement Descriptor:', 'give'); ?>
                     <?php
-                    echo sprintf(
+                    echo wp_kses_post(sprintf(
                         '<a href="%s" target="_blank">%s</a>',
-                        'https://stripe.com/docs/statement-descriptors#requirements',
+                        esc_url('https://stripe.com/docs/statement-descriptors#requirements'),
                         Give()->tooltips->render_help([
                                 'label' => esc_html__(
                                     'This is the text that appears on your donor\'s bank statements. This is typically the name of your website or organization. Click on this icon to read more about Stripe statement text requirements.',
@@ -358,16 +368,16 @@ class AccountManagerSettingField
                                 'size' => 'medium',
                             ]
                         )
-                    );
+                    ));
                     ?>
                 </span>
                 <div
                     class="give-stripe-connect-data-field"
                     data-action-url="<?php
-                    echo $editStatementDescriptorUrl; ?>"
+                    echo esc_url($editStatementDescriptorUrl); ?>"
                 >
                     <?php
-                    echo $stripeAccount['statement_descriptor']; ?>
+                    echo esc_html($stripeAccount['statement_descriptor']); ?>
                     <?php
                     if ($this->isGlobalSettingPage()): ?>
                         <span class="give-stripe-edit-statement-descriptor">
@@ -399,10 +409,10 @@ class AccountManagerSettingField
             );
 
             if ($stripeAccountActionsHtml) {
-                printf(
+                echo wp_kses_post(sprintf(
                     '<div class="give-stripe-account-fieldset give-stripe-account-edit">%s</div>',
                     $stripeAccountActionsHtml
-                );
+                ));
             }
             ?>
 
@@ -421,7 +431,7 @@ class AccountManagerSettingField
                     ) :?>
                         <span class="give-stripe-account-disconnect">
                             <a class="give-stripe-disconnect-account-btn" href="<?php
-                            echo $disconnectUrl; ?>">
+                            echo esc_url($disconnectUrl); ?>">
                                 <span class="dashicons dashicons-editor-unlink"></span>
                                 <?php
                                 esc_html_e('Disconnect', 'give'); ?>
@@ -431,6 +441,12 @@ class AccountManagerSettingField
                     endif; ?>
                 </div>
             </div>
+
+            <?php
+            if ($this->isGlobalSettingPage()) :
+                $this->getWebhookStatusMarkup($stripeAccountSlug, $accountName);
+            endif;
+            ?>
 
             <?php
             if ($stripeAccountSlug === $this->defaultStripeAccountSlug) : ?>
@@ -443,7 +459,9 @@ class AccountManagerSettingField
                 <div class="give-stripe-account-default">
                     <a
                         data-account="<?php
-                        echo $stripeAccountSlug; ?>"
+                        echo esc_attr($stripeAccountSlug); ?>"
+                        data-nonce="<?php
+                        echo esc_attr(wp_create_nonce('give_stripe_set_account_default')); ?>"
                         class="give-stripe-account-set-default"
                         href="#"
                     ><?php
@@ -456,6 +474,42 @@ class AccountManagerSettingField
     }
 
     /**
+     * The Webhook Status field. Its state and button are filled in by JavaScript, because reading the endpoints
+     * takes a request to Stripe per account.
+     *
+     * @since 4.20.0
+     */
+    private function getWebhookStatusMarkup(string $accountSlug, string $accountName)
+    {
+        ?>
+        <div
+            class="give-stripe-account-fieldset give-stripe-webhook-status"
+            data-account="<?php echo esc_attr($accountSlug); ?>"
+            data-account-name="<?php echo esc_attr($accountName); ?>"
+            data-state="loading"
+            data-ensure-nonce="<?php echo esc_attr(wp_create_nonce(EnsureWebhookEndpointsController::ACTION)); ?>"
+            data-manage-nonce="<?php echo esc_attr(wp_create_nonce(ManageWebhookEndpointsController::ACTION)); ?>"
+        >
+            <span class="give-stripe-label"><?php esc_html_e('Webhook Status:', 'give'); ?></span>
+            <div class="give-stripe-account-actions">
+                <button type="button" class="give-stripe-webhook-status-button" disabled>
+                    <?php esc_html_e('Checking…', 'give'); ?>
+                </button>
+                <span class="give-stripe-edit-statement-descriptor give-stripe-webhook-edit give-hidden">
+                    <a class="give-stripe-webhook-edit-btn" href="#">
+                        <span class="dashicons dashicons-edit-page"></span>
+                        <?php esc_html_e('Edit', 'give'); ?>
+                    </a>
+                </span>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * @since 4.21.1 Name the added account, so only its webhook is set up.
+     * @since 4.20.0 Add the nonce for the webhook setup request.
+     * @since 4.19.1 Escape output.
      * @since 2.13.0
      */
     private function getStripeAccountOnBoardingModalMarkup()
@@ -486,22 +540,33 @@ class AccountManagerSettingField
             'Stripe webhooks are required so GiveWP can communicate properly with the payment gateway to confirm payment completion, renewals, and more.',
             'give'
         );
-        $can_display = ! empty($_GET['stripe_account']) ? '0' : '1';
+        $can_display = ! empty($_GET['stripe_account']) ? '0' : '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag set by the Stripe Connect return redirect; it changes no data.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only value set by the Stripe Connect return redirect; it is only echoed escaped and changes no data.
+        $addedAccountSlug = isset($_GET['stripe_account_slug']) && is_string($_GET['stripe_account_slug']) ?
+            sanitize_text_field(wp_unslash($_GET['stripe_account_slug'])) : '';
         ?>
         <div
             id="give-stripe-connected"
             class="stripe-btn-disabled give-hidden"
             data-status="connected"
             data-title="<?php
-            echo $modal_title; ?>"
+            echo esc_attr($modal_title); ?>"
             data-first-detail="<?php
-            echo $modal_first_detail; ?>"
+            echo esc_attr($modal_first_detail); ?>"
             data-second-detail="<?php
-            echo $modal_second_detail; ?>"
+            echo esc_attr($modal_second_detail); ?>"
             data-display="<?php
-            echo $can_display; ?>"
+            echo esc_attr($can_display); ?>"
             data-redirect-url="<?php
             echo esc_url_raw($redirectUrl); ?>"
+            data-webhook-nonce="<?php
+            echo esc_attr(wp_create_nonce(EnsureWebhookEndpointsController::ACTION)); ?>"
+            <?php
+            if ($addedAccountSlug) : ?>
+                data-account="<?php
+                echo esc_attr($addedAccountSlug); ?>"
+            <?php
+            endif; ?>
         >
         </div>
         <?php
@@ -536,6 +601,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.19.1 Escape output.
      * @since 2.13.0
      */
     public function getNoStripeAccountMarkup()
@@ -562,6 +628,7 @@ class AccountManagerSettingField
                     ?>
                 </p>
                 <?php
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getStripeConnectButtonMarkup() returns a button with an inline <svg> icon; its own values (URL, label) are escaped, and wp_kses_post() would strip the svg.
                 echo $this->getStripeConnectButtonMarkup(); ?>
             </div>
         </div>
@@ -569,6 +636,7 @@ class AccountManagerSettingField
     }
 
     /**
+     * @since 4.21.0.2 Add the connect state to the return URL.
      * @since 2.25.0 Use 'ConnectClient' class
      * @since      2.13.0
      * @return string
@@ -582,14 +650,18 @@ class AccountManagerSettingField
                 'mode' => give_is_test_mode() ? 'test' : 'live',
                 'return_url' => ! $this->isGlobalSettingPage() ?
                     rawurlencode(
-                        sprintf(
-                            admin_url('post.php?post=%d&action=edit&give_tab=stripe_form_account_options'),
-                            get_the_ID()
+                        StripeConnectState::addToUrl(
+                            sprintf(
+                                admin_url('post.php?post=%d&action=edit&give_tab=stripe_form_account_options'),
+                                get_the_ID()
+                            )
                         )
                     ) :
                     rawurlencode(
-                        admin_url(
-                            'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
+                        StripeConnectState::addToUrl(
+                            admin_url(
+                                'edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=stripe-settings'
+                            )
                         )
                     ),
                 'website_url' => get_bloginfo('url'),

@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Manages email verification for edit account functionality.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Edit_Account_Verification {
 
 	/**
@@ -108,6 +109,15 @@ class CEV_Edit_Account_Verification {
 					__( 'An account is already registered with your email address.', 'customer-email-verification' )
 				);
 				return;
+			}
+
+			// Pre-flight email validation (disposable / future MX / allow-blocklist rules).
+			if ( class_exists( 'CEV_Email_Validation' ) ) {
+				$preflight = CEV_Email_Validation::get_instance()->validate( $new_email, 'edit_account' );
+				if ( is_wp_error( $preflight ) ) {
+					$errors->add( $preflight->get_error_code(), $preflight->get_error_message() );
+					return;
+				}
 			}
 
 			// Store temporary email for verification.
@@ -273,11 +283,15 @@ class CEV_Edit_Account_Verification {
 		cev_pro()->function->wuev_user_id = $user_id;
 		cev_pro()->function->registered_user_email = $recipient;
 
+		// Translate into the customer's language (Polylang; no-op otherwise).
+		$cev_lang = cev_pro()->function->cev_pro_recipient_language( $user_id, $recipient );
+
 		// Get email content.
-		$email_subject = $this->get_email_subject( $customizer_options );
-		$email_heading = $this->get_email_heading( $customizer_options );
-		$email_content = $this->get_email_content( $recipient, $verification_pin );
+		$email_subject = $this->get_email_subject( $customizer_options, $cev_lang );
+		$email_heading = $this->get_email_heading( $customizer_options, $cev_lang );
+		$email_content = $this->get_email_content( $recipient, $verification_pin, $cev_lang );
 		$footer_content = cev_pro()->function->cev_pro_customizer_settings( 'cev_new_verification_Footer_content', '' );
+		$footer_content = cev_pro()->function->cev_pro_translate_string( $footer_content, $cev_lang );
 
 		// Get email template.
 		$email_body = $this->get_email_template_content( $email_heading, $email_content, $footer_content );
@@ -310,11 +324,13 @@ class CEV_Edit_Account_Verification {
 	 * @param CEV_Customizer_Options $customizer_options Customizer options instance.
 	 * @return string Email subject.
 	 */
-	private function get_email_subject( $customizer_options ) {
+	private function get_email_subject( $customizer_options, $lang = '' ) {
 		$email_subject = cev_pro()->function->cev_pro_customizer_settings(
 			'cev_verification_email_subject_ed',
 			$customizer_options->defaults['cev_verification_email_subject_ed']
 		);
+		$email_subject = cev_pro()->function->cev_pro_translate_string( $email_subject, $lang );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
 		$email_subject = apply_filters( 'cev_edit_email_subject_content', $email_subject );
 		$email_subject = cev_pro()->function->maybe_parse_merge_tags( $email_subject, cev_pro()->function );
 
@@ -328,11 +344,13 @@ class CEV_Edit_Account_Verification {
 	 * @param CEV_Customizer_Options $customizer_options Customizer options instance.
 	 * @return string Email heading.
 	 */
-	private function get_email_heading( $customizer_options ) {
+	private function get_email_heading( $customizer_options, $lang = '' ) {
 		$email_heading = cev_pro()->function->cev_pro_customizer_settings(
 			'cev_verification_email_heading_ed',
 			$customizer_options->defaults['cev_verification_email_heading_ed']
 		);
+		$email_heading = cev_pro()->function->cev_pro_translate_string( $email_heading, $lang );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
 		$email_heading = apply_filters( 'cev_edit_email_heading_content', $email_heading );
 		$email_heading = cev_pro()->function->maybe_parse_merge_tags( $email_heading, cev_pro()->function );
 
@@ -347,7 +365,7 @@ class CEV_Edit_Account_Verification {
 	 * @param string $verification_pin  Verification PIN code.
 	 * @return string Email content.
 	 */
-	private function get_email_content( $recipient, $verification_pin ) {
+	private function get_email_content( $recipient, $verification_pin, $lang = '' ) {
 		$default_content = sprintf(
 			/* translators: %1$s: Recipient email address, %2$s: Verification PIN code */
 			__( '<p> Please confirm <strong>%1$s</strong> as your new email address. The change will not take effect until you verify this email address.</p><p> Your verification code: <strong>%2$s</strong> </p>', 'customer-email-verification' ),
@@ -359,7 +377,9 @@ class CEV_Edit_Account_Verification {
 			$default_content
 		);
 
+		$content = cev_pro()->function->cev_pro_translate_string( $content, $lang );
 		$content = cev_pro()->function->maybe_parse_merge_tags( $content, cev_pro()->function );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned hook; the marketplace audit does not honour the phpcs.xml prefix registration, so the cev_ prefix is suppressed per-line.
 		$content = apply_filters( 'cev_edit_email_content', $content, $recipient, $verification_pin );
 
 		return $content;
@@ -376,7 +396,7 @@ class CEV_Edit_Account_Verification {
 	 */
 	private function get_email_template_content( $email_heading, $email_content, $footer_content ) {
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/cev-email-verification.php';
-		$template_path  = ( file_exists( $local_template ) && is_writable( $local_template ) )
+		$template_path  = ( file_exists( $local_template ) )
 			? get_stylesheet_directory() . '/woocommerce/'
 			: cev_pro()->get_plugin_path() . '/templates/';
 
@@ -395,7 +415,9 @@ class CEV_Edit_Account_Verification {
 		$email  = new WC_Email();
 		$email->id = 'CEV_Registration_Verification';
 
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WP/WooCommerce/third-party hook; must fire the exact documented name for integrations to respond.
 		$email_body = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $email_content_html ) ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Plugin-owned filter (legacy wc_cev_ prefix); renaming would break sites already hooking it.
 		$email_body = apply_filters( 'wc_cev_decode_html_content', $email_body );
 
 		return $email_body;
@@ -419,6 +441,11 @@ class CEV_Edit_Account_Verification {
 
 		remove_filter( 'wp_mail_from', array( cev_pro()->function, 'get_from_address' ) );
 		remove_filter( 'wp_mail_from_name', array( cev_pro()->function, 'get_from_name' ) );
+
+		// Analytics: record the OTP send (silent — never blocks).
+		if ( method_exists( cev_pro()->function, 'log_event' ) ) {
+			cev_pro()->function->log_event( $recipient, 'otp_sent', 'edit_account' );
+		}
 
 		return $result;
 	}
@@ -496,7 +523,6 @@ class CEV_Edit_Account_Verification {
 		delete_user_meta( $user_id, 'cev_user_resend_times' );
 		delete_user_meta( $user_id, 'cev_temp_email' );
 		delete_user_meta( $user_id, 'cev_email_verification_pin' );
-		delete_user_meta( $user_id, 'customer_email_verification_code' );
 
 		// Add success notice.
 		$success_message = get_option(

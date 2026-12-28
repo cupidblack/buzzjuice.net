@@ -55,7 +55,7 @@ class myCred_Woo_Extend_Store_Endpoint {
 	public static function extend_checkout_block_data() {
 
 		if ( ! is_user_logged_in() ) {
-			return array();
+			return mycred_woo_empty_block_extension_data();
 		}
 
 		// Only available for logged in non-excluded users
@@ -66,9 +66,11 @@ class myCred_Woo_Extend_Store_Endpoint {
 			$cart_total = WC()->session->cart_totals['total'];
 		}
 
-		$available_gateways = $woocommerce->payment_gateways->get_available_payment_gateways();
-		if ( ! isset( $available_gateways['mycred'] ) ) { 
-			return array();
+		$available_gateways = ( $woocommerce && $woocommerce->payment_gateways )
+			? $woocommerce->payment_gateways->get_available_payment_gateways()
+			: array();
+		if ( ! isset( $available_gateways['mycred'] ) ) {
+			return mycred_woo_empty_block_extension_data();
 		}
 		
 		$point_type = $available_gateways['mycred']->get_option( 'point_type' );
@@ -82,14 +84,14 @@ class myCred_Woo_Extend_Store_Endpoint {
 
 		// Nothing to do if we are excluded
 		if ( $mycred->exclude_user( $user_id ) ) {
-			return array();
+			return mycred_woo_empty_block_extension_data();
 		}
 
 		$show_total     		= $available_gateways['mycred']->get_option( 'show_total' );
 		$balance        		= $mycred->get_users_balance( $user_id, $point_type );
-		$balance_label  		= $available_gateways['mycred']->get_option( 'balance_format' );
+		$balance_label  		= $mycred->template_tags_general( $available_gateways['mycred']->get_option( 'balance_format' ) );
 		$cost 					= '';
-		$order_total_in_points	= '';
+		$order_total_in_points	= $mycred->template_tags_general( $available_gateways['mycred']->get_option( 'total_label' ) );
 
 		$currency = get_woocommerce_currency();
 		if ( ! mycred_point_type_exists( $currency ) && $currency != 'MYC' ) {
@@ -97,7 +99,6 @@ class myCred_Woo_Extend_Store_Endpoint {
 				// Apply Exchange Rate
 				$cost	= $mycred->number( ( $cart_total / $available_gateways['mycred']->get_option( 'exchange_rate' ) ) );
 			}
-			$order_total_in_points  = $mycred->template_tags_general( $available_gateways['mycred']->get_option( 'total_label' ) );
 		}
 
 		if ( $balance < $cost ) {

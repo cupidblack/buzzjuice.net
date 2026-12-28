@@ -2,10 +2,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-require_once __DIR__ . '/provider-interface.php';
 require_once __DIR__ . '/provider-factory.php';
-require_once __DIR__ . '/giphy.php';
-require_once __DIR__ . '/klipy.php';
 
 if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
     class Better_Messages_Gifs
@@ -24,7 +21,6 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
         public function __construct()
         {
             add_action( 'rest_api_init', array( $this, 'rest_api_init' ) );
-            add_action( 'bp_better_chat_settings_updated', array( $this, 'on_settings_updated' ) );
 
             add_filter( 'bp_better_messages_pre_format_message', array( $this, 'format_message' ), 9, 4 );
             add_filter( 'bp_better_messages_after_format_message', array( $this, 'after_format_message' ), 9, 4 );
@@ -36,7 +32,12 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
         }
 
         public function script_variables( $vars ){
-            $vars['gifs'] = ( $this->is_enabled() ? '1' : '0' );
+            $provider = Better_Messages_Gif_Provider_Factory::get_active();
+
+            $vars['gifs']             = ( $provider ? '1' : '0' );
+            $vars['gifsProvider']     = ( $provider ? $provider->get_provider_id() : '' );
+            $vars['gifsProviderName'] = ( $provider ? $provider->get_provider_name() : '' );
+
             return $vars;
         }
 
@@ -86,7 +87,21 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
 
             $thread_id = intval( $request->get_param( 'id' ) );
             $gif_id    = sanitize_text_field( (string) $request->get_param( 'gif_id' ) );
+            $temp_id   = sanitize_text_field( (string) $request->get_param( 'temp_id' ) );
+            $temp_time = sanitize_text_field( (string) $request->get_param( 'temp_time' ) );
             $user_id   = Better_Messages()->functions->get_current_user_id();
+
+            if ( ! empty( $temp_id ) ) {
+                $existing_message_id = Better_Messages_Rest_Api()->get_temp_id_message( $thread_id, $temp_id, $user_id );
+
+                if ( $existing_message_id > 0 ) {
+                    return array(
+                        'result'   => $existing_message_id,
+                        'redirect' => false,
+                        'update'   => Better_Messages_Rest_Api()->get_message_update( $thread_id, $existing_message_id ),
+                    );
+                }
+            }
 
             $gif = $provider->get_by_id( $gif_id, $user_id );
             if ( ! $gif || empty( $gif['mp4'] ) ) {
@@ -96,7 +111,7 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
             $poster = isset( $gif['poster'] ) ? esc_url( $gif['poster'] ) : '';
             $mp4    = esc_url( $gif['mp4'] );
 
-            $message  = '<span class="bpbm-gif">';
+            $message  = '<span class="bm-gif">';
             $message .= '<video preload="auto" muted playsinline="playsinline" loop="loop" poster="' . $poster . '">';
             $message .= '<source src="' . $mp4 . '" type="video/mp4">';
             $message .= '</video>';
@@ -107,7 +122,10 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
                 'thread_id'  => $thread_id,
                 'error_type' => 'wp_error',
                 'return'     => 'message_id',
+                'is_pending' => (int) Better_Messages()->moderation->is_moderation_enabled( $user_id, $thread_id, false ),
             );
+
+            Better_Messages_Rest_Api()->apply_temp_id( $args, $temp_id, $temp_time );
 
             $errors = array();
 
@@ -138,7 +156,7 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
             }
 
             if ( ! empty( $errors ) ) {
-                do_action( 'better_messages_on_message_not_sent', $thread_id, '', $errors );
+                do_action( 'better_messages_on_message_not_sent', $thread_id, $temp_id, $errors );
 
                 $redirect = 'redirect';
                 if ( count( $errors ) === 1 && isset( $errors['empty'] ) ) {
@@ -158,64 +176,22 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
             );
 
             if ( $sent && ! is_wp_error( $sent ) ) {
-                $result['update'] = Better_Messages_Rest_Api()->get_messages( $thread_id, array( $sent ) );
+                $result['update'] = Better_Messages_Rest_Api()->get_message_update( $thread_id, (int) $sent );
             }
 
             return $result;
         }
 
-        public function on_settings_updated( $settings )
-        {
-            $old = Better_Messages()->settings;
-
-            $gif_keys = array(
-                'gifsProvider',
-                'giphyApiKey', 'giphyContentRating', 'giphyLanguage',
-                'klipyApiKey', 'klipyLocale',
-            );
-
-            $changed = false;
-            foreach ( $gif_keys as $key ) {
-                $new_val = isset( $settings[ $key ] ) ? $settings[ $key ] : null;
-                $old_val = isset( $old[ $key ] ) ? $old[ $key ] : null;
-                if ( $new_val !== null && $new_val !== $old_val ) {
-                    $changed = true;
-                    break;
-                }
-            }
-
-            if ( $changed ) {
-                self::flush_cache();
-            }
-
-            $provider_id = isset( $settings['gifsProvider'] )
-                ? $settings['gifsProvider']
-                : Better_Messages_Gif_Provider_Factory::get_active_provider_id();
-
-            if ( $provider_id === 'disabled' ) {
-                return;
-            }
-
-            $provider = Better_Messages_Gif_Provider_Factory::create( $provider_id );
-            if ( $provider && ! empty( $provider->get_api_key() ) ) {
-                $provider->check_api_key();
-            }
-        }
-
         public static function flush_cache()
         {
-            global $wpdb;
-            $like = $wpdb->esc_like( '_transient_bm_gifs_' ) . '%';
-            $wpdb->query( $wpdb->prepare(
-                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-                $like,
-                $wpdb->esc_like( '_transient_timeout_bm_gifs_' ) . '%'
-            ) );
+            if ( function_exists( 'wordplus_pickers' ) && wordplus_pickers() ) {
+                wordplus_pickers()->flush_gif_cache();
+            }
         }
 
         public function format_message( $message, $message_id, $context, $user_id )
         {
-            if ( strpos( $message, '<span class="bpbm-gif">', 0 ) === 0 ) {
+            if ( strpos( $message, '<span class="bm-gif">', 0 ) === 0 ) {
                 if ( $context !== 'stack' ) {
                     return '%bpbmgif%';
                 }
@@ -225,7 +201,7 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
 
         public function after_format_message( $message, $message_id, $context, $user_id )
         {
-            $is_gif = strpos( $message, '<span class="bpbm-gif">', 0 ) === 0 || $message === '%bpbmgif%';
+            $is_gif = strpos( $message, '<span class="bm-gif">', 0 ) === 0 || $message === '%bpbmgif%';
 
             if ( ! $is_gif ) {
                 return $message;
@@ -239,7 +215,7 @@ if ( ! class_exists( 'Better_Messages_Gifs' ) ) {
                 return __( 'GIF', 'bp-better-messages' );
             }
 
-            return '<i class="bpbm-gifs-icon" title="' . __( 'GIF', 'bp-better-messages' ) . '"></i>';
+            return '<i class="bm-gifs-icon" title="' . __( 'GIF', 'bp-better-messages' ) . '"></i>';
         }
     }
 }

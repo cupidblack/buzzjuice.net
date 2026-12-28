@@ -1,0 +1,102 @@
+/* Shared SlimStat alerts retain their WordPress severity and dismiss controls. */
+.notice.slimstat-notice:not(.slimstat-pro-license-notice):not(.slimstat-release-notice){border:1px solid var(--ss-border,#e2e4e7);border-radius:8px;padding:12px 16px;box-shadow:none}
+.notice.slimstat-notice.is-dismissible:not(.slimstat-pro-license-notice):not(.slimstat-release-notice){padding-inline-end:48px}
+.notice.slimstat-notice.notice-warning:not(.slimstat-pro-license-notice){border-color:#e2c785;background:#fff8e5}
+.notice.slimstat-notice.notice-error:not(.slimstat-pro-license-notice){border-color:#e9b4ae;background:#fcebea}
+.notice.slimstat-notice.notice-success:not(.slimstat-pro-license-notice){border-color:#a7cdb5;background:#f0f8f3}
+.slimstat-notice p{unicode-bidi:plaintext}
+.slimstat-notice p a:not(.button),.slimstat-notice li a:not(.button){text-decoration:underline;text-underline-offset:2px}
+/* Report notices share the cards' edges instead of WordPress's default 15px inset. */
+.wrap-slimstat>.notice.slimstat-notice{margin:16px 0 20px}
+.wrap-slimstat>.notice.slimstat-notice>p{margin:0;padding:0}
+.wrap-slimstat>.notice.slimstat-notice>p+p{margin-top:8px}
+.rtl .wrap-slimstat>.notice.slimstat-notice>p{text-align:right}
+.wrap-slimstat>.notice.slimstat-notice .notice-dismiss{inset-inline:auto 2px;top:2px;width:44px;height:44px;padding:12px}
+/* A compact release update in the normal WordPress notice flow. */
+.notice.slimstat-release-notice{--ss-release-muted:#626571;--ss-release-tint:#fff0f2;position:relative;min-height:132px;box-sizing:border-box;padding:16px 20px;padding-inline-end:52px;border:1px solid #e3e3e9;border-color:oklch(91% .008 270);border-radius:8px;background:#fffefe;background:oklch(99.8% .002 10);color:#20212e;color:oklch(25% .025 270);box-shadow:none;overflow-wrap:anywhere}
+@supports(color:oklch(50% .1 12)){.notice.slimstat-release-notice{--ss-release-muted:oklch(46% .014 270);--ss-release-tint:oklch(96% .022 15)}}
+.slimstat-release-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading primary" "features secondary";align-items:center;gap:8px 24px}
+.slimstat-release-heading{grid-area:heading;display:flex;align-items:center;gap:12px;min-width:0}
+.slimstat-release-heading>div{min-width:0}
+.slimstat-release-mark{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:8px;background:var(--ss-release-tint);color:var(--ss-brand-900,#b31033)}
+.slimstat-release-mark .dashicons{width:24px;height:24px;font-size:24px}
+.slimstat-release-notice .slimstat-release-kicker{margin:0 0 4px;padding:0;color:var(--ss-brand-900,#b31033);font-size:12px;font-weight:600;line-height:18px}
+.slimstat-release-notice #slimstat-release-title{margin:0;padding:0;color:inherit;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-.3px}
+.slimstat-release-features{grid-area:features;display:flex;flex-wrap:wrap;gap:8px 24px;min-width:0;margin:0;padding:0;padding-inline-start:24px;list-style:none;font-size:13px;line-height:18px}
+.slimstat-release-features li{min-width:0;max-width:100%;margin:0}
+.slimstat-release-features .slimstat-release-feature-link{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding-inline:6px;margin-inline:-6px;color:inherit;text-decoration:none;border-radius:4px}
+.slimstat-release-feature-label{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.slimstat-release-feature-link:hover,.slimstat-release-feature-link:focus-visible,.slimstat-release-feature-link:active{background:var(--ss-release-tint);color:var(--ss-brand-900,#b31033)}
+.slimstat-release-feature-link>span:last-child{min-width:0}
+.slimstat-release-icon{flex:none;color:var(--ss-brand-900,#b31033);font-size:18px;width:20px;height:20px}
+.slimstat-release-feature-title{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-weight:600}
+.slimstat-release-badge{padding:1px 5px;border-radius:10px;background:var(--ss-release-tint);color:var(--ss-brand-900,#b31033);font-size:10px;font-weight:700;line-height:14px;letter-spacing:.4px;text-transform:uppercase}
+.slimstat-release-note{display:block;margin-top:1px;color:var(--ss-release-muted);font-size:12px;font-weight:400;line-height:17px}
+.slimstat-release-actions{display:contents}
+.slimstat-release-actions a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;box-sizing:border-box;font-size:13px;line-height:20px;white-space:normal;text-decoration:none}
+.slimstat-release-notice .slimstat-release-actions .slimstat-release-primary{grid-area:primary;justify-self:end;padding:10px 14px;border:1px solid #e2a5b0;border-color:oklch(80% .075 15);border-radius:5px;background:transparent;color:var(--ss-brand-900,#b31033);font-weight:600;text-decoration:none}
+.slimstat-release-actions .slimstat-release-secondary{grid-area:secondary;justify-self:end;padding-inline:6px;color:var(--ss-release-muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.slimstat-release-actions a:hover,.slimstat-release-actions a:active{color:var(--ss-brand-900,#b31033)}
+.slimstat-release-actions .slimstat-release-primary:hover{background:var(--ss-release-tint);border-color:var(--ss-brand-900,#b31033)}
+.slimstat-release-dismiss{position:absolute;inset-inline-end:4px;top:4px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:4px;background:transparent;color:var(--ss-release-muted);font-size:22px;cursor:pointer}
+.slimstat-release-dismiss:hover,.slimstat-release-dismiss:active{background:var(--ss-release-tint);color:var(--ss-brand-900,#b31033)}
+.slimstat-release-dismiss:disabled{opacity:.6;cursor:wait}
+.slimstat-release-notice a:focus-visible,.slimstat-release-dismiss:focus-visible{outline:2px solid var(--ss-focus,#2271b1);outline-offset:2px;box-shadow:none}
+.slimstat-release-status:empty{display:none}
+.slimstat-release-notice .slimstat-release-status{margin:8px 0 0;padding:0;color:var(--ss-brand-900,#b31033)}
+.rtl .slimstat-release-primary>span{transform:scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){.slimstat-release-primary>span{transition:transform .16s cubic-bezier(.25,1,.5,1)}.slimstat-release-primary:hover>span,.slimstat-release-primary:focus-visible>span{transform:translateX(3px)}.rtl .slimstat-release-primary:hover>span,.rtl .slimstat-release-primary:focus-visible>span{transform:translateX(-3px) scaleX(-1)}}
+@media(max-width:1279px){.slimstat-release-heading{gap:8px}.slimstat-release-mark{width:32px;height:32px}.slimstat-release-notice #slimstat-release-title{font-size:18px;line-height:24px}.slimstat-release-features{padding-inline-start:0;column-gap:14px}}
+@media(max-width:782px){.notice.slimstat-release-notice{padding:16px;padding-inline-end:46px}.slimstat-release-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "features" "actions";row-gap:12px}.slimstat-release-actions{grid-area:actions;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.slimstat-release-actions .slimstat-release-secondary{padding-inline:0}}
+@media(max-width:600px){.slimstat-release-notice .slimstat-release-kicker,.slimstat-release-features,.slimstat-release-actions a,.slimstat-release-note{font-size:14px}.slimstat-release-features{flex-direction:column;align-items:flex-start;gap:8px}.slimstat-release-note{line-height:20px}}
+@media(prefers-reduced-motion:reduce){.slimstat-release-notice *{animation:none;transition:none}}
+/* The AI Analysis page also uses this icon treatment. */
+.slimstat-ai-spark{display:inline-block;flex:none;font-size:22px;line-height:1;animation:slimstat-spark .5s cubic-bezier(.22,1,.36,1) .15s backwards;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+@keyframes slimstat-spark{from{opacity:0;transform:scale(.4) rotate(-40deg)}}
+@media (prefers-reduced-motion:reduce){.slimstat-ai-spark{transition:none;animation:none}}
+/* Locked Pro: a full tinted border instead of the 4px side stripe, led by the lock that names the problem. Red for a wrong key, amber otherwise.
+   Message and actions share a row when they fit; on a wrapped row the actions start under the text. */
+.notice.slimstat-pro-license-notice{--slimstat-tone:oklch(60% .13 70);position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-block:12px;padding-inline:52px 16px;border:1px solid oklch(86% .09 82);border-radius:8px;background:oklch(97.6% .03 88)}
+.notice-error.slimstat-pro-license-notice{--slimstat-tone:oklch(53% .19 27);border-color:oklch(84% .08 22);background:oklch(97.4% .017 22)}
+.slimstat-pro-license-notice>p{margin:0;padding:0}
+.slimstat-alert-content{flex:1 1 32em;min-width:0;max-inline-size:75ch;text-align:inherit;overflow-wrap:anywhere}
+.rtl .slimstat-alert-content{text-align:right}
+.rtl .slimstat-alert-content ul{direction:rtl}
+.slimstat-alert-content p{margin:0;padding:0;max-inline-size:75ch}
+.slimstat-alert-content ul{margin-block:12px 0;margin-inline:1.25em 0}
+.slimstat-alert-content li:last-child{margin-bottom:0}
+.slimstat-alert-content code{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+/* Keep the leading icon anchored to the first line, including long diagnostic lists. */
+.slimstat-pro-license-notice::before{content:"\f160";content:"\f160"/"";position:absolute;inset-inline-start:17px;top:16px;color:var(--slimstat-tone);font:20px/1 dashicons}
+.slimstat-pro-license-notice__actions{display:flex;flex-wrap:wrap;gap:8px}
+/* SlimStat screens have no .wrap, so WordPress's 15px notice inset would misalign it with the reports. */
+.wrap-slimstat .slimstat-pro-license-notice{margin:0 0 20px}
+.notice.slimstat-custom-db-notice{padding-inline-end:48px}
+.slimstat-pro-license-notice .notice-dismiss{inset-inline-end:2px;top:2px;width:40px;height:40px;padding:10px}
+@media(max-width:600px){.notice.slimstat-pro-license-notice{padding-inline-start:44px;gap:12px}.slimstat-pro-license-notice::before{inset-inline-start:12px}.slimstat-pro-license-notice__actions{flex-basis:100%}.slimstat-pro-license-notice__actions .button{min-height:44px;white-space:normal;text-align:center}.slimstat-pro-license-notice .notice-dismiss{width:44px;height:44px}}
+.slimstat-custom-db-notice::before{content:"\f17e";content:"\f17e"/""}
+.notice-info.slimstat-custom-db-notice,.notice-success.slimstat-custom-db-notice{--slimstat-tone:oklch(49% .08 235);border-color:oklch(84% .035 235);background:oklch(97.6% .012 235)}
+.slimstat-pro-adds .slimstat-upgrade-action,.wrap-slimstat .slimstat-upgrade-action{background:#bc2442;border-color:#bc2442;color:#fff7f9;white-space:normal;text-align:center}
+.slimstat-pro-adds .slimstat-upgrade-action:hover,.wrap-slimstat .slimstat-upgrade-action:hover{background:#98203a;border-color:#98203a;color:#fff7f9}
+.slimstat-preview{position:relative;overflow:hidden;width:100%;box-sizing:border-box;min-height:140px}
+.slimstat-preview__chart{display:flex;align-items:end;gap:8px;height:170px;padding:16px;filter:blur(5px);opacity:.45;pointer-events:none;user-select:none}
+.slimstat-preview__chart span{flex:1;background:#72aee6;border-radius:3px 3px 0 0;height:40%}
+.slimstat-preview__chart span:nth-child(3n){height:80%}.slimstat-preview__chart span:nth-child(3n + 1){height:55%}
+.slimstat-preview>.slimstat-pro-adds{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;background:rgb(255 255 255 / 72%);text-align:center}
+.slimstat-preview>.slimstat-pro-adds p{flex-basis:100%;max-width:none;margin:0 12px 8px}
+/* Report boxes break-all their paragraphs (admin.css); upsell copy must wrap at word boundaries. */
+[id^="slim_"] .slimstat-pro-adds p,[id^="slim_"] .slimstat-preview-caption{word-break:normal}
+.slimstat-locked-rows{display:grid;gap:14px;margin:16px 0;filter:blur(4px);opacity:.5;pointer-events:none;user-select:none}
+.slimstat-locked-rows span{display:block;height:18px;border-radius:3px;background:linear-gradient(90deg,#c3c4c7 0 38%,transparent 38% 52%,#9ec2e6 52% 72%,transparent 72% 80%,#c3c4c7 80%)}
+.slimstat-preview-caption{font-size:12px;color:#675961;text-align:center}
+@media(max-width:600px){.slimstat-preview__chart{height:190px}
+/* The fixed-height Real-time row would clip the locked overlay; let it grow instead. */
+.wrap-slimstat .live-analytics-container:has(.live-analytics-chart--locked),.wrap-slimstat .live-analytics-grid:has(.live-analytics-chart--locked),.wrap-slimstat .live-analytics-chart--locked{height:auto}}
+/* Reserve enough sidebar space for translated labels and enlarged text. */
+@media (min-width: 961px) {
+    body.slimstat-menu-fit:not(.folded) #adminmenu, body.slimstat-menu-fit:not(.folded) #adminmenuwrap, body.slimstat-menu-fit:not(.folded) #adminmenuback { width: var(--slimstat-menu-width, 160px); }
+    body.slimstat-menu-fit:not(.folded) #wpcontent, body.slimstat-menu-fit:not(.folded) #wpfooter { margin-inline-start: var(--slimstat-menu-width, 160px); }
+}
+@media (max-width: 782px) {
+    .slimstat-menu-fit.wp-responsive-open #adminmenuwrap, .slimstat-menu-fit.wp-responsive-open #adminmenu { width: max(190px, var(--slimstat-menu-width, 190px)); }
+}

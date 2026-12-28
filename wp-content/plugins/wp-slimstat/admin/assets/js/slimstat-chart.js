@@ -1,13 +1,45 @@
 var slimstatClosestPoint = false;
 document.addEventListener("DOMContentLoaded", function () {
-    var chartElements = document.querySelectorAll('[id^="slimstat_chart_data_"]');
+    // Chart data is only trusted when it sits in the markup the plugin prints:
+    // data element, then its legend container, then its canvas. A same-named element
+    // placed in post content has no such neighbours and is ignored.
+    function getChartDataElement(chartId) {
+        var candidates = document.querySelectorAll('[id^="slimstat_chart_data_"]');
+        for (var c = 0; c < candidates.length; c++) {
+            var candidate = candidates[c];
+            if (candidate.id !== "slimstat_chart_data_" + chartId) continue;
+            var legend = candidate.nextElementSibling;
+            // The comparison toggle is inserted between the data element and the legend once the chart renders.
+            while (legend && legend.classList.contains("slimstat-toggle-prev-datasets")) {
+                legend = legend.nextElementSibling;
+            }
+            var canvas = legend ? legend.nextElementSibling : null;
+            if (legend && legend.id === "slimstat-postbox-custom-legend_" + chartId && canvas && canvas.tagName === "CANVAS" && canvas.id === "slimstat_chart_" + chartId) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    function getChartDataElements() {
+        var found = [];
+        var candidates = document.querySelectorAll('[id^="slimstat_chart_data_"]');
+        for (var c = 0; c < candidates.length; c++) {
+            var chartId = candidates[c].id.replace("slimstat_chart_data_", "");
+            if (getChartDataElement(chartId) === candidates[c]) found.push(candidates[c]);
+        }
+        return found;
+    }
+
+    var chartElements = getChartDataElements();
     var charts = {};
     var GRANULARITY_STORAGE_KEY = "slimstat_chart_granularity";
 
     function reinitializeCharts(id) {
-        var updatedChartElements = document.querySelectorAll('[id^="slimstat_chart_data_' + id + '"]');
+        var updatedChartElements = [getChartDataElement(id)];
         for (var i = 0; i < updatedChartElements.length; i++) {
             var element = updatedChartElements[i];
+            if (!element) continue;
             var chartId = id;
             var existingChart = charts[chartId];
             if (existingChart && typeof existingChart.destroy === "function") {
@@ -76,7 +108,7 @@ document.addEventListener("DOMContentLoaded", function () {
             chartCanvas.style.minHeight = "180px";
         }
         var ctx = chartCanvas.getContext("2d");
-        var chart = createChart(ctx, labels, prevLabels, datasets, prevDatasets, totals, args.granularity, data.today, translations, daysBetween, chartId, chartType);
+        var chart = createChart(ctx, labels, prevLabels, datasets, prevDatasets, totals, args.granularity, data.today, translations, daysBetween, chartId, chartType, data.period_end);
         charts[chartId] = chart;
         renderCustomLegend(chart, chartId, datasets, prevDatasets, totals, translations);
     }
@@ -92,7 +124,11 @@ document.addEventListener("DOMContentLoaded", function () {
         var saved = null;
         try { saved = localStorage.getItem(GRANULARITY_STORAGE_KEY); } catch (e) {}
         if (saved && saved !== select.value) {
-            var option = select.querySelector('option[value="' + saved + '"]');
+            var option = null;
+            var savedOptions = select.options;
+            for (var so = 0; so < savedOptions.length; so++) {
+                if (savedOptions[so].value === saved) { option = savedOptions[so]; break; }
+            }
             if (option && !option.disabled) {
                 select.value = saved;
                 fetchChartData(chartId, saved);
@@ -109,7 +145,10 @@ document.addEventListener("DOMContentLoaded", function () {
             for (var i = 0; i < allSelects.length; i++) {
                 var otherSelect = allSelects[i];
                 if (otherSelect === select) continue;
-                var otherOption = otherSelect.querySelector('option[value="' + granularity + '"]');
+                var otherOption = null;
+                for (var oo = 0; oo < otherSelect.options.length; oo++) {
+                    if (otherSelect.options[oo].value === granularity) { otherOption = otherSelect.options[oo]; break; }
+                }
                 if (otherOption && !otherOption.disabled && otherSelect.value !== granularity) {
                     otherSelect.value = granularity;
                     var otherId = otherSelect.id.replace("slimstat_granularity_", "");
@@ -125,7 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function fetchChartData(chartId, granularity) {
-        var element = document.getElementById("slimstat_chart_data_" + chartId);
+        var element = getChartDataElement(chartId);
         var chartCanvas = document.getElementById("slimstat_chart_" + chartId);
         var inside = chartCanvas ? chartCanvas.closest(".inside") : null;
         var chartWrap = chartCanvas ? chartCanvas.closest(".slimstat-chart-wrap") : null;
@@ -151,6 +190,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         xhr.onreadystatechange = function () {
             if (xhr.readyState === 4) {
+                // A report refresh replaces these nodes while this response is in flight.
+                if (getChartDataElement(chartId) !== element || document.getElementById("slimstat_chart_" + chartId) !== chartCanvas) return;
                 if (xhr.status === 200) {
                     var result = JSON.parse(xhr.responseText);
                     if (!result.success) {
@@ -178,11 +219,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     var prevDatasets = prepareDatasets(prev_data2.datasets, chart_labels2, prev_data2.labels, null, true, chartType2);
 
                     // Destroy previous chart and create a new one to ensure correct tick callback
-                    var chartCanvas = document.getElementById("slimstat_chart_" + chartId);
                     var prevChart = charts[chartId];
                     if (prevChart) prevChart.destroy();
                     var ctx = chartCanvas.getContext("2d");
-                    var chart = createChart(ctx, labels, data2.prev_labels, datasets, prevDatasets, totals2, granularity, data2.today, translations2, days_between2, chartId, chartType2);
+                    var chart = createChart(ctx, labels, data2.prev_labels, datasets, prevDatasets, totals2, granularity, data2.today, translations2, days_between2, chartId, chartType2, data2.period_end);
                     charts[chartId] = chart;
 
                     renderCustomLegend(chart, chartId, datasets, prevDatasets, totals2, translations2);
@@ -194,14 +234,24 @@ document.addEventListener("DOMContentLoaded", function () {
                     element.dataset.chartLabels = JSON.stringify(chart_labels2);
                     element.dataset.translations = JSON.stringify(translations2);
 
-                    inside.removeChild(loadingIndicator);
+                    loadingIndicator.remove();
                     chartWrap.style.display = "block";
                 } else {
                     console.error("XHR error:", xhr.statusText);
                 }
             }
         };
+        // The report form can change after this chart was rendered. Let the server's
+        // normal filter parser read its current values; widgets keep their own scope.
+        var activeFilters = null;
+        if (document.getElementById("slimstat-filters-form") && typeof window.SlimStatGetFiltersForAjax === "function") {
+            activeFilters = window.SlimStatGetFiltersForAjax();
+            delete args.filters;
+        }
         var params = "action=" + encodeURIComponent("slimstat_fetch_chart_data") + "&nonce=" + encodeURIComponent(slimstat_chart_vars.nonce) + "&args=" + encodeURIComponent(JSON.stringify(args)) + "&granularity=" + encodeURIComponent(granularity);
+        Object.keys(activeFilters || {}).forEach(function (name) {
+            params += "&" + encodeURIComponent(name) + "=" + encodeURIComponent(activeFilters[name]);
+        });
         xhr.send(params);
     }
 
@@ -252,14 +302,16 @@ document.addEventListener("DOMContentLoaded", function () {
             (function (iCopy, labelTextCopy, valuesCopy, keyCopy) {
                 var color = colors[iCopy % colors.length];
                 var dataset = {
-                    label: isPrevious ? "Previous " + labelTextCopy : labelTextCopy,
+                    label: isPrevious ? wp.i18n.sprintf(slimstat_chart_vars.previous_series, labelTextCopy) : labelTextCopy,
                     key: keyCopy,
+                    isPrevious: isPrevious,
                     data: valuesCopy,
                     borderColor: color,
                     backgroundColor: chartType === "bar" ? color + "40" : "transparent",
                     borderWidth: isPrevious ? 1 : 2,
                     fill: chartType === "bar" ? true : false,
                     tension: chartType === "line" ? 0.3 : 0,
+                    cubicInterpolationMode: "monotone", // Smooth without overshooting: no dip below 0, no peak above the data (QA R11).
                     pointBorderColor: "transparent",
                     pointBackgroundColor: color,
                     pointBorderWidth: 2,
@@ -320,7 +372,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             for (var j = 0; j < ds.data.length; j++) {
                 var v = ds.data[j];
-                if (typeof v === "number" && v > 0) {
+                if (v !== null && Number.isFinite(Number(v)) && Number(v) !== 0) {
                     return false;
                 }
             }
@@ -328,7 +380,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return true;
     }
 
-    function createChart(ctx, labels, prevLabels, datasets, prevDatasets, total, unitTime, today, translations, daysBetween, chartId, chartType) {
+    function createChart(ctx, labels, prevLabels, datasets, prevDatasets, total, unitTime, today, translations, daysBetween, chartId, chartType, periodEnd) {
         var isRTL = document.documentElement.dir === "rtl" || document.body.classList.contains("rtl");
 
         var customCrosshair = {
@@ -354,25 +406,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 ctx2.beginPath();
                 ctx2.moveTo(pt.x, top);
                 ctx2.lineTo(pt.x, bottom);
-                ctx2.stroke();
-                ctx2.restore();
-            },
-        };
-        var emptyLine = {
-            id: "emptyLine",
-            afterDraw: function (chart) {
-                var opts = chart.options && chart.options.plugins && chart.options.plugins.emptyLine;
-                if (!opts || !opts.enabled) return;
-                var area = chart.chartArea;
-                if (!area) return;
-                var ctx2 = chart.ctx;
-                var y = (area.top + area.bottom) / 2;
-                ctx2.save();
-                ctx2.strokeStyle = opts.color || "#e8294c";
-                ctx2.lineWidth = 2;
-                ctx2.beginPath();
-                ctx2.moveTo(area.left, y);
-                ctx2.lineTo(area.right, y);
                 ctx2.stroke();
                 ctx2.restore();
             },
@@ -459,7 +492,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (labels.length <= maxTicks || uniqueTickIndexes.indexOf(index) !== -1) {
                 var label = this.getLabelForValue(value).replace(/'/g, "");
                 try {
-                    return slimstatGetLabel(label, false, unitTime, translations);
+                    return slimstatGetLabel(label, false, unitTime, translations, false, periodEnd);
                 } catch (e) {
                     console.warn("SlimStat: Error processing label:", label, e);
                     return label;
@@ -492,7 +525,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 data: labels.map(function () {
                     return 0;
                 }),
-                borderColor: "#e8294c",
+                borderColor: "#c3c4c7",
                 backgroundColor: "transparent",
                 borderWidth: 2,
                 fill: false,
@@ -530,8 +563,10 @@ document.addEventListener("DOMContentLoaded", function () {
             },
         };
 
-        if (isEmptyCurrent) {
-            yScale.min = -1;
+        // An empty period sits on a 0–1 axis: a flat grey line at zero, never an axis that
+        // dips to -1 under a red line that reads as an error (audit E1).
+        if (isEmptyCurrent && isAllZeroDatasets(prevDatasets)) {
+            yScale.min = 0;
             yScale.max = 1;
             yScale.ticks.stepSize = 1;
         }
@@ -579,10 +614,6 @@ document.addEventListener("DOMContentLoaded", function () {
                         titleColor: "#222",
                         bodyColor: "#222",
                     },
-                    emptyLine: {
-                        enabled: isEmptyCurrent,
-                        color: "#e8294c",
-                    },
                 },
                 scales: {
                     x: {
@@ -623,7 +654,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     mode: "index",
                 },
             },
-            plugins: [customCrosshair, emptyLine],
+            plugins: [customCrosshair],
         });
     }
 
@@ -636,8 +667,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (dataset.skipLegend) {
                     return;
                 }
-                var isPrevious = dataset.label.indexOf("Previous") !== -1;
-                if (isPrevious) {
+                if (dataset.isPrevious) {
                     return;
                 }
 
@@ -648,29 +678,32 @@ document.addEventListener("DOMContentLoaded", function () {
                 var legendItem = document.createElement("div");
                 legendItem.className = "slimstat-postbox-chart--item";
 
-                var html = "";
-                html += '<span class="slimstat-postbox-chart--item-label">' + dataset.label + "</span>";
-                html += '<span class="slimstat-postbox-chart--item--color" style="background-color: ' + dataset.borderColor + '"></span>';
-                html += '<span class="slimstat-postbox-chart--item-value">' + currentValue.toLocaleString() + "</span>";
+                var addSpan = function (className, text, style) {
+                    var span = document.createElement("span");
+                    span.className = className;
+                    if (text !== null) span.textContent = text;
+                    if (style) span.style.cssText = style;
+                    legendItem.appendChild(span);
+                };
+                addSpan("slimstat-postbox-chart--item-label", String(dataset.label));
+                addSpan("slimstat-postbox-chart--item--color", null, "background-color: " + dataset.borderColor);
+                addSpan("slimstat-postbox-chart--item-value", currentValue.toLocaleString());
                 if (totals.previous && totals.previous[key] != null) {
-                    html += '<span class="slimstat-postbox-chart--item--color" style="background-image: repeating-linear-gradient(to right, ' + dataset.borderColor + ", " + dataset.borderColor + ' 4px, transparent 0px, transparent 6px); background-size: auto 6px; height: 2px; margin-bottom: 0px; margin-left: 10px;"></span>';
-                    html += '<span class="slimstat-postbox-chart--item-value">' + previousValue.toLocaleString() + "</span>";
+                    addSpan("slimstat-postbox-chart--item--color", null, "background-image: repeating-linear-gradient(to right, " + dataset.borderColor + ", " + dataset.borderColor + " 4px, transparent 0px, transparent 6px); background-size: auto 6px; height: 2px; margin-bottom: 0px; margin-left: 10px;");
+                    addSpan("slimstat-postbox-chart--item-value", previousValue.toLocaleString());
                 }
-                legendItem.innerHTML = html;
 
                 legendItem.addEventListener("click", function () {
                     var currentMeta = chart.getDatasetMeta(index);
-                    var previousMeta = chart.getDatasetMeta(index + currentDatasets.length);
+                    var previousMeta = previousDatasets[index] ? chart.getDatasetMeta(index + currentDatasets.length) : null;
                     var togglePrevBtn = document.querySelector(".slimstat-toggle-prev-datasets.slimstat-postbox-chart--item-" + chartId);
                     var showPrevious = !!(togglePrevBtn && togglePrevBtn.classList.contains("active"));
 
                     currentMeta.hidden = !currentMeta.hidden;
                     legendItem.classList.toggle("slimstat-postbox-chart--item-hidden");
 
-                    if (showPrevious) {
-                        previousMeta.hidden = currentMeta.hidden;
-                    } else {
-                        previousMeta.hidden = true;
+                    if (previousMeta) {
+                        previousMeta.hidden = showPrevious ? currentMeta.hidden : true;
                     }
 
                     chart.update();
@@ -708,7 +741,11 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!togglePrevBtn.querySelector(".slimstat-tooltip-content")) {
             var tooltip = document.createElement("span");
             tooltip.className = "slimstat-tooltip-content";
-            tooltip.innerHTML = "<strong>" + translations.previous_period + "</strong><br>" + (translations.previous_period_tooltip || "Tap here to show/hide comparison.");
+            var tooltipTitle = document.createElement("strong");
+            tooltipTitle.textContent = String(translations.previous_period);
+            tooltip.appendChild(tooltipTitle);
+            tooltip.appendChild(document.createElement("br"));
+            tooltip.appendChild(document.createTextNode(String(translations.previous_period_tooltip || "Tap here to show/hide comparison.")));
             togglePrevBtn.appendChild(tooltip);
         }
 
@@ -719,7 +756,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             for (var di2 = 0; di2 < chart.data.datasets.length; di2++) {
                 var dataset2 = chart.data.datasets[di2];
-                if (dataset2.label.indexOf("Previous") !== -1) {
+                if (dataset2.isPrevious) {
                     var correspondingCurrentMeta = chart.getDatasetMeta(di2 - currentDatasets.length);
                     chart.getDatasetMeta(di2).hidden = previousVisible ? correspondingCurrentMeta.hidden : true;
                 }
@@ -740,20 +777,22 @@ document.addEventListener("DOMContentLoaded", function () {
             respectEndOfPeriod = false;
         }
         var date = new Date(dateInput);
-        var day = date.getDay();
+        var day = date.getUTCDay(); // Labels are UTC dates, as formatDate() prints them.
         var diff = (7 - startOfWeek + day) % 7;
-        var nextWeek = new Date(date.getTime() + (7 - diff) * 24 * 60 * 60 * 1000);
+        // The week's last day, not the next week's first: "Sep 14 - Sep 20", then "Sep 21 - ..." (QA R11).
+        var weekEnd = new Date(date.getTime() + (6 - diff) * 24 * 60 * 60 * 1000);
         if (respectEndOfPeriod) {
             var today2 = new Date(respectEndOfPeriod);
 
-            if (nextWeek.getTime() > today2.getTime()) {
+            if (weekEnd.getTime() > today2.getTime()) {
                 return new Date(respectEndOfPeriod);
             }
         }
-        return nextWeek;
+        return weekEnd;
     }
 
-    function slimstatGetLabel(label, long, unitTime, translations, justTranslation) {
+    function slimstatGetLabel(label, long, unitTime, translations, justTranslation, periodEnd) {
+        if (!label) return "";
         if (typeof long === "undefined") {
             long = true;
         }
@@ -832,11 +871,18 @@ document.addEventListener("DOMContentLoaded", function () {
         } else if (unitTime === "weekly") {
             var rawDate = (justTranslation || label).replace(/\//g, "-");
             var d2 = new Date(rawDate + "T00:00:00Z");
-            var weekEnd = getEndOfWeek(rawDate + "T00:00:00Z", slimstat_chart_vars.start_of_week, slimstat_chart_vars.end_date_string.replace(/\//g, "-").replace(" ", "T") + "Z");
+            var limit = slimstat_chart_vars.end_date_string;
+            if (periodEnd) limit = new Date(periodEnd * 1000).toISOString();
+            else if (limit) limit = limit.replace(/\//g, "-").replace(" ", "T") + "Z";
+            var weekEnd = getEndOfWeek(rawDate + "T00:00:00Z", slimstat_chart_vars.start_of_week, limit);
             var weekStart = formatDate(d2, { month: long ? "long" : "short", day: "numeric" });
             var weekEndFormatted = formatDate(weekEnd, { month: long ? "long" : "short", day: "numeric" });
 
-            return weekEndFormatted === weekStart ? weekStart : weekStart + " - " + weekEndFormatted;
+            var weekRange = weekEndFormatted === weekStart ? weekStart : weekStart + " - " + weekEndFormatted;
+            // The week in progress has fewer days in it than the rest; say so where its total is read.
+            var todayIso = new Date().toISOString().slice(0, 10);
+            var isThisWeek = long && rawDate <= todayIso && todayIso <= weekEnd.toISOString().slice(0, 10);
+            return isThisWeek ? weekRange + " (" + translations.now + ")" : weekRange;
         } else if (unitTime === "daily") {
             var rawDate2 = (justTranslation || label).replace(/\//g, "-");
             var d3 = new Date(rawDate2 + "T00:00:00Z");
@@ -888,13 +934,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function createTooltip(labels, prevLabels, translations, daysBetween, chartId) {
         return function (context) {
-            var unitTime = document.getElementById("slimstat_chart_data_" + chartId).dataset.granularity;
-            var data = JSON.parse(document.getElementById("slimstat_chart_data_" + chartId).getAttribute("data-data"));
+            var dataElement = getChartDataElement(chartId);
+            if (!dataElement) return;
+            var unitTime = dataElement.dataset.granularity;
+            var data = JSON.parse(dataElement.getAttribute("data-data"));
             prevLabels = data.prev_labels;
-            var tooltipEl = document.getElementById("chartjs-tooltip");
+            var tooltipEl = document.getElementById("slimstat-chartjs-tooltip");
             if (!tooltipEl) {
                 tooltipEl = document.createElement("div");
-                tooltipEl.id = "chartjs-tooltip";
+                tooltipEl.id = "slimstat-chartjs-tooltip";
                 tooltipEl.innerHTML = "<table></table>";
                 document.body.appendChild(tooltipEl);
             }
@@ -913,35 +961,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
             var titleLines = tooltip.title || [];
 
+            var escapeText = function (value) {
+                var node = document.createElement('span'); node.textContent = String(value); return node.innerHTML;
+            };
             var grouped = [];
-            for (var i = 0; i < tooltip.dataPoints.length; i++) {
-                var label = tooltip.body[i].lines[0].split(": ")[0];
-                var value = tooltip.body[i].lines[0].split(": ")[1];
-                if (label.indexOf("Previous ") === 0) continue;
-                var prevValue = null,
-                    prevDate = null;
-                for (var j = 0; j < tooltip.dataPoints.length; j++) {
-                    var prevLabel = tooltip.body[j].lines[0].split(": ")[0];
-                    if (prevLabel === "Previous " + label) {
-                        prevValue = tooltip.body[j].lines[0].split(": ")[1];
-                        prevDate = prevLabels[tooltip.dataPoints[j].dataIndex];
-                        break;
-                    }
-                }
-                grouped.push({ label: label, value: value, prevValue: prevValue, prevDate: prevDate });
-            }
+            tooltip.dataPoints.forEach(function (point, index) {
+                if (point.dataset.skipLegend || point.dataset.isPrevious) return;
+                var previous = tooltip.dataPoints.find(function (candidate) {
+                    return candidate.dataset.isPrevious && candidate.dataset.key === point.dataset.key;
+                });
+                grouped.push({
+                    label: escapeText(point.dataset.label), value: escapeText(point.formattedValue),
+                    prevValue: previous ? escapeText(previous.formattedValue) : null,
+                    prevDate: previous ? prevLabels[previous.dataIndex] : null,
+                    color: point.dataset.borderColor || tooltip.labelColors[index].borderColor
+                });
+            });
+            // A hidden/missing current series must not hide a visible comparison.
+            tooltip.dataPoints.forEach(function (point) {
+                if (!point.dataset.isPrevious || tooltip.dataPoints.some(function (candidate) {
+                    return !candidate.dataset.isPrevious && candidate.dataset.key === point.dataset.key;
+                })) return;
+                grouped.push({label: escapeText(point.dataset.label), value: escapeText(point.formattedValue),
+                    prevValue: null, prevDate: null, date: prevLabels[point.dataIndex], color: point.dataset.borderColor});
+            });
 
             var innerHtml = "<thead>";
             for (var t = 0; t < titleLines.length; t++) {
                 var title = titleLines[t];
-                innerHtml += '<tr><th style="font-weight: bold; font-size: 14px; padding-bottom: 6px; text-align: left;">' + slimstatGetLabel(title.replace(/'/g, ""), true, unitTime, translations) + "</th></tr>";
+                innerHtml += '<tr><th style="font-weight: bold; font-size: 14px; padding-bottom: 6px; text-align: left;">' + slimstatGetLabel(title.replace(/'/g, ""), true, unitTime, translations, false, data.period_end) + "</th></tr>";
             }
             innerHtml += "</thead><tbody>";
 
             for (var g = 0; g < grouped.length; g++) {
                 var item = grouped[g];
-                var color = tooltip.labelColors[g];
-                innerHtml += '<tr data-index="' + g + '" class="slimstat-postbox-chart--item"><td><div class="slimstat-postbox-chart--item--color" style="background-color: ' + color.backgroundColor + '; margin-bottom: 3px; margin-right: 10px;"></div><span class="tooltip-item-title">' + item.label + '</span>: <span class="tooltip-item-content">' + item.value + "</span>";
+                var color = { backgroundColor: item.color };
+                innerHtml += '<tr data-index="' + g + '" class="slimstat-postbox-chart--item"><td><div class="slimstat-postbox-chart--item--color" style="background-color: ' + color.backgroundColor + '; margin-bottom: 3px; margin-right: 10px;"></div><span class="slimstat-tooltip-item-title">' + item.label + '</span>: <span class="slimstat-tooltip-item-content">' + item.value + "</span>";
+                if (item.date) innerHtml += ' <span class="slimstat-postbox-chart--item--prev">' + slimstatGetLabel(item.date, true, unitTime, translations, false, data.previous_end) + '</span>';
                 if (item.prevValue !== null && item.prevDate) {
                     var hex = color.backgroundColor.replace("#", "");
                     var rgb = hex
@@ -950,7 +1006,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             return parseInt(x, 16);
                         })
                         .join(",");
-                    innerHtml += '<br><span class="slimstat-postbox-chart--item--color" style="display:inline-block;width:18px;height:2px;background-image:repeating-linear-gradient(to right, rgba(' + rgb + ",0.7), rgba(" + rgb + ',0.7) 4px, transparent 0px, transparent 6px);background-size:auto 6px;opacity:1;margin-bottom:0px;margin-left:0px;vertical-align:middle;"></span> <span class="tooltip-item-title" style="font-size:12px;opacity:.7;">' + slimstatGetLabel(item.prevDate, false, unitTime, translations) + ': </span><span class="tooltip-item-content" style="font-size:12px;opacity:.7;">' + item.prevValue + "</span>";
+                    innerHtml += '<br><span class="slimstat-postbox-chart--item--color" style="display:inline-block;width:18px;height:2px;background-image:repeating-linear-gradient(to right, rgba(' + rgb + ",0.7), rgba(" + rgb + ',0.7) 4px, transparent 0px, transparent 6px);background-size:auto 6px;opacity:1;margin-bottom:0px;margin-left:0px;vertical-align:middle;"></span> <span class="slimstat-tooltip-item-title" style="font-size:12px;opacity:.7;">' + slimstatGetLabel(item.prevDate, false, unitTime, translations, false, data.previous_end) + ': </span><span class="slimstat-tooltip-item-content" style="font-size:12px;opacity:.7;">' + item.prevValue + "</span>";
                 }
                 innerHtml += "</td></tr>";
             }

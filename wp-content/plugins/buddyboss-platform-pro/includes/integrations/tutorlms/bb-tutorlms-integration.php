@@ -163,6 +163,11 @@ class BB_TutorLMS_Integration extends BP_Integration {
 	 */
 	public function setup_admin_integration_tab() {
 
+		// @todo: Remove after 3 release. Settings 2.0 handles settings via React admin.
+		if ( function_exists( 'bb_register_feature' ) ) {
+			return;
+		}
+
 		require_once trailingslashit( bb_platform_pro()->integration_dir ) . $this->id . '/bb-tutorlms-admin-tab.php';
 
 		new BB_TutorLMS_Admin_Integration_Tab(
@@ -182,7 +187,11 @@ class BB_TutorLMS_Integration extends BP_Integration {
 	 * @since 2.4.40
 	 */
 	public function setup_actions() {
-		add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		// @todo: Remove after 3 release. Legacy admin enqueue for old Group Admin metabox (Select2 course selector). - Start
+		if ( ! function_exists( 'bb_register_feature' ) ) {
+			add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		}
+		// @todo: Remove after 3 release. Legacy admin enqueue for old Group Admin metabox (Select2 course selector). - End
 		add_action( 'bp_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
 		add_action( 'bp_setup_cache_groups', array( $this, 'setup_cache_groups' ), 10 );
 		parent::setup_actions();
@@ -194,6 +203,7 @@ class BB_TutorLMS_Integration extends BP_Integration {
 	 * @since 2.4.40
 	 */
 	public function enqueue_scripts_styles() {
+		// @todo: Remove after 3 release. Add screen guard — legacy admin enqueue loads on all admin pages.
 		$min     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 		$rtl_css = is_rtl() ? '-rtl' : '';
 		wp_enqueue_style( 'bb-tutorlms-admin', bb_tutorlms_integration_url( '/assets/css/bb-tutorlms-admin' . $rtl_css . $min . '.css' ), false, buddypress()->version );

@@ -13,13 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WC_customer_email_verification_preview class.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class WC_Customer_Email_Verification_Preview_Pro {
 
 	/**
 	 * Get the class instance
 	 *
 	 * @since  1.0.0
-	 * @return customer-email-verification-for-woocommerce
+	 * @return WC_Customer_Email_Verification_Preview_Pro
 	*/
 	public static function get_instance() {
 
@@ -66,7 +67,8 @@ class WC_Customer_Email_Verification_Preview_Pro {
 	 * Include front js and css
 	*/
 	public function cev_pro_front_styles() {
-		$action = ( isset( $_REQUEST['action'] ) ? wc_clean( $_REQUEST['action'] ) : '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only front-preview action selector; no state change.
+		$action = ( isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : '' );
 		
 		if ( 'preview_cev_verification_lightbox' == $action ) {
 			wp_enqueue_style( 'cev_front_style' );
@@ -76,12 +78,13 @@ class WC_Customer_Email_Verification_Preview_Pro {
 	* CEV Page preview
 	*/
 	public static function preview_cev_page() {
-		$action = ( isset( $_REQUEST['action'] ) ? wc_clean( $_REQUEST['action'] ) : '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only front-preview action selector; no state change.
+		$action = ( isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : '' );
 		if ( 'preview_cev_verification_lightbox' != $action ) {
 			return;
 		}
 		wp_head();
-		include 'customizer/views/preview_cev_popup_page.php';
+		include cev_pro()->get_plugin_path() . '/includes/customizer/preview/preview_cev_popup_page.php';
 		get_footer();
 		exit;
 	}
@@ -135,7 +138,8 @@ class WC_Customer_Email_Verification_Preview_Pro {
 	*/
 	public function cev_pro_front_styles_guest_user() {
 					
-		$action = ( isset( $_REQUEST['action']) ? wc_clean( $_REQUEST['action'] ) : '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only front-preview action selector; no state change.
+		$action = ( isset( $_REQUEST['action']) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : '' );
 		
 		if ( 'guest_user_preview_cev_verification_lightbox' == $action ) {
 			wp_enqueue_style( 'cev_front_style' );
@@ -146,7 +150,8 @@ class WC_Customer_Email_Verification_Preview_Pro {
 	* CEV Page preview
 	*/
 	public static function preview_cev_page_guest_user() {
-		$action = ( isset( $_REQUEST['action'] ) ? wc_clean( $_REQUEST['action'] ) : '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only front-preview action selector; no state change.
+		$action = ( isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : '' );
 		if ( 'guest_user_preview_cev_verification_lightbox' != $action ) {
 			return;
 		}

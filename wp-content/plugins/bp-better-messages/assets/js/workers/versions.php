@@ -1,2 +1,2 @@
 <?php
-return array('bmdb-shared'=>'10610c3d','bmdb'=>'8a157507','transcode-ffmpeg-worker'=>'3b1fc4b2','transcode-ffmpeg'=>'d31c2044','transcode-heif'=>'af24dcc3','transcoder'=>'16607da3');
+return array('bmdb-shared'=>'1fc8d95c','bmdb'=>'ec1d46f3','transcode-ffmpeg-worker'=>'de6e5f21','transcode-ffmpeg'=>'749633fe','transcode-heif'=>'1adfa8ba','transcoder'=>'e3064bd1');

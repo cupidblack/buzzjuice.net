@@ -256,6 +256,28 @@ if ( ! function_exists( 'mycred_init_woo_gateway' ) ) :
 			}
 
 			/**
+			 * Parse template tags in the gateway title shown at checkout.
+			 */
+			public function get_title() {
+				$title = parent::get_title();
+				if ( isset( $this->mycred ) && is_object( $this->mycred ) ) {
+					$title = $this->mycred->template_tags_general( $title );
+				}
+				return $title;
+			}
+
+			/**
+			 * Parse template tags in the gateway description shown at checkout.
+			 */
+			public function get_description() {
+				$description = parent::get_description();
+				if ( isset( $this->mycred ) && is_object( $this->mycred ) ) {
+					$description = $this->mycred->template_tags_general( $description );
+				}
+				return $description;
+			}
+
+			/**
 			 * Use Exchange
 			 * Checks to see if exchange is needed.
 			 * @since 0.1
@@ -512,6 +534,12 @@ add_action( 'after_setup_theme', 'mycred_init_woo_gateway' );
  */
 if ( ! function_exists( 'mycred_register_woo_gateway' ) ) :
 	function mycred_register_woo_gateway( $methods ) {
+
+		if ( function_exists( 'mycred_woo_plus_gateway_active' ) && mycred_woo_plus_gateway_active() ) {
+			if ( ! defined( 'SHOW_MYCRED_IN_WOOCOMMERCE' ) || ! SHOW_MYCRED_IN_WOOCOMMERCE ) {
+				return $methods;
+			}
+		}
 
 		$methods[] = 'WC_Gateway_myCRED';
 		return $methods;

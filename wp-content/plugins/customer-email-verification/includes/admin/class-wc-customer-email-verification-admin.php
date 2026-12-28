@@ -1,11 +1,12 @@
 <?php
 /**
- * Admin Class for Customer Email Verification
+ * Admin Class for Customer Email Verification (PRO Version)
  *
  * Handles all admin-related functionality including menu registration,
- * page rendering, settings management, and user verification checks.
+ * page rendering, settings management, user verification checks, and
+ * subscription/license validation for the PRO version.
  *
- * @package Customer_Email_Verification
+ * @package Customer_Email_Verification_Pro
  * @since 1.0.0
  */
 
@@ -17,9 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC_Customer_Email_Verification_Admin_Pro Class
  *
  * Main admin class that manages the WordPress admin interface for the
- * Customer Email Verification plugin. This class handles menu registration,
- * page rendering, settings retrieval, and user verification status checks.
+ * Customer Email Verification PRO plugin. This class handles menu registration,
+ * page rendering, settings retrieval, user verification status checks, and
+ * subscription/license validation.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class WC_Customer_Email_Verification_Admin_Pro {
 
 	/**
@@ -97,6 +100,7 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 * @return void
 	 */
 	public function init() {
+
 		// Initialize related admin classes.
 		$this->initialize_admin_classes();
 
@@ -105,6 +109,9 @@ class WC_Customer_Email_Verification_Admin_Pro {
 
 		// Register filters.
 		add_filter( 'cev_verification_code_length', array( $this, 'cev_verification_code_length_callback' ), 10, 1 );
+
+		// Add custom settings data for Zorem tracking.
+		add_filter( 'zorem_tracking_data', array( $this, 'get_settings_data' ) );
 	}
 
 	/**
@@ -130,6 +137,11 @@ class WC_Customer_Email_Verification_Admin_Pro {
 		if ( class_exists( 'CEV_Pro_Admin_Notice' ) ) {
 			CEV_Pro_Admin_Notice::get_instance();
 		}
+
+		// Initialize plugin review notice class.
+		if ( class_exists( 'CEV_Pro_Review_Notice' ) ) {
+			CEV_Pro_Review_Notice::get_instance();
+		}
 	}
 
 	/**
@@ -143,6 +155,7 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 */
 	private function register_admin_body_class_filter() {
 		// Only add filter if we're on the settings page.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only admin-page check; no state change.
 		$current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
 
 		if ( self::PAGE_SLUG === $current_page ) {
@@ -154,12 +167,14 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 * Registers a custom submenu under the WooCommerce menu.
 	 *
 	 * Adds a new submenu page under WooCommerce in the WordPress admin
-	 * for managing email verification settings.
+	 * for managing email verification settings. Menu is always shown,
+	 * but redirects to license page if license is not active.
 	 *
 	 * @since 1.0.0
 	 * @return void
 	 */
 	public function add_email_verification_submenu() {
+		// Always add the menu item - redirect logic in render_email_verification_page handles license check.
 		add_submenu_page(
 			'woocommerce', // Parent menu slug.
 			__( 'Customer Verification', 'customer-email-verification' ), // Page title.
@@ -175,6 +190,7 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 *
 	 * Displays the admin interface with tabs, breadcrumbs, and includes
 	 * the necessary view files for settings and user management.
+	 * Includes subscription status checks for PRO version.
 	 *
 	 * @since 1.0.0
 	 * @return void
@@ -193,17 +209,15 @@ class WC_Customer_Email_Verification_Admin_Pro {
 		$plugin_instance = cev_pro();
 		$plugin_path     = $plugin_instance->get_plugin_path();
 
-		// Include page header template.
-		$header_path = $plugin_path . '/includes/admin/views/page-header.php';
-		if ( file_exists( $header_path ) ) {
-			include $header_path;
-		}
+		// Include the page layout (the ZUI shell). It pulls in the
+		// header/tabs partial itself, inside the .zui-scope wrapper, so the
+		// design tokens resolve for the header too.
+		$admin_instance = $this;
 
 		// Include page layout template.
-		$layout_path = $plugin_path . '/includes/admin/views/page-layout.php';
-		if ( file_exists( $layout_path ) ) {
-			$admin_instance = $this;
-			include $layout_path;
+		$page_layout_path = $plugin_path . '/includes/admin/views/page-layout.php';
+		if ( file_exists( $page_layout_path ) ) {
+			include $page_layout_path;
 		}
 	}
 
@@ -217,6 +231,7 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 * @return string The current tab slug.
 	 */
 	private function get_current_tab() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Read-only active-tab selector; no state change.
 		$tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : self::DEFAULT_TAB;
 		return $tab;
 	}
@@ -234,7 +249,7 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	private function get_breadcrumb_text( $tab ) {
 		$breadcrumb_map = array(
 			'unverified-users' => __( 'Unverified Users', 'customer-email-verification' ),
-			'add-ons'          => __( 'Go Pro', 'customer-email-verification' ),
+			'analytics'        => __( 'Analytics', 'customer-email-verification' ),
 		);
 
 		return isset( $breadcrumb_map[ $tab ] ) ? $breadcrumb_map[ $tab ] : __( 'Settings', 'customer-email-verification' );
@@ -244,11 +259,12 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 * Retrieve tab configuration for the Email Verification menu.
 	 *
 	 * Returns an array of tab settings used to display menu tabs
-	 * in the WordPress admin area. Each tab includes configuration
-	 * for title, visibility, CSS classes, and data attributes.
+	 * in the WordPress admin area. The Woo Marketplace build has no
+	 * license tab — licensing is handled by WC itself, so we always
+	 * show every feature tab.
 	 *
 	 * @since 1.0.0
-	 * @return array Tab configuration data with keys: setting_tab, customize, user_tab.
+	 * @return array Tab configuration data.
 	 */
 	public function get_cev_tab_settings_data() {
 		$setting_data = array(
@@ -275,12 +291,25 @@ class WC_Customer_Email_Verification_Admin_Pro {
 			),
 
 			// Unverified Users tab configuration.
+			// (Maintenance lives inside this tab as a sub-tab.)
 			'user_tab'     => array(
 				'title'      => __( 'Unverified Users', 'customer-email-verification' ),
 				'show'       => true,
 				'class'      => 'cev_tab_label',
 				'data-tab'   => 'unverified-users',
 				'data-label' => __( 'Unverified Users', 'customer-email-verification' ),
+				'name'       => 'tabs',
+			),
+
+			// Analytics tab — verification activity dashboard
+			// (signups, verification rate, blocked spam, top blocked
+			// domains, signup→verify funnel, date-range picker).
+			'analytics_tab' => array(
+				'title'      => __( 'Analytics', 'customer-email-verification' ),
+				'show'       => true,
+				'class'      => 'cev_tab_label',
+				'data-tab'   => 'analytics',
+				'data-label' => __( 'Analytics', 'customer-email-verification' ),
 				'name'       => 'tabs',
 			),
 		);
@@ -302,16 +331,29 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	}
 
 	/**
-	 * Retrieves settings data for new email verification configurations.
+	 * Retrieves settings data for the Signup Verification section.
 	 *
 	 * Delegates to the settings class to get the configuration options
-	 * for email verification settings.
+	 * for signup verification settings.
 	 *
 	 * @since 1.0.0
-	 * @return array Array of configuration options for email verification.
+	 * @return array Array of configuration options for signup verification.
 	 */
-	public function get_cev_settings_data_new() {
-		return $this->get_settings()->get_cev_settings_data_new();
+	public function get_cev_signup_verification_settings_data() {
+		return $this->get_settings()->get_cev_signup_verification_settings_data();
+	}
+
+	/**
+	 * Retrieves settings data for the Checkout Verification section.
+	 *
+	 * Delegates to the settings class to get the configuration options
+	 * for checkout verification settings.
+	 *
+	 * @since 1.0.0
+	 * @return array Array of configuration options for checkout verification.
+	 */
+	public function get_cev_checkout_verification_settings_data() {
+		return $this->get_settings()->get_cev_checkout_verification_settings_data();
 	}
 
 	/**
@@ -336,6 +378,97 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 */
 	public function get_cev_settings_data_login_otp() {
 		return $this->get_settings()->get_cev_settings_data_login_otp();
+	}
+
+	/**
+	 * Retrieves the settings data for the Spam Protection section
+	 * (disposable email blocking + MX record validation).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for Spam Protection.
+	 */
+	public function get_cev_spam_protection_settings_data() {
+		return $this->get_settings()->get_cev_spam_protection_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the Advanced section
+	 * (Paid-Order Gatekeeping, etc.).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for Advanced.
+	 */
+	public function get_cev_advanced_settings_data() {
+		return $this->get_settings()->get_cev_advanced_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the Conditional Verification section
+	 * (require OTP only for flagged product categories).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for Conditional Verification.
+	 */
+	public function get_cev_conditional_verification_settings_data() {
+		return $this->get_settings()->get_cev_conditional_verification_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the Two-Factor Authentication section
+	 * (role-based 2FA enforcement policy).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for 2FA.
+	 */
+	public function get_cev_2fa_settings_data() {
+		return $this->get_settings()->get_cev_2fa_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the Maintenance section
+	 * (auto-cleanup of stale unverified records, etc.).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for Maintenance.
+	 */
+	public function get_cev_maintenance_settings_data() {
+		return $this->get_settings()->get_cev_maintenance_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the User Cleanup section
+	 * (auto-delete unverified WP user accounts — Task 5c).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for User Cleanup.
+	 */
+	public function get_cev_user_cleanup_settings_data() {
+		return $this->get_settings()->get_cev_user_cleanup_settings_data();
+	}
+
+	/**
+	 * Retrieves the settings data for the Re-engagement Reminder section
+	 * (Task 5d — automated reminder emails to unverified users).
+	 *
+	 * Delegates to the settings class.
+	 *
+	 * @since 2.10.0
+	 * @return array Array of form field definitions for Re-engagement.
+	 */
+	public function get_cev_reengagement_settings_data() {
+		return $this->get_settings()->get_cev_reengagement_settings_data();
 	}
 
 	/**
@@ -383,8 +516,8 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	 * @param array $fields Settings fields array to render.
 	 * @return void
 	 */
-	public function render_settings_fields( $fields ) {
-		$this->get_settings()->render_settings_fields( $fields );
+	public function render_settings_fields( $fields, $wrap_card = true ) {
+		$this->get_settings()->render_settings_fields( $fields, $wrap_card );
 	}
 
 	/**
@@ -423,9 +556,9 @@ class WC_Customer_Email_Verification_Admin_Pro {
 		$plugin_path     = $plugin_instance->get_plugin_path();
 
 		// Include login form resend link template.
-		$template_path = $plugin_path . '/includes/login-authentication/views/login-form-resend-link.php';
-		if ( file_exists( $template_path ) ) {
-			include $template_path;
+		$resend_link_path = $plugin_path . '/includes/login-authentication/views/login-form-resend-link.php';
+		if ( file_exists( $resend_link_path ) ) {
+			include $resend_link_path;
 		}
 	}
 
@@ -485,5 +618,94 @@ class WC_Customer_Email_Verification_Admin_Pro {
 	public function cev_verification_code_length_callback( $length ) {
 		// Return the length as-is (can be modified by other filters).
 		return $length;
+	}
+
+	/**
+	 * Get settings data for Zorem tracking.
+	 *
+	 * Collects all plugin settings and formats them for tracking/analytics purposes.
+	 * This data is used by the Zorem tracking system to monitor plugin usage.
+	 *
+	 * @since 1.0.0
+	 * @param array $data Existing tracking data array.
+	 * @return array Updated tracking data with plugin settings.
+	 */
+	public function get_settings_data( $data ) {
+		$data['settings'] = array(
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Array key in the tracking-data payload, not a DB meta query.
+			'meta_key'      => 'cev_pro_settings',
+			'settings_data' => array(
+				'cev_enable_email_verification'                => array(
+					'label' => __( 'Enable Signup Verification', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification', 1 ),
+				),
+				'cev_enable_email_verification_checkout'       => array(
+					'label' => __( 'Enable Checkout Verification', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ),
+				),
+				'cev_enable_email_verification_free_orders'    => array(
+					'label' => __( 'Require checkout verification only for free orders', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_free_orders', 0 ),
+				),
+				'cev_verification_type'                        => array(
+					'label' => __( 'Verification type', 'customer-email-verification' ),
+					'value' => get_option( 'cev_verification_type', 'otp' ),
+				),
+				'cev_verification_code_length'                  => array(
+					'label' => __( 'OTP length', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_verification_code_length', '1' ),
+				),
+				'cev_verification_code_expiration'              => array(
+					'label' => __( 'OTP expiration', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_verification_code_expiration', 'never' ),
+				),
+				'cev_redirect_limit_resend'                     => array(
+					'label' => __( 'Verification email resend limit', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_redirect_limit_resend', '1' ),
+				),
+				'cev_resend_limit_message'                     => array(
+					'label' => __( 'Resend limit message', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_resend_limit_message', __( 'Too many attempts, please contact us for further assistance', 'customer-email-verification' ) ),
+				),
+				'cev_verification_success_message'              => array(
+					'label' => __( 'Email verification success message', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_verification_success_message', __( 'Your email is verified!', 'customer-email-verification' ) ),
+				),
+				'cev_skip_verification_for_selected_roles'      => array(
+					'label' => __( 'Skip email verification for the selected user roles', 'customer-email-verification' ),
+					'value' => get_option( 'cev_skip_verification_for_selected_roles', array() ),
+				),
+				'cev_enable_login_authentication'               => array(
+					'label' => __( 'Enable Login Authentication', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_enable_login_authentication', 1 ),
+				),
+				'cev_require_otp_every_login'                   => array(
+					'label' => __( 'Require OTP on every login', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_require_otp_every_login', 0 ),
+				),
+				'enable_email_otp_for_account'                 => array(
+					'label' => __( 'Require OTP verification for unrecognized login', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'enable_email_otp_for_account', 1 ),
+				),
+				'enable_email_auth_for_new_device'             => array(
+					'label' => __( 'Login from a new device', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'enable_email_auth_for_new_device', 1 ),
+				),
+				'enable_email_auth_for_new_location'           => array(
+					'label' => __( 'Login from a new location', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'enable_email_auth_for_new_location', 1 ),
+				),
+				'enable_email_auth_for_login_time'             => array(
+					'label' => __( 'Last login more than', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'enable_email_auth_for_login_time', 1 ),
+				),
+				'cev_last_login_more_then_time'                 => array(
+					'label' => __( 'Last Login more than Time', 'customer-email-verification' ),
+					'value' => cev_pro()->function->cev_pro_admin_settings( 'cev_last_login_more_then_time', '15' ),
+				),
+			),
+		);
+
+		return $data;
 	}
 }

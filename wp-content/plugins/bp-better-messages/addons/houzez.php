@@ -270,7 +270,7 @@ if ( ! class_exists( 'Better_Messages_Houzez' ) ) {
 			if ( $viewer_id <= 0 || ! in_array( $viewer_id, $participants, true ) ) return $thread_item;
 			if ( $primary_agent_user_id > 0 && $viewer_id === $primary_agent_user_id ) return $thread_item;
 
-			if ( $this->viewer_is_on_agent_side( $viewer_id, $persona_user_id ) ) {
+			if ( $include_personal && $this->viewer_is_on_agent_side( $viewer_id, $persona_user_id ) ) {
 				$thread_item['threadInfo'] .= $this->persona_banner_html( $display_post_id, $display_type );
 			}
 
@@ -298,13 +298,6 @@ if ( ! class_exists( 'Better_Messages_Houzez' ) ) {
 			return (bool) array_intersect( $viewer_data->roles, self::$REALTOR_TYPES );
 		}
 
-		/**
-		 * Validate that $post_id is a published CPT of $expected_type and build
-		 * the shared { name, url, avatar? } payload used by participantOverrides,
-		 * the rewrite_agent_user_item filter, and the "Chatting as X" banner.
-		 *
-		 * Returns null when the CPT is missing, trashed, or the wrong type.
-		 */
 		private function realtor_display( $post_id, $expected_type ) {
 			$post = get_post( $post_id );
 			if ( ! $post || $post->post_type !== $expected_type || $post->post_status !== 'publish' ) return null;
@@ -381,12 +374,6 @@ if ( ! class_exists( 'Better_Messages_Houzez' ) ) {
 				. '</div>';
 		}
 
-		/**
-		 * Resolve a property's "primary" realtor — the first published houzez_agent
-		 * referenced in `fave_agents`, falling back to the property's
-		 * `fave_property_agency`. Returns array( int $post_id, string $type ) or
-		 * array( 0, '' ) when nothing valid is found.
-		 */
 		private function get_property_primary_realtor( $property_id ) {
 			$agents = (array) get_post_meta( $property_id, 'fave_agents', false );
 			foreach ( $agents as $agent_post_id ) {
@@ -1184,15 +1171,16 @@ body.page-bm-houzez-live-chat .dashboard-right > .dashboard-topbar {
 	height: 100%;
 	min-height: 0;
 }
-.dashboard-content.bm-houzez-dashboard-live-chat .bp-messages-wrap,
-.dashboard-content.bm-houzez-dashboard-live-chat .bp-messages-wrap-main {
+.dashboard-content.bm-houzez-dashboard-live-chat .bm-wrap,
+.dashboard-content.bm-houzez-dashboard-live-chat .bm-wrap-main,
+.dashboard-content.bm-houzez-dashboard-live-chat .bm-card {
 	border: none !important;
 	border-radius: 0 !important;
 	box-shadow: none !important;
 	height: 100% !important;
 }
-.dashboard-content.bm-houzez-dashboard-live-chat .bp-messages-wrap-main .bp-messages-wrap:not(.bp-messages-full-screen, .bp-messages-mobile),
-.dashboard-content.bm-houzez-dashboard-live-chat .bp-messages-wrap-main .bp-messages-threads-wrapper {
+.dashboard-content.bm-houzez-dashboard-live-chat .bm-wrap-main .bm-wrap:not(.bm-full-screen, .bm-mobile),
+.dashboard-content.bm-houzez-dashboard-live-chat .bm-wrap-main .bm-threads-wrapper {
 	height: 100% !important;
 }
 .bm-houzez-property-button-wrap.bm-houzez-mobile-sticky {
@@ -1277,6 +1265,7 @@ body.page-bm-houzez-live-chat .dashboard-right > .dashboard-topbar {
 	padding: 10px 12px;
 	background: #f7f9fb;
 	border-bottom: 1px solid #e6ebf0;
+	color: #1f2937;
 }
 .bm-houzez-property-info .bm-product-details,
 .bm-houzez-realtor-info .bm-product-details {

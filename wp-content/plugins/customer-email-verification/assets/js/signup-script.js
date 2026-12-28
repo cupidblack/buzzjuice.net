@@ -27,7 +27,19 @@
 		}
 
 		var otpVerified = false;
-		var $registerForm = jQuery('.woocommerce-form-register');
+		// Selectors are filterable server-side so integrations (e.g. Dokan
+		// vendor registration) can attach the OTP popup to their own form.
+		// The button selector also accepts an <input type="submit"> register
+		// button (Dokan uses an input; WooCommerce core uses a <button>).
+		var registerFormSelector = cev_ajax.register_form_selector || '.woocommerce-form-register';
+		// Always also attach to the Dokan vendor registration form (harmless when
+		// absent) so vendor signups verify inline even if the server-side filter
+		// that should add this selector did not run / was cached.
+		if (registerFormSelector.indexOf('#dokan-vendor-register') === -1) {
+			registerFormSelector += ', #dokan-vendor-register';
+		}
+		var registerButtonSelector = 'button[name="register"], input[type="submit"][name="register"]';
+		var $registerForm = jQuery(registerFormSelector);
 
 		/**
 		 * Display error message to user
@@ -35,7 +47,7 @@
 		 * @param {string} message Error message to display.
 		 */
 		function displayError(message) {
-			var $form = jQuery(cev_ajax.cev_Validation_error_position_id || '.woocommerce-form-register');
+			var $form = jQuery(cev_ajax.cev_Validation_error_position_id || registerFormSelector);
 			$form.prepend('<div class="woocommerce-error" role="alert">' + message + '</div>');
 		}
 
@@ -74,7 +86,7 @@
 			ensureEmailVerificationField($form, 'true');
 
 			// Get the register button.
-			var $registerButton = $form.find('button[name="register"]');
+			var $registerButton = $form.find(registerButtonSelector);
 			
 			if (!$registerButton.length) {
 				console.error('Register button not found in form');
@@ -120,7 +132,7 @@
 		// Initialize: Set email_verification field to false and add popup class.
 		if ($registerForm.length) {
 			ensureEmailVerificationField($registerForm, 'false');
-			$registerForm.find('button[name="register"]').addClass('email_verification_popup');
+			$registerForm.find(registerButtonSelector).addClass('email_verification_popup');
 		}
 
 		/**
@@ -273,7 +285,7 @@
 						}
 					} else {
 						// Handle error response.
-						var errorMessage = 'An error occurred. Please try again.';
+						var errorMessage = (window.cev_ajax || {}).generic_error || 'An error occurred. Please try again.';
 						if (response && response.error) {
 							errorMessage = response.error.message || errorMessage;
 						} else if (response && response.data && response.data.message) {
@@ -286,7 +298,7 @@
 					jQuery('.cev_loading_overlay').css('display', 'none');
 					
 					// Try to parse error response.
-					var errorMessage = 'An error occurred. Please try again.';
+					var errorMessage = (window.cev_ajax || {}).generic_error || 'An error occurred. Please try again.';
 					try {
 						if (xhr.responseText) {
 							var errorResponse = JSON.parse(xhr.responseText);
@@ -311,6 +323,11 @@
 		 */
 		var $otpInputs = jQuery('.otp-input');
 
+		// Manual-verify mode (Customizer "Verify Button" = Show): the Verify
+		// button is visible and the customer must click it — the code is never
+		// submitted automatically when the last digit is entered/pasted.
+		var manualVerifyMode = (typeof cev_ajax !== 'undefined' && '1' === String(cev_ajax.show_verify_button));
+
 		// Handle manual typing in OTP fields.
 		$otpInputs.on('input', function() {
 			var $input = jQuery(this);
@@ -321,8 +338,8 @@
 				// Move to next field if available.
 				if (index < $otpInputs.length - 1) {
 					$otpInputs.eq(index + 1).focus();
-				} else {
-					// Last field filled, trigger verification.
+				} else if (!manualVerifyMode) {
+					// Last field filled, trigger verification (auto mode only).
 					jQuery('#verify-otp-button').trigger('click');
 				}
 			}
@@ -339,8 +356,14 @@
 			});
 
 			if (chars.length >= $otpInputs.length) {
-				// All fields filled, trigger verification.
-				jQuery('#verify-otp-button').trigger('click');
+				// All fields filled.
+				if (manualVerifyMode) {
+					// Manual mode: focus the last box and wait for the button click.
+					$otpInputs.last().focus();
+				} else {
+					// Auto mode: trigger verification.
+					jQuery('#verify-otp-button').trigger('click');
+				}
 			} else {
 				// Focus on next empty field.
 				$otpInputs.eq(chars.length).focus();
@@ -401,7 +424,7 @@
 			// Validate inputs.
 			if (!email || !otp) {
 				console.error('Missing email or OTP');
-				jQuery('.error_mesg').text('Please enter the OTP code.').css('display', 'block');
+				jQuery('.error_mesg').text(cev_ajax.enter_otp_code || 'Please enter the OTP code.').css('display', 'block');
 				return;
 			}
 
@@ -450,14 +473,12 @@
 							|| (typeof cev_ajax !== 'undefined' && cev_ajax.success_message) 
 							|| 'Your email is verified successfully.';
 
-						// Show success message briefly.
-						var $successMsg = jQuery('<p class="success-message" role="status" aria-live="polite">' + successMessage + '</p>')
-							.insertBefore($form)
-							.css({
-								'color': 'green',
-								'margin-top': '10px',
-								'text-align': 'center'
-							});
+						// Show success message briefly. Styling comes from
+						// .cev-success-message in cev-popup.css — do not set
+						// colours inline or the popup tokens cannot reach it.
+						var $successMsg = jQuery('<p class="cev-success-message" role="status" aria-live="polite"></p>')
+							.text(successMessage)
+							.insertBefore($form);
 
 						// Submit the registration form after a short delay.
 						setTimeout(function() {
@@ -466,7 +487,7 @@
 						}, 500);
 					} else {
 						// Handle error response.
-						var errorMessage = 'OTP verification failed. Please try again.';
+						var errorMessage = (window.cev_ajax || {}).otp_failed || 'OTP verification failed. Please try again.';
 						if (response && response.error) {
 							errorMessage = response.error.message || errorMessage;
 						} else if (response && response.data && response.data.message) {
@@ -483,7 +504,7 @@
 					jQuery('.cev_loading_overlay').css('display', 'none');
 					
 					// Try to parse error response.
-					var errorMessage = 'An error occurred while verifying OTP. Please try again.';
+					var errorMessage = (window.cev_ajax || {}).otp_verify_error || 'An error occurred while verifying OTP. Please try again.';
 					try {
 						if (xhr.responseText) {
 							var errorResponse = JSON.parse(xhr.responseText);
@@ -533,7 +554,7 @@
 
 			if (!email) {
 				// Show error in popup.
-				jQuery('.error_mesg').text('Email is required.').css('display', 'block');
+				jQuery('.error_mesg').text(cev_ajax.cev_email_validation || 'Email is required.').css('display', 'block');
 				return false;
 			}
 
@@ -587,7 +608,7 @@
 						startResendTimer();
 					} else {
 						// Handle error response.
-						var errorMessage = 'Failed to resend OTP. Please try again.';
+						var errorMessage = (window.cev_ajax || {}).resend_failed || 'Failed to resend OTP. Please try again.';
 						
 						// Check for limit_reached error code.
 						if (response && response.error && response.error.code === 'limit_reached') {
@@ -620,7 +641,7 @@
 					jQuery('.cev_loading_overlay').css('display', 'none');
 					
 					// Try to parse error response for limit message.
-					var errorMessage = 'An error occurred. Please try again.';
+					var errorMessage = (window.cev_ajax || {}).generic_error || 'An error occurred. Please try again.';
 					var isLimitReached = false;
 					try {
 						if (xhr.responseText) {

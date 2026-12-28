@@ -5,7 +5,7 @@
 			<form class="create-page-form form-horizontal" method="post">
 				<div class="page-margin mt-0">
 					<div class="wow_content popular_posts_hdr flex">
-						<h2>&nbsp;<?php echo $wo['lang']['create_new_page'];?></h2>
+						<h2>&nbsp;<?php echo 'Create New Collaboration' /* $wo['lang']['create_new_page'] */ ;?></h2>
 						<div class="btnss">
 							<a class="btn btn-mat btn-default" data-ajax="?link1=pages" href="<?php echo Wo_SeoLink('index.php?link1=pages');?>"><?php echo $wo['lang']['cancel'];?></a>
 							<button class="btn btn-main btn-mat add_wow_loader" type="submit"><?php echo $wo['lang']['create']; ?></button>
@@ -17,9 +17,9 @@
 					<div class="app-general-alert setting-update-alert"></div>
 					
 					<div class="wow_form_fields">
-						<label for="page_title"><?php echo $wo['lang']['page_name']; ?></label>
+						<label for="page_title"><?php echo 'Collaboration Name' /* $wo['lang']['page_name'] */ ; ?></label>
 						<input id="page_title" name="page_title" type="text">
-						<span class="help-block"><?php echo $wo['lang']['your_page_title'];?></span>
+						<span class="help-block"><?php echo 'Your collaboration/business/page/project title' /* $wo['lang']['your_page_title'] */ ;?></span>
 					</div>
 <!--					<div class="wow_form_fields">
 						<label for="page_name"><?php echo $wo['lang']['page'];?> URL</label>
@@ -31,7 +31,7 @@
 -->
 
 <div class="wow_form_fields">
-    <label for="page_name"><?php echo $wo['lang']['page']; ?> URL</label>
+    <label for="page_name"><?php echo 'Collaboration' /* $wo['lang']['page'] */ ; ?> URL</label>
     <div class="input-group">
         <span class="input-group-addon"><?php echo $wo['config']['site_url']; ?>/</span>
         <input id="page_name" name="page_name" type="text">
@@ -48,7 +48,7 @@
 </script>
 
 					<div class="wow_form_fields">
-						<label for="page_category"><?php echo $wo['lang']['page_category']; ?></label>
+						<label for="page_category"><?php echo 'Collaboration Category' /* $wo['lang']['page_category'] */ ; ?></label>
 						<select name="page_category" id="page_category" onchange="GetPageSubCategory(this)">
 							<?php foreach ($wo['page_categories'] as $category_id => $category_name) {?>
 								<option value="<?php echo $category_id?>"><?php echo $category_name; ?></option>
@@ -57,7 +57,7 @@
 					</div>
 					<?php if (!empty($wo['page_sub_categories'])) { ?>
 					<div class="wow_form_fields">
-						<label for="page_sub_category"><?php echo $wo['lang']['sub_category']; ?></label>
+						<label for="page_sub_category"><?php echo 'Collaboration Sub Category' /* $wo['lang']['sub_category'] */ ; ?></label>
 						<select name="page_sub_category" id="page_sub_category">
 							<?php
 							if (!empty($wo['page_sub_categories'][array_keys($wo['page_categories'])[0]])) {
@@ -68,9 +68,9 @@
 					</div>
 				    <?php } ?>
 					<div class="wow_form_fields">
-						<label for="page_description"><?php echo $wo['lang']['page_description']; ?></label>
+						<label for="page_description"><?php echo 'Collaboration Proposal' /* $wo['lang']['page_description'] */ ; ?></label>
 						<textarea name="page_description" id="page_description" rows="3"></textarea>
-						<span class="help-block"><?php echo $wo['lang']['page_description_info'];?></span>
+						<span class="help-block"><?php echo 'Your Collaboration description, 1000 characters max.' /* $wo['lang']['page_description_info'] */ ;?></span>
 					</div>
 					<?php $fields = Wo_GetCustomFields('page'); 
 					if (!empty($fields)) {

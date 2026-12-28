@@ -48,7 +48,13 @@ class myCred_Woo_Gateway_Extend_Store_Endpoint {
 	public static function extend_checkout_block_data() {
 
 		if ( ! is_user_logged_in() ) {
-			return array();
+			return array(
+				'mycred_woo_total'         => '',
+				'mycred_woo_total_label'   => '',
+				'mycred_woo_balance'       => '',
+				'mycred_woo_balance_label' => '',
+				'payment_gateway'          => '',
+			);
 		}
 
 		// Only available for logged in non-excluded users
@@ -59,9 +65,17 @@ class myCred_Woo_Gateway_Extend_Store_Endpoint {
 			$cart_total = WC()->session->cart_totals['total'];
 		}
 
-		$available_gateways = $woocommerce->payment_gateways->get_available_payment_gateways();
-		if ( ! isset( $available_gateways['mycred'] ) ) { 
-			return array();
+		$available_gateways = ( $woocommerce && $woocommerce->payment_gateways )
+			? $woocommerce->payment_gateways->get_available_payment_gateways()
+			: array();
+		if ( ! isset( $available_gateways['mycred'] ) ) {
+			return array(
+				'mycred_woo_total'         => '',
+				'mycred_woo_total_label'   => '',
+				'mycred_woo_balance'       => '',
+				'mycred_woo_balance_label' => '',
+				'payment_gateway'          => '',
+			);
 		}
 		
 		$point_type = $available_gateways['mycred']->get_option( 'point_type' );
@@ -75,7 +89,13 @@ class myCred_Woo_Gateway_Extend_Store_Endpoint {
 
 		// Nothing to do if we are excluded
 		if ( $mycred->exclude_user( $user_id ) ) {
-			return array();
+			return array(
+				'mycred_woo_total'         => '',
+				'mycred_woo_total_label'   => '',
+				'mycred_woo_balance'       => '',
+				'mycred_woo_balance_label' => '',
+				'payment_gateway'          => '',
+			);
 		}
 
 		$show_total     		= $available_gateways['mycred']->get_option( 'show_total' );

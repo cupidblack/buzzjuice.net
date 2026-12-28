@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Handles standardized JSON responses for AJAX endpoints.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Ajax_Response {
 
 	/**
@@ -131,7 +132,7 @@ class CEV_Ajax_Response {
 	 * @return void
 	 */
 	public static function send_limit_reached_error( $limit = 0 ) {
-		$message = cev_pro()->function->cev_pro_admin_settings( 'cev_resend_limit_message', '' );
+		$message = cev_pro()->function->cev_pro_admin_message( 'cev_resend_limit_message', '' );
 		if ( empty( $message ) ) {
 			$message = __( 'Too many attempts, please contact us for further assistance', 'customer-email-verification' );
 		}
@@ -174,10 +175,6 @@ class CEV_Ajax_Response {
 	 * @return void
 	 */
 	public static function send_send_failed_error( $log_message = '' ) {
-		if ( ! empty( $log_message ) ) {
-			error_log( 'CEV Email Send Failed: ' . $log_message );
-		}
-
 		self::send_error(
 			'send_failed',
 			__( 'Failed to send verification email. Please try again later.', 'customer-email-verification' )
@@ -216,10 +213,6 @@ class CEV_Ajax_Response {
 	 * @return void
 	 */
 	public static function send_server_error( $log_message = '' ) {
-		if ( ! empty( $log_message ) ) {
-			error_log( 'CEV Server Error: ' . $log_message );
-		}
-
 		self::send_error(
 			'server_error',
 			__( 'An unexpected error occurred. Please try again later.', 'customer-email-verification' )

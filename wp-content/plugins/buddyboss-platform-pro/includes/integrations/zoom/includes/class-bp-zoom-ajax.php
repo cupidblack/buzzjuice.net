@@ -2034,7 +2034,8 @@ if ( ! class_exists( 'BP_Zoom_Ajax' ) ) {
 				$account_options = '';
 				foreach ( $options as $option_key => $option ) {
 
-					if ( empty( $default_api_email ) && str_contains( $option, ' Default' ) ) {
+					// Use strpos for PHP 7.4 compatibility — str_contains is PHP 8.0+.
+					if ( empty( $default_api_email ) && false !== strpos( $option, ' Default' ) ) {
 						$default_api_email = $option_key;
 					}
 

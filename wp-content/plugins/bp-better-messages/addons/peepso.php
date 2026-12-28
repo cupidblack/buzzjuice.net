@@ -20,9 +20,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
         public function __construct()
         {
-            /**
-             * Adding header button
-             */
             add_filter('peepso_navigation', array(&$this, 'filter_peepso_navigation'));
 
             add_filter('peepso_profile_actions', array(&$this, 'profile_actions'), 99, 2);
@@ -66,7 +63,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             add_filter('bp_better_messages_script_variable', array( $this, 'script_variables' ) );
 
-            //add_filter('better_messages_is_verified', array( $this, 'user_verified' ), 20, 2 );
             add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
 
             if( class_exists('PeepSoBlockUsers' ) && PeepSo::get_option('user_blocking_enable', 0) === 1 ) {
@@ -145,9 +141,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             $PeepSoBlockUsers = new PeepSoBlockUsers();
 
-            /**
-             *  Current user blocked other
-             */
             $is_blocked_1 = $PeepSoBlockUsers->is_user_blocking( Better_Messages()->functions->get_current_user_id(), $user_id_2 );
             if( $is_blocked_1 ) {
                 global $bp_better_messages_restrict_send_message;
@@ -155,9 +148,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                 return false;
             }
 
-            /**
-             *  Other user blocked current user
-             */
             $is_blocked_2 = $PeepSoBlockUsers->is_user_blocking( $user_id_2, Better_Messages()->functions->get_current_user_id() );
 
             if( $is_blocked_2 ) {
@@ -213,7 +203,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                     $vip = PeepSoVIP::get_instance();
                     $icons = $vip->get_user_icons( $user_id );
                     if( is_array( $icons ) && count($icons) > 0 ) {
-                        //$display = PeepSo::get_option('vipso_where_to_display', 1);
                         $limit = PeepSo::get_option('vipso_display_how_many', 10);
 
                         $icons_html = '';
@@ -255,7 +244,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                 return true;
             }
 
-            // Otherwise return previous var
             return $is_verified;
         }
 
@@ -367,12 +355,16 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             $notFriends = array();
 
+            $current_user_id = get_current_user_id();
+
             foreach($recipients as $recipient){
                 if( $recipient < 0 ) continue;
+                if( intval( $recipient ) === $current_user_id ) continue;
 
                 $user = get_userdata( $recipient );
+                if( ! $user ) continue;
 
-                if( ! PeepSoFriendsModel::get_instance()->are_friends( get_current_user_id(), $user->ID ) ) {
+                if( ! PeepSoFriendsModel::get_instance()->are_friends( $current_user_id, $user->ID ) ) {
                     $notFriends[] = Better_Messages()->functions->get_name($user->ID);
                 }
             }
@@ -398,9 +390,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             $friend_id = key($participants['recipients']);
 
-            /**
-             * Allow users reply to admins even if not friends
-             */
             if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) || $friend_id < 0 ) {
                 return $allowed;
             }
@@ -431,11 +420,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             echo PeepSoTemplate::get_after_markup();
         }
 
-        /**
-         * Add the send message button when a user is viewing the friends list
-         * @param  array $options
-         * @return array
-         */
         public function member_options($options, $user_id)
         {
             $options['bm_message'] = array(
@@ -448,11 +432,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             return ($options);
         }
 
-        /**
-         * Add the send message button when a user is viewing the friends list
-         * @param  array $options
-         * @return array
-         */
         public function member_buttons($options, $user_id)
         {
 
@@ -473,7 +452,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                     );
                 } else {
                     $options['bm_message'] = array(
-                            'class' => $action_class . ' bpbm-pm-button open-mini-chat bm-no-style bm-no-loader',
+                            'class' => $action_class . ' bm-pm-button open-mini-chat bm-no-style bm-no-loader',
                             'click' => 'event.preventDefault()',
                             'icon' => $icon_class,
                             'loading' => FALSE,
@@ -502,7 +481,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                 } else {
                     $act['bm_message'] = array(
                             'icon' => 'gcir gci-envelope',
-                            'class' => 'ps-focus__cover-action bpbm-pm-button open-mini-chat bm-no-style bm-no-loader',
+                            'class' => 'ps-focus__cover-action bm-pm-button open-mini-chat bm-no-style bm-no-loader',
                             'title' => _x('Start a conversation', 'PeepSo Integration', 'bp-better-messages'),
                             'click' => 'event.preventDefault()',
                             'loading' => FALSE,
@@ -521,7 +500,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
                     $act['bm_video_call'] = array(
                             'icon' => 'gci gci-video',
-                            'class' => 'ps-focus__cover-action bpbm-pm-button video-call bm-no-style bm-no-loader',
+                            'class' => 'ps-focus__cover-action bm-pm-button video-call bm-no-style bm-no-loader',
                             'title' => _x('Video Call', 'PeepSo Integration', 'bp-better-messages'),
                             'click' => 'event.preventDefault();',
                             'loading' => FALSE,
@@ -538,7 +517,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
                     $act['bm_audio_call'] = array(
                             'icon' => 'gci gci-phone',
-                            'class' => 'ps-focus__cover-action bpbm-pm-button audio-call bm-no-style bm-no-loader',
+                            'class' => 'ps-focus__cover-action bm-pm-button audio-call bm-no-style bm-no-loader',
                             'title' => _x('Audio Call', 'PeepSo Integration', 'bp-better-messages'),
                             'click' => 'event.preventDefault();',
                             'loading' => FALSE,
@@ -577,6 +556,11 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             if( ! is_user_logged_in() ) return false;
 
             $inbox_url = Better_Messages()->functions->get_user_messages_url( get_current_user_id() );
+
+            if( $inbox_url === '' ) {
+                $inbox_url = home_url( '/' );
+            }
+
             ob_start(); ?>
             <script type="text/javascript">
                 var headerButtons = document.querySelectorAll('.ps-notif--better-messages');
@@ -592,7 +576,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                         '<a href="#" onclick="event.preventDefault();BetterMessages.openNewConversationWidget();" class="pso-btn pso-btn--link pso-notifbox__settings"><i class="pso-i-comment-alt-medical"></i></a></div></div>';
 
                     html += '<div class="ps-notifications ps-notifications--empty" style="max-height: 400px !important; overflow: hidden;">' +
-                        '<div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>' +
+                        '<div class="bm-wrap bm-threads-list" style="height:400px"></div>' +
                         '</div>' +
                         '<div class="pso-notifbox__actions"><a class="pso-btn" href="<?php echo $inbox_url; ?>"><?php echo esc_attr_x('View All', 'PeepSo Integration', 'bp-better-messages'); ?></a></div>';
 
@@ -606,7 +590,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                         '</div>';
 
                     html += '<div class="ps-notifications ps-notifications--empty" style="max-height: 400px !important; overflow: hidden;">' +
-                        '<div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>' +
+                        '<div class="bm-wrap bm-threads-list" style="height:400px"></div>' +
                         '</div>' +
                         '<div class="ps-notif__box-footer"><a href="<?php echo $inbox_url; ?>"><?php echo esc_attr_x('View All', 'PeepSo Integration', 'bp-better-messages'); ?></a>' +
                         '</div>' +
@@ -796,7 +780,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             <script type="text/javascript">
             (function(){
                 var cfg = <?php echo $config; ?>;
-                var BASE = 'ps-hovercard__actions ps-hovercard__actions--bm bpbm-pm-button bm-no-style bm-no-loader';
+                var BASE = 'ps-hovercard__actions ps-hovercard__actions--bm bm-pm-button bm-no-style bm-no-loader';
 
                 function cell( kind, href, dataUrl, extraClass, bm ) {
                     var cls = BASE + ( extraClass ? ' ' + extraClass : '' );

@@ -18,20 +18,19 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
 
         public function __construct()
         {
-            add_action( 'admin_init', array( $this, 'register_event' ) );
+            add_action( 'init', array( $this, 'register_event' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_deleted_messages_meta' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_old_messages' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_preview_messages' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_orphaned_bulk_attachments' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_old_voice_messages' ) );
+            add_action( 'better_messages_cleaner_job', array( $this, 'clean_old_video_messages' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_inactive_chat_users' ) );
             add_action( 'better_messages_cleaner_job', array( $this, 'clean_chat_rooms_auto_cleanup' ) );
         }
 
         public function register_event(){
-            if ( ! wp_next_scheduled( 'better_messages_cleaner_job' ) ) {
-                wp_schedule_event( time(), 'better_messages_cleaner_job', 'better_messages_cleaner_job' );
-            }
+            Better_Messages_Worker()->add_task( 'better_messages_cleaner_job', 5 * MINUTE_IN_SECONDS );
         }
 
         public function clean_deleted_messages_meta(){
@@ -59,19 +58,36 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
                 $table = bm_get_table('messages');
 
                 $sql = $wpdb->prepare("
-                SELECT `id`
+                SELECT `id`, `thread_id`, `created_at`
                 FROM `{$table}`
                 WHERE LEFT(`created_at`, 10) <= %d
                 ORDER BY `{$table}`.`created_at` ASC
                 LIMIT 0, %d", $old_time, $batch_size);
 
-                $old_messages = array_map('intval', $wpdb->get_col( $sql ));
+                $old_messages = $wpdb->get_results( $sql );
 
                 if( !empty( $old_messages ) ) {
-                    foreach( $old_messages as $message_id ) {
-                        Better_Messages()->functions->delete_message( $message_id, false, true, 'delete');
-                    }
+                    $this->delete_messages( $old_messages );
                 }
+            }
+        }
+
+        private function delete_messages( $messages )
+        {
+            $last_deleted = [];
+
+            foreach( $messages as $message ) {
+                $thread_id = (int) $message->thread_id;
+
+                Better_Messages()->functions->delete_message( (int) $message->id, $thread_id, false, 'delete');
+
+                $last_deleted[ $thread_id ] = $message->created_at;
+            }
+
+            foreach( $last_deleted as $thread_id => $created_at ) {
+                Better_Messages()->functions->note_emptied_thread( $thread_id, $created_at );
+
+                do_action( 'better_messages_thread_updated', $thread_id );
             }
         }
 
@@ -105,13 +121,32 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
 
         public function clean_old_voice_messages()
         {
-            $days = (int) Better_Messages()->settings['voiceMessagesAutoDelete'];
+            $this->clean_old_media_messages(
+                'bpbm_voice_messages',
+                (int) Better_Messages()->settings['voiceMessagesAutoDelete'],
+                Better_Messages()->settings['voiceMessagesAutoDeleteMode'],
+                '<!-- BM-VOICE-MESSAGE-EXPIRED -->',
+                'better_messages_delete_old_voice_messages_batch_size'
+            );
+        }
 
+        public function clean_old_video_messages()
+        {
+            $this->clean_old_media_messages(
+                'bpbm_video_messages',
+                (int) Better_Messages()->settings['videoMessagesAutoDelete'],
+                Better_Messages()->settings['videoMessagesAutoDeleteMode'],
+                '<!-- BM-VIDEO-MESSAGE-EXPIRED -->',
+                'better_messages_delete_old_video_messages_batch_size'
+            );
+        }
+
+        private function clean_old_media_messages( $meta_key, $days, $mode, $expired_marker, $batch_filter )
+        {
             if ( $days <= 0 ) {
                 return;
             }
 
-            $mode = Better_Messages()->settings['voiceMessagesAutoDeleteMode'];
             $old_time = strtotime( "-$days days" );
 
             if ( $old_time === false ) {
@@ -120,43 +155,41 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
 
             global $wpdb;
 
-            $batch_size   = apply_filters( 'better_messages_delete_old_voice_messages_batch_size', 100 );
+            $batch_size   = apply_filters( $batch_filter, 100 );
             $table        = bm_get_table( 'messages' );
             $meta_table   = bm_get_table( 'meta' );
 
             $sql = $wpdb->prepare(
-                "SELECT m.`id`
+                "SELECT m.`id`, m.`thread_id`, m.`created_at`
                  FROM `{$table}` m
                  INNER JOIN `{$meta_table}` mm
                     ON m.`id` = mm.`bm_message_id`
-                    AND mm.`meta_key` = 'bpbm_voice_messages'
+                    AND mm.`meta_key` = %s
                  WHERE LEFT(m.`created_at`, 10) <= %d
                  ORDER BY m.`created_at` ASC
                  LIMIT 0, %d",
+                $meta_key,
                 $old_time,
                 $batch_size
             );
 
-            $message_ids = array_map( 'intval', $wpdb->get_col( $sql ) );
+            $old_messages = $wpdb->get_results( $sql );
 
-            if ( empty( $message_ids ) ) {
+            if ( empty( $old_messages ) ) {
                 return;
             }
 
             if ( $mode === 'complete' ) {
-                foreach ( $message_ids as $message_id ) {
-                    Better_Messages()->functions->delete_message( $message_id, false, true, 'delete' );
-                }
+                $this->delete_messages( $old_messages );
             } else {
-                // Replace mode: remove audio file, keep message with expired marker
-                foreach ( $message_ids as $message_id ) {
+                foreach ( array_map( 'intval', wp_list_pluck( $old_messages, 'id' ) ) as $message_id ) {
                     $message = Better_Messages()->functions->get_message( $message_id );
 
                     if ( ! $message ) {
                         continue;
                     }
 
-                    $attachment_id = Better_Messages()->functions->get_message_meta( $message_id, 'bpbm_voice_messages', true );
+                    $attachment_id = Better_Messages()->functions->get_message_meta( $message_id, $meta_key, true );
 
                     if ( $attachment_id ) {
                         $file_path = get_attached_file( (int) $attachment_id );
@@ -166,13 +199,13 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
                         }
                     }
 
-                    Better_Messages()->functions->delete_message_meta( $message_id, 'bpbm_voice_messages' );
+                    Better_Messages()->functions->delete_message_meta( $message_id, $meta_key );
 
                     Better_Messages()->functions->update_message( array(
                         'sender_id'    => $message->sender_id,
                         'thread_id'    => $message->thread_id,
                         'message_id'   => $message_id,
-                        'content'      => '<!-- BM-VOICE-MESSAGE-EXPIRED -->',
+                        'content'      => $expired_marker,
                         'send_push'    => false,
                         'mobile_push'  => false,
                         'count_unread' => false,
@@ -239,6 +272,19 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
                 $cutoff_datetime = gmdate( 'Y-m-d H:i:s', $cutoff_unix );
 
                 $roles_filter   = is_array( $settings['auto_remove_inactive_roles'] ) ? $settings['auto_remove_inactive_roles'] : array();
+
+                $except_sql = '';
+
+                if ( isset( $settings['auto_remove_inactive_roles_mode'] ) && $settings['auto_remove_inactive_roles_mode'] === 'restrict' && ! empty( $roles_filter ) ) {
+                    $except_sql = Better_Messages()->chats->deny_users_sql( array_merge( $roles_filter, array( 'administrator' ) ), 'r.user_id' );
+
+                    if ( in_array( 'bm-guest', $roles_filter, true ) ) {
+                        $except_sql .= ' AND r.user_id >= 0';
+                    }
+
+                    $roles_filter = array();
+                }
+
                 $include_guests = in_array( 'bm-guest', $roles_filter, true );
                 $wp_roles       = array_values( array_diff( $roles_filter, array( 'bm-guest' ) ) );
 
@@ -247,7 +293,7 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
                 $participant_args  = array();
 
                 if ( empty( $roles_filter ) ) {
-                    $participant_where = " AND ( ( r.user_id >= 0 AND u.ID IS NOT NULL ) OR ( r.user_id < 0 ) )";
+                    $participant_where = " AND ( ( r.user_id >= 0 AND u.ID IS NOT NULL ) OR ( r.user_id < 0 ) )" . $except_sql;
                 } elseif ( $include_guests && empty( $wp_roles ) ) {
                     $participant_where = " AND r.user_id < 0";
                 } else {
@@ -323,13 +369,23 @@ if ( !class_exists( 'Better_Messages_Cleaner' ) ):
 
                 $user_ids = array_map( 'intval', $wpdb->get_col( $sql ) );
 
+                $moderators = Better_Messages()->functions->get_moderators( $thread_id );
+
                 foreach ( $user_ids as $user_id ) {
                     if ( in_array( $user_id, $exclude_ids, true ) ) {
                         continue;
                     }
 
+                    if ( in_array( $user_id, $moderators, true ) ) {
+                        continue;
+                    }
+
                     if ( Better_Messages()->functions->is_ai_bot_user( $user_id ) ) {
                         continue;
+                    }
+
+                    if ( isset( Better_Messages()->system_messages ) ) {
+                        Better_Messages()->system_messages->suppress_user_left( $thread_id, $user_id );
                     }
 
                     Better_Messages()->functions->remove_participant_from_thread( $thread_id, $user_id );

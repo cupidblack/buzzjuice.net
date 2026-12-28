@@ -18,38 +18,50 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { saveSectionSettings } from '../services/api';
 import { toast } from 'react-hot-toast';
 import ToggleSwitch from '../components/admin/ToggleSwitch';
+import SectionHeader from '../components/admin/SectionHeader';
+import SettingsCard from '../components/admin/SettingsCard';
+import { useRegisterSaveActions } from '../context/SaveActionsContext';
+import { useAdminTheme } from '../../../../src/shared/adminTheme/AdminThemeProvider';
+import { getTabContentSx, getFormStackSx } from '../components/admin/formStyles';
+import { mergeHookAdminState, getDefaultDisplayDescription } from '../hookDisplayDefaults';
+import { usePreviewSettings } from '../context/PreviewSettingsContext';
 
-const SectionHeader = ({ icon: Icon, title, desc }) => (
-    <Box sx={{ mb: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-            <Icon sx={{ color: '#5E2CED', fontSize: 20 }} />
-            <Typography sx={{ fontSize: '18px', fontWeight: 600, color: '#1a1a1a' }}>{title}</Typography>
-        </Box>
-        {desc && <Typography sx={{ fontSize: '14px', color: '#666' }}>{desc}</Typography>}
-    </Box>
-);
-
-const HookItem = ({ title, description, checked, onChange, displayLabel, onLabelChange, pointTypeLabel, isPro }) => {
+const HookItem = ({
+    title,
+    description,
+    checked,
+    onChange,
+    displayLabel,
+    onLabelChange,
+    displayDescription,
+    onDescriptionChange,
+    descriptionPlaceholder,
+    pointTypeLabel,
+}) => {
+    const { colors } = useAdminTheme();
 
     return (
         <Box sx={{
-            border: '1px solid #E0E0E0',
+            border: `1px solid ${colors.border}`,
             borderRadius: '8px',
             p: 2,
             mb: 2,
-            bgcolor: checked ? '#F8F6FF' : '#fff'
+            bgcolor: checked ? colors.sidebarActive : colors.paper,
+            width: '100%',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
         }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ flex: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                        <Typography sx={{ fontWeight: 600, fontSize: '15px', color: '#1a1a1a' }}>
+                        <Typography sx={{ fontWeight: 600, fontSize: '15px', color: colors.textPrimary }}>
                             {title}
                         </Typography>
                         <Typography
                             sx={{
                                 fontSize: '12px',
-                                color: '#5E2CED',
-                                bgcolor: '#F0EBFF',
+                                color: colors.primary,
+                                bgcolor: colors.primaryLight,
                                 px: 1,
                                 py: 0.25,
                                 borderRadius: '4px',
@@ -59,51 +71,45 @@ const HookItem = ({ title, description, checked, onChange, displayLabel, onLabel
                             {pointTypeLabel || __('Points', 'mycred')}
                         </Typography>
                     </Box>
-                    <Typography sx={{ fontSize: '13px', color: '#666', mb: 2 }}>
-                        {description}
-                    </Typography>
+                    {description ? (
+                        <Box sx={{ mb: 2 }}>
+                            <Typography sx={{ fontSize: '11px', fontWeight: 700, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em', mb: 0.75 }}>
+                                {__('Hook documentation (admin)', 'mycred')}
+                            </Typography>
+                            <Typography
+                                component="div"
+                                sx={{
+                                    fontSize: '13px',
+                                    color: colors.textSecondary,
+                                    overflowWrap: 'anywhere',
+                                    wordBreak: 'break-word',
+                                    '& a': { color: colors.primary },
+                                }}
+                                dangerouslySetInnerHTML={{ __html: description }}
+                            />
+                        </Box>
+                    ) : null}
 
                     {checked && (
-                        <Box sx={{ mt: 2, pl: 0, opacity: !isPro ? 0.7 : 1 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                                <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#1a1a1a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        <Box sx={{ mt: 2, pl: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <Box>
+                                <Typography sx={{ fontSize: '12px', fontWeight: 700, color: colors.textPrimary, textTransform: 'uppercase', letterSpacing: '0.5px', mb: 1 }}>
                                     {__('Display Label in Widget', 'mycred')}
                                 </Typography>
-                                {!isPro && (
-                                    <Box sx={{
-                                        bgcolor: '#F5F3FF',
-                                        color: '#5E2CED',
-                                        fontSize: '10px',
-                                        fontWeight: 700,
-                                        px: 1,
-                                        py: 0.25,
-                                        borderRadius: '4px',
-                                        textTransform: 'uppercase',
-                                        border: '1px solid #DDD6FE'
-                                    }}>
-                                        {__('Pro', 'mycred')}
-                                    </Box>
-                                )}
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <Box sx={{
-                                    flex: 1,
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: 1.5,
-                                    bgcolor: !isPro ? '#f9f9f9' : '#fff',
-                                    border: '1px solid #E0E0E0',
+                                    bgcolor: colors.paper,
+                                    border: `1px solid ${colors.borderInput}`,
                                     borderRadius: '8px',
                                     px: 2,
                                     py: 1,
-                                    cursor: !isPro ? 'not-allowed' : 'default'
                                 }}>
                                     <Box
                                         component="input"
                                         value={displayLabel || ''}
-                                        onChange={(e) => isPro && onLabelChange(e.target.value)}
-                                        placeholder={!isPro ? __('Upgrade to Pro to customize label', 'mycred') : __('Enter custom label...', 'mycred')}
-                                        disabled={!isPro}
+                                        onChange={(e) => onLabelChange(e.target.value)}
+                                        placeholder={__('Enter custom label...', 'mycred')}
                                         sx={{
                                             border: 'none',
                                             outline: 'none',
@@ -113,8 +119,45 @@ const HookItem = ({ title, description, checked, onChange, displayLabel, onLabel
                                             py: 1.2,
                                             fontFamily: 'inherit',
                                             bgcolor: 'transparent',
-                                            cursor: !isPro ? 'not-allowed' : 'text',
-                                            '&::placeholder': { color: '#ccc' }
+                                            '&::placeholder': { color: colors.textMuted }
+                                        }}
+                                    />
+                                </Box>
+                            </Box>
+                            <Box>
+                                <Typography sx={{ fontSize: '12px', fontWeight: 700, color: colors.textPrimary, textTransform: 'uppercase', letterSpacing: '0.5px', mb: 0.5 }}>
+                                    {__('Short Description in Widget', 'mycred')}
+                                </Typography>
+                                <Typography sx={{ fontSize: '12px', color: colors.textSecondary, mb: 1 }}>
+                                    {__('Shown under the title on the Earn tab.', 'mycred')}
+                                </Typography>
+                                <Box sx={{
+                                    bgcolor: colors.paper,
+                                    border: `1px solid ${colors.borderInput}`,
+                                    borderRadius: '8px',
+                                    px: 2,
+                                    py: 1,
+                                }}>
+                                    <Box
+                                        component="textarea"
+                                        value={displayDescription || ''}
+                                        onChange={(e) => onDescriptionChange(e.target.value)}
+                                        placeholder={descriptionPlaceholder || __('Short description for members...', 'mycred')}
+                                        rows={2}
+                                        sx={{
+                                            border: 'none',
+                                            outline: 'none',
+                                            fontSize: '14px',
+                                            width: '100%',
+                                            resize: 'vertical',
+                                            minHeight: 52,
+                                            maxHeight: 120,
+                                            px: 1,
+                                            py: 0.75,
+                                            fontFamily: 'inherit',
+                                            bgcolor: 'transparent',
+                                            lineHeight: 1.45,
+                                            '&::placeholder': { color: colors.textMuted }
                                         }}
                                     />
                                 </Box>
@@ -122,15 +165,29 @@ const HookItem = ({ title, description, checked, onChange, displayLabel, onLabel
                         </Box>
                     )}
                 </Box>
-                <ToggleSwitch checked={checked} onChange={onChange} />
+                <Box sx={{ flexShrink: 0 }}>
+                    <ToggleSwitch checked={checked} onChange={onChange} />
+                </Box>
             </Box>
         </Box>
     );
 };
 
 
+const mapHooksWithSaved = (activeHooksData, category, savedList) => (
+    activeHooksData
+        .filter((h) => h.category === category)
+        .map((hook) => {
+            const savedHook = (savedList || []).find(
+                (s) => String(s.id) === String(hook.id) && String(s.point_type) === String(hook.point_type)
+            );
+            return mergeHookAdminState(hook, savedHook);
+        })
+);
+
 export default function EventTriggersSettings() {
-    const isPro = window.mycredLoyaltyWidgetData?.is_toolkit_pro_active || false;
+    const { colors } = useAdminTheme();
+    const { syncFromSaved } = usePreviewSettings();
     const initialTriggers = window.mycredLoyaltyWidgetData?.settings?.eventtriggers || {};
     const activeHooksData = window.mycredLoyaltyWidgetData?.active_hooks || [];
 
@@ -146,54 +203,10 @@ export default function EventTriggersSettings() {
     const [loading, setLoading] = useState(false);
 
     // Filtered hooks based on dynamic data
-    const [wordpressHooks, setWordpressHooks] = useState(() => {
-        const saved = initialTriggers.wordpressHooks || [];
-        return activeHooksData.filter(h => h.category === 'wordpress').map(hook => {
-            const savedHook = saved.find(s => String(s.id) === String(hook.id) && String(s.point_type) === String(hook.point_type));
-            return {
-                ...hook,
-                enabled: savedHook ? savedHook.enabled : true,
-                displayLabel: savedHook ? savedHook.displayLabel : (hook.raw_title || hook.title)
-            };
-        });
-    });
-
-    const [woocommerceHooks, setWoocommerceHooks] = useState(() => {
-        const saved = initialTriggers.woocommerceHooks || [];
-        return activeHooksData.filter(h => h.category === 'woocommerce').map(hook => {
-            const savedHook = saved.find(s => String(s.id) === String(hook.id) && String(s.point_type) === String(hook.point_type));
-            return {
-                ...hook,
-                enabled: savedHook ? savedHook.enabled : true,
-                displayLabel: savedHook ? savedHook.displayLabel : (hook.raw_title || hook.title)
-            };
-        });
-    });
-
-
-    const [buddypressHooks, setBuddypressHooks] = useState(() => {
-        const saved = initialTriggers.buddypressHooks || [];
-        return activeHooksData.filter(h => h.category === 'buddypress').map(hook => {
-            const savedHook = saved.find(s => String(s.id) === String(hook.id) && String(s.point_type) === String(hook.point_type));
-            return {
-                ...hook,
-                enabled: savedHook ? savedHook.enabled : true,
-                displayLabel: savedHook ? savedHook.displayLabel : (hook.raw_title || hook.title)
-            };
-        });
-    });
-
-    const [forumHooks, setForumHooks] = useState(() => {
-        const saved = initialTriggers.forumHooks || [];
-        return activeHooksData.filter(h => h.category === 'forum').map(hook => {
-            const savedHook = saved.find(s => String(s.id) === String(hook.id) && String(s.point_type) === String(hook.point_type));
-            return {
-                ...hook,
-                enabled: savedHook ? savedHook.enabled : true,
-                displayLabel: savedHook ? savedHook.displayLabel : (hook.raw_title || hook.title)
-            };
-        });
-    });
+    const [wordpressHooks, setWordpressHooks] = useState(() => mapHooksWithSaved(activeHooksData, 'wordpress', initialTriggers.wordpressHooks));
+    const [woocommerceHooks, setWoocommerceHooks] = useState(() => mapHooksWithSaved(activeHooksData, 'woocommerce', initialTriggers.woocommerceHooks));
+    const [buddypressHooks, setBuddypressHooks] = useState(() => mapHooksWithSaved(activeHooksData, 'buddypress', initialTriggers.buddypressHooks));
+    const [forumHooks, setForumHooks] = useState(() => mapHooksWithSaved(activeHooksData, 'forum', initialTriggers.forumHooks));
 
     const handleHookChange = (category, hookId, pointType, enabled) => {
         const setters = {
@@ -221,21 +234,47 @@ export default function EventTriggersSettings() {
         ));
     };
 
+    const handleDescriptionChange = (category, hookId, pointType, displayDescription) => {
+        const setters = {
+            wordpress: setWordpressHooks,
+            woocommerce: setWoocommerceHooks,
+            buddypress: setBuddypressHooks,
+            forum: setForumHooks
+        };
+
+        setters[category](prev => prev.map(hook =>
+            (hook.id === hookId && hook.point_type === pointType) ? { ...hook, displayDescription } : hook
+        ));
+    };
+
+    const serializeHooksForSave = (hooks) => hooks.map(({ id, point_type, enabled, displayLabel, displayDescription }) => ({
+        id,
+        point_type,
+        enabled,
+        displayLabel: displayLabel || '',
+        displayDescription: displayDescription || '',
+    }));
 
     const handleSave = async () => {
         setLoading(true);
         try {
             const dataToSave = {
                 enableHooks,
-                wordpressHooks,
-                woocommerceHooks,
-                buddypressHooks,
-                forumHooks
+                wordpressHooks: serializeHooksForSave(wordpressHooks),
+                woocommerceHooks: serializeHooksForSave(woocommerceHooks),
+                buddypressHooks: serializeHooksForSave(buddypressHooks),
+                forumHooks: serializeHooksForSave(forumHooks),
             };
             const response = await saveSectionSettings('eventtriggers', dataToSave);
             if (response.success) {
                 toast.success(__('Settings saved successfully!', 'mycred'));
-                console.log('Settings saved:', response.message);
+                if (window.mycredLoyaltyWidgetData) {
+                    if (!window.mycredLoyaltyWidgetData.settings) {
+                        window.mycredLoyaltyWidgetData.settings = {};
+                    }
+                    window.mycredLoyaltyWidgetData.settings.eventtriggers = dataToSave;
+                }
+                syncFromSaved('eventtriggers', dataToSave);
             } else {
                 toast.error(response.message || __('Failed to save settings', 'mycred'));
             }
@@ -246,43 +285,57 @@ export default function EventTriggersSettings() {
         }
     };
 
+    useRegisterSaveActions({
+        onSave: handleSave,
+        loading,
+        label: __('Update Settings', 'mycred'),
+    });
+
     return (
-        <Box sx={{ p: 4 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={getTabContentSx()}>
+            <Box sx={getFormStackSx()}>
                 {/* myCred Hooks */}
                 <Accordion
                     defaultExpanded
                     sx={{
-                        borderRadius: '12px !important',
+                        width: '100%',
+                        borderRadius: '8px !important',
                         boxShadow: 'none',
-                        border: '1px solid #E0E0E0',
-                        '&:before': { display: 'none' }
+                        border: `1px solid ${colors.border}`,
+                        bgcolor: colors.paper,
+                        '&:before': { display: 'none' },
+                        '&.Mui-expanded': { margin: 0 },
                     }}
                 >
                     <AccordionSummary
                         expandIcon={<ExpandMoreIcon />}
-                        sx={{ px: 3, py: 1 }}
+                        sx={{
+                            px: '24px',
+                            py: 2,
+                            minHeight: 72,
+                            '& .MuiAccordionSummary-content': { my: 1.5 },
+                        }}
                     >
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <FlashOnIcon sx={{ color: '#5E2CED', fontSize: 20 }} />
+                            <FlashOnIcon sx={{ color: colors.primary, fontSize: 20 }} />
                             <Box>
-                                <Typography sx={{ fontSize: '18px', fontWeight: 600, color: '#1a1a1a' }}>
+                                <Typography sx={{ fontSize: '18px', fontWeight: 600, color: colors.textPrimary }}>
                                     {__('myCred Hooks', 'mycred')}
                                 </Typography>
-                                <Typography sx={{ fontSize: '13px', color: '#666' }}>
+                                <Typography sx={{ fontSize: '13px', color: colors.textSecondary }}>
                                     {__('Enable automatic point rewards based on user actions.', 'mycred')}
                                 </Typography>
                             </Box>
                         </Box>
                     </AccordionSummary>
-                    <AccordionDetails sx={{ px: 3, pb: 3, pt: 0 }}>
-                        <Box sx={{ mb: 3, pb: 3, borderBottom: '1px solid #E0E0E0' }}>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <AccordionDetails sx={{ px: 3, pb: 3, pt: 2.5 }}>
+                        <Box sx={{ mb: 3, pb: 3, borderBottom: `1px solid ${colors.border}` }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
                                 <Box>
-                                    <Typography sx={{ fontWeight: 600, fontSize: '15px', color: '#1a1a1a' }}>
+                                    <Typography sx={{ fontWeight: 600, fontSize: '15px', color: colors.textPrimary }}>
                                         {__('Show Triggers in widget', 'mycred')}
                                     </Typography>
-                                    <Typography sx={{ fontSize: '13px', color: '#666', mt: 0.5 }}>
+                                    <Typography sx={{ fontSize: '13px', color: colors.textSecondary, mt: 1 }}>
                                         {__('Select which myCred Hooks to display in the loyalty widget', 'mycred')}
                                     </Typography>
                                 </Box>
@@ -301,16 +354,16 @@ export default function EventTriggersSettings() {
                                         onChange={(e, val) => setSelectedPointType(val)}
                                         sx={{
                                             mb: 3,
-                                            borderBottom: '1px solid #E0E0E0',
-                                            '& .MuiTabs-indicator': { backgroundColor: '#5E2CED' },
+                                            borderBottom: `1px solid ${colors.border}`,
+                                            '& .MuiTabs-indicator': { backgroundColor: colors.primary },
                                             '& .MuiTab-root': {
                                                 textTransform: 'none',
                                                 fontWeight: 600,
                                                 fontSize: '14px',
-                                                color: '#666',
+                                                color: colors.textSecondary,
                                                 minWidth: 'auto',
                                                 px: 3,
-                                                '&.Mui-selected': { color: '#5E2CED' }
+                                                '&.Mui-selected': { color: colors.primary }
                                             }
                                         }}
                                     >
@@ -327,7 +380,7 @@ export default function EventTriggersSettings() {
                                     .filter(([cat, hooks]) => hooks.filter(h => selectedPointType === 'all' || h.point_type === selectedPointType).length > 0)
                                     .map(([cat, hooks, catLabel]) => (
                                         <Box key={cat} sx={{ mb: 4 }}>
-                                            <Typography sx={{ fontSize: '15px', fontWeight: 600, color: '#5E2CED', mb: 2 }}>
+                                            <Typography sx={{ fontSize: '15px', fontWeight: 600, color: colors.primary, mb: 2 }}>
                                                 {catLabel}
                                             </Typography>
                                             {hooks
@@ -341,8 +394,10 @@ export default function EventTriggersSettings() {
                                                         onChange={(e) => handleHookChange(cat, hook.id, hook.point_type, e.target.checked)}
                                                         displayLabel={hook.displayLabel}
                                                         onLabelChange={(val) => handleLabelChange(cat, hook.id, hook.point_type, val)}
+                                                        displayDescription={hook.displayDescription}
+                                                        onDescriptionChange={(val) => handleDescriptionChange(cat, hook.id, hook.point_type, val)}
+                                                        descriptionPlaceholder={getDefaultDisplayDescription(hook)}
                                                         pointTypeLabel={hook.type_label}
-                                                        isPro={isPro}
                                                     />
                                                 ))}
                                         </Box>
@@ -352,30 +407,6 @@ export default function EventTriggersSettings() {
                     </AccordionDetails>
                 </Accordion>
 
-                {/* Save Button */}
-                <Box sx={{ mt: 3 }}>
-                    <Button
-                        variant="contained"
-                        startIcon={<SaveIcon />}
-                        onClick={handleSave}
-                        disabled={loading}
-                        sx={{
-                            bgcolor: '#5E2CED',
-                            color: '#fff',
-                            textTransform: 'none',
-                            px: 4,
-                            py: 1.25,
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            borderRadius: '8px',
-                            '&:hover': {
-                                bgcolor: '#4E1CDD',
-                            }
-                        }}
-                    >
-                        {loading ? __('Saving...', 'mycred') : __('Save Settings', 'mycred')}
-                    </Button>
-                </Box>
             </Box>
         </Box>
     );

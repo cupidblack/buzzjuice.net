@@ -1,35 +1,22 @@
 <?php
-// Exit if accessed directly
 defined( 'ABSPATH' ) || exit;
 
-/**
- * Component Class.
- *
- * @since 1.0.0
- */
 class Better_Messages_Group extends BP_Group_Extension
 {
 
     public static function instance()
     {
-        // Store the instance locally to avoid private static replication
         static $instance = null;
 
-        // Only run these methods if they haven't been run previously
         if ( null === $instance ) {
             $instance = new Better_Messages_Group;
             $instance->setup_hooks();
         }
 
-        // Always return the instance
         return $instance;
 
-        // The last metroid is in captivity. The galaxy is at peace.
     }
 
-    /**
-     * @since 1.0.0
-     */
     public function __construct()
     {
         if( Better_Messages()->settings['enableGroups'] === '1' ){
@@ -81,12 +68,6 @@ class Better_Messages_Group extends BP_Group_Extension
         }
     }
 
-    /**
-     * @param string $title
-     * @param int $thread_id
-     * @param BM_Thread $thread
-     * @return string
-     */
     public function group_thread_title(string $title, int $thread_id, $thread ){
         $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
         if( $thread_type !== 'group' ) return $title;
@@ -100,12 +81,6 @@ class Better_Messages_Group extends BP_Group_Extension
         }
     }
 
-    /**
-     * @param string $title
-     * @param int $thread_id
-     * @param BM_Thread $thread
-     * @return string
-     */
     public function group_thread_image($image, int $thread_id, $thread ){
         $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
         if( $thread_type !== 'group' ) return $image;
@@ -120,6 +95,8 @@ class Better_Messages_Group extends BP_Group_Extension
             'html'       => false
         ));
 
+        $avatar = Better_Messages()->functions->avatar_url( $avatar );
+
         if( $avatar ){
             return $avatar;
         }
@@ -127,12 +104,6 @@ class Better_Messages_Group extends BP_Group_Extension
         return $image;
     }
 
-    /**
-     * @param string $title
-     * @param int $thread_id
-     * @param BM_Thread $thread
-     * @return string
-     */
     public function group_thread_url(string $title, int $thread_id, $thread ){
         $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
         if( $thread_type !== 'group' ) return $title;
@@ -142,11 +113,6 @@ class Better_Messages_Group extends BP_Group_Extension
         return bp_get_group_permalink( $group );
     }
 
-    /**
-     * Set some hooks to maximize BuddyPress integration.
-     *
-     * @since 1.0.0
-     */
     public function setup_hooks()
     {
         if( Better_Messages()->settings['enableGroups'] === '1' ) {
@@ -300,13 +266,13 @@ class Better_Messages_Group extends BP_Group_Extension
             <p tabindex="0"><?php _ex( 'Enable Group Messages feature for this group', 'BuddyPress Groups', 'bp-better-messages' ); ?></p>
             <p tabindex="0"><?php _ex( 'All members of the group will be automatically joined to the conversation of this group', 'BuddyPress Groups', 'bp-better-messages' ); ?></p>
 
-            <label for="group-bp-messages-enabled">
-                <input type="radio" name="bpbm_messages" id="group-bp-messages-enabled" value="enabled" <?php checked($messages, 'enabled'); ?>/>
+            <label for="group-bm-messages-enabled">
+                <input type="radio" name="bpbm_messages" id="group-bm-messages-enabled" value="enabled" <?php checked($messages, 'enabled'); ?>/>
                 <?php esc_html_e( 'Enabled', 'bp-better-messages' ); ?>
             </label>
 
-            <label for="group-bp-messages-disabled">
-                <input type="radio" name="bpbm_messages" id="group-bp-messages-disabled" value="disabled" <?php checked($messages, 'disabled'); ?> />
+            <label for="group-bm-messages-disabled">
+                <input type="radio" name="bpbm_messages" id="group-bm-messages-disabled" value="disabled" <?php checked($messages, 'disabled'); ?> />
                 <?php esc_html_e( 'Disabled', 'bp-better-messages' ); ?>
             </label>
 
@@ -333,6 +299,12 @@ class Better_Messages_Group extends BP_Group_Extension
     }
 
     public function get_group_thread_id( $group_id ){
+        return Better_Messages()->functions->with_lock( 'bp_group_thread|' . (int) $group_id, function () use ( $group_id ) {
+            return $this->find_or_create_group_thread( $group_id );
+        } );
+    }
+
+    private function find_or_create_group_thread( $group_id ){
         global $wpdb;
 
         $thread_id = (int) $wpdb->get_var( $wpdb->prepare( "
@@ -392,7 +364,7 @@ class Better_Messages_Group extends BP_Group_Extension
             return false;
         }
 
-        wp_cache_delete( 'thread_recipients_' . $thread_id, 'bm_messages' );
+        wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
         wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
         $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id' );
         $group    = new BP_Groups_Group( $group_id );
@@ -402,14 +374,11 @@ class Better_Messages_Group extends BP_Group_Extension
         }
 
         global $wpdb;
-        $members   = BP_Groups_Member::get_group_member_ids( $group_id );
+        $members   = Better_Messages()->moderation->without_banned( (int) $thread_id, (array) BP_Groups_Member::get_group_member_ids( $group_id ) );
         $array     = [];
         $user_ids  = [];
         $removed_ids = [];
 
-        /**
-         * All users ids in thread
-         */
         $recipients = Better_Messages()->functions->get_recipients( $thread_id );
 
         foreach( $members as $index => $member ){

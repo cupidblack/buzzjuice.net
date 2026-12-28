@@ -1,0 +1,1 @@
+Keep wow_payment and product/handler IDs. Remove wow_api_url, wow_api_key, wow_api_secret and wow_webhook_secret from the PGB bridge UI. Add a short note: 'WooCommerce API is not used by the Buzzjuice Payment Gateway Bridge; WordPress handles the WooCommerce order natively.'

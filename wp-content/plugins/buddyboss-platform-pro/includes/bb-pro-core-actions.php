@@ -35,6 +35,12 @@ function bb_pro_plugin_upgrade_function_callback( $upgrader_object, $options ) {
 
 add_action( 'upgrader_process_complete', 'bb_pro_plugin_upgrade_function_callback', 10, 2 );
 
+// The plugins_api handler is NOT registered here. This file loads only from
+// BB_Platform_Pro::includes(), which never runs when BuddyBoss Platform is
+// absent or older than 1.3.4 - the cases the modal exists to explain. It lives
+// in includes/bb-pro-plugin-information.php, required from the main plugin
+// file on every request.
+
 /**
  * Filter the activity action for ReadyLaunch.
  *
@@ -56,6 +62,20 @@ function bb_readylaunch_meeting_activity_action( $action, $activity ) {
 	}
 
 	if ( 'zoom_meeting_create' === $activity->type || 'zoom_meeting_notify' === $activity->type ) {
+		// Bail if Zoom integration is disabled — BP_Zoom_Integration's includes()
+		// method (which pulls in bp-zoom-functions.php and bp-zoom-template.php)
+		// only runs when bp_register_zoom_integration() is allowed to instantiate
+		// the integration. When the integration is toggled off via the Settings 2.0
+		// Integration Bridge, those files are never required, so bp_get_zoom_meeting_url()
+		// is undefined. BP_Zoom_Meeting itself is class-autoloaded from disk, but a
+		// class without its companion template/functions files is not useful here.
+		if (
+			! class_exists( 'BP_Zoom_Meeting' ) ||
+			! function_exists( 'bp_get_zoom_meeting_url' )
+		) {
+			return $action;
+		}
+
 		$group_id   = $activity->item_id;
 		$meeting_id = $activity->secondary_item_id;
 		$meeting    = new BP_Zoom_Meeting( $meeting_id );
@@ -92,3 +112,44 @@ function bb_readylaunch_meeting_activity_action( $action, $activity ) {
 }
 
 add_filter( 'bb_meeting_activity_action', 'bb_readylaunch_meeting_activity_action', 10, 2 );
+
+/**
+ * Force telemetry to "complete" mode for Pro users.
+ *
+ * Pro/Plus users do not see the Telemetry settings panel (Platform hides it).
+ * This filter ensures telemetry always reports in "complete" mode when Pro is active.
+ *
+ * @since 3.0.0
+ *
+ * @return string Always 'complete' when Pro is active.
+ */
+function bb_pro_force_telemetry_complete() {
+	return 'complete';
+}
+add_filter( 'bb_advanced_telemetry_reporting_value', 'bb_pro_force_telemetry_complete' );
+
+/**
+ * Register legacy integration tab redirects for Settings 2.0.
+ *
+ * Maps old bp-integrations tab slugs to new Settings 2.0 URLs so
+ * bookmarks and third-party links continue to work.
+ *
+ * @since 3.0.0
+ *
+ * @param array $tabs Existing legacy integration tab mappings.
+ *
+ * @return array Modified mappings.
+ */
+function bb_pro_legacy_integration_tabs_mapping( $tabs ) {
+	$tabs['bp-zoom'] = 'zoom';
+
+	$tabs['bb-onesignal'] = array(
+		'tab'   => 'notifications',
+		'panel' => 'onesignal',
+	);
+
+	$tabs['bb-pusher'] = 'pusher';
+
+	return $tabs;
+}
+add_filter( 'bb_legacy_integration_tabs_mapping', 'bb_pro_legacy_integration_tabs_mapping' );

@@ -20,6 +20,7 @@ $global_course_activities  = bb_get_enabled_meprlms_course_activities();
 $meprlms_course_activities = ! empty( $global_course_activities ) ? bb_meprlms_course_activities( $global_course_activities ) : array();
 $bb_meprlms_groups         = groups_get_groupmeta( $group_id, 'bb-meprlms-group' );
 
+
 // Get group course.
 $args = array(
 	'group_id' => $group_id,

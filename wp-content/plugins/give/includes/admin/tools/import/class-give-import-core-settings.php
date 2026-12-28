@@ -136,7 +136,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 * @return mixed
 		 */
 		public function update_notices( $messages ) {
-			if ( ! empty( $_GET['tab'] ) && 'import' === give_clean( $_GET['tab'] ) ) {
+			if ( ! empty( $_GET['tab'] ) && 'import' === give_clean( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
 				unset( $messages['give-setting-updated'] );
 			}
 
@@ -146,19 +146,21 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Print submit and nonce button.
 		 *
+		 * @since 4.19.1 Escape output.
 		 * @since 1.8.17
 		 */
 		public function submit() {
 			wp_nonce_field( 'give-save-settings', '_give-save-settings' );
 			?>
-			<input type="hidden" class="import-step" id="import-step" name="step" value="<?php echo $this->get_step(); ?>"/>
-			<input type="hidden" class="importer-type" value="<?php echo $this->importer_type; ?>"/>
+			<input type="hidden" class="import-step" id="import-step" name="step" value="<?php echo (int) $this->get_step(); ?>"/>
+			<input type="hidden" class="importer-type" value="<?php echo esc_attr( $this->importer_type ); ?>"/>
 			<?php
 		}
 
 		/**
 		 * Print the HTML for core setting importer.
 		 *
+		 * @since 4.19.1 Escape output.
 		 * @since 1.8.17
 		 */
 		public function html() {
@@ -169,8 +171,8 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 			?>
 			<section>
 				<table
-					class="widefat export-options-table give-table <?php echo "step-{$step}"; ?> <?php echo( 1 === $step && ! empty( $this->is_json_valid ) ? 'give-hidden' : '' ); ?> "
-					id="<?php echo "step-{$step}"; ?>">
+					class="widefat export-options-table give-table <?php echo esc_attr( "step-{$step}" ); ?> <?php echo( 1 === $step && ! empty( $this->is_json_valid ) ? 'give-hidden' : '' ); ?> "
+					id="<?php echo esc_attr( "step-{$step}" ); ?>">
 					<tbody>
 					<?php
 					switch ( $step ) {
@@ -195,19 +197,23 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Show message after the Core Settings Imported
 		 *
+		 * @since 4.21.0.1 Keep the current settings when the saved copy is missing.
+		 * @since 4.19.1 Escape output. Verify a nonce before reverting the imported settings.
 		 * @since 1.8.17
 		 */
 		public function import_success() {
 			// Imported successfully
 
-			$success           = (bool) ( isset( $_GET['success'] ) ? give_clean( $_GET['success'] ) : false );
-			$undo              = (bool) ( isset( $_GET['undo'] ) ? give_clean( $_GET['undo'] ) : false );
+			$success           = (bool) ( isset( $_GET['success'] ) ? give_clean( $_GET['success'] ) : false ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only result flag; it only picks which message and links are shown. give_clean() unslashes and sanitizes with sanitize_text_field().
+			$undo              = (bool) ( isset( $_GET['undo'] ) ? give_clean( $_GET['undo'] ) : false ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- this flag only decides whether to check the nonce below; the settings are not reverted before check_admin_referer() passes. give_clean() unslashes and sanitizes with sanitize_text_field().
 			$query_arg_setting = array(
 				'post_type' => 'give_forms',
 				'page'      => 'give-settings',
 			);
 
 			if ( $undo ) {
+				check_admin_referer( 'give_core_settings_import_undo' );
+
 				$success = false;
 			}
 
@@ -229,7 +235,11 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 			} else {
 				if ( $undo ) {
 					$host_give_options = get_option( 'give_settings_old', array() );
-					update_option( 'give_settings', $host_give_options, false );
+
+					// Without the saved copy there is nothing to revert to, and saving it would empty the settings.
+					if ( is_array( $host_give_options ) && $host_give_options ) {
+						update_option( 'give_settings', $host_give_options, false );
+					}
 					$title = __( 'Successfully Reverted Settings Import', 'give' );
 				} else {
 					$title = __( 'Failed to Import', 'give' );
@@ -237,13 +247,20 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 
 				$text = __( 'Import Again', 'give' );
 			}
+
+			$result_url = add_query_arg( $query_arg_success, admin_url( 'edit.php' ) );
+
+			// The "Undo Importing" link reverts the settings, so it carries a nonce.
+			if ( $success ) {
+				$result_url = wp_nonce_url( $result_url, 'give_core_settings_import_undo' );
+			}
 			?>
 			<tr valign="top" class="give-import-dropdown">
 				<th colspan="2">
-					<h2><?php echo $title; ?></h2>
+					<h2><?php echo esc_html( $title ); ?></h2>
 					<p>
-						<a class="button button-large button-secondary" href="<?php echo esc_url( add_query_arg( $query_arg_success, admin_url( 'edit.php' ) ) ); ?>"><?php echo $text; ?></a>
-						<a class="button button-large button-secondary" href="<?php echo esc_url( add_query_arg( $query_arg_setting, admin_url( 'edit.php' ) ) ); ?>"><?php echo __( 'View Settings', 'give' ); ?></a>
+						<a class="button button-large button-secondary" href="<?php echo esc_url( $result_url ); ?>"><?php echo esc_html( $text ); ?></a>
+						<a class="button button-large button-secondary" href="<?php echo esc_url( add_query_arg( $query_arg_setting, admin_url( 'edit.php' ) ) ); ?>"><?php echo esc_html__( 'View Settings', 'give' ); ?></a>
 					</p>
 				</th>
 			</tr>
@@ -256,8 +273,8 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 * @since 1.8.17
 		 */
 		public function start_import() {
-			$type      = ( ! empty( $_GET['type'] ) ? give_clean( $_GET['type'] ) : 'replace' );
-			$file_name = ( ! empty( $_GET['file_name'] ) ? give_clean( $_GET['file_name'] ) : '' );
+			$type      = ( ! empty( $_GET['type'] ) ? give_clean( $_GET['type'] ) : 'replace' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
+			$file_name = ( ! empty( $_GET['file_name'] ) ? give_clean( $_GET['file_name'] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
 
 			?>
 			<tr valign="top" class="give-import-dropdown">
@@ -311,7 +328,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 * @return int $step on which step doest the import is on.
 		 */
 		public function get_step() {
-			$step    = (int) ( isset( $_REQUEST['step'] ) ? give_clean( $_REQUEST['step'] ) : 0 );
+			$step    = (int) ( isset( $_REQUEST['step'] ) ? give_clean( $_REQUEST['step'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
 			$on_step = 1;
 
 			if ( empty( $step ) || 1 === $step ) {
@@ -339,12 +356,13 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 *
 		 * Print the html of the file upload from which json will be uploaded.
 		 *
+		 * @since 4.19.1 Escape output.
 		 * @since 1.8.17
 		 * @return void
 		 */
 		public function render_upload_html() {
-			$json = ( isset( $_POST['json'] ) ? give_clean( $_POST['json'] ) : '' );
-			$type = ( isset( $_POST['type'] ) ? give_clean( $_POST['type'] ) : 'merge' );
+			$json = ( isset( $_POST['json'] ) ? give_clean( $_POST['json'] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
+			$type = ( isset( $_POST['type'] ) ? give_clean( $_POST['type'] ) : 'merge' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
 			$step = $this->get_step();
 
 			?>
@@ -393,7 +411,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 					<th></th>
 					<th>
 						<input type="submit"
-							   class="button button-primary button-large button-secondary <?php echo "step-{$step}"; ?>"
+							   class="button button-primary button-large button-secondary <?php echo esc_attr( "step-{$step}" ); ?>"
 							   id="recount-stats-submit"
 							   value="<?php esc_attr_e( 'Submit', 'give' ); ?>"/>
 					</th>
@@ -401,7 +419,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 				<?php
 			} else {
 				?>
-				<input type="hidden" name="is_json_valid" class="is_json_valid" value="<?php echo $this->is_json_valid; ?>">
+				<input type="hidden" name="is_json_valid" class="is_json_valid" value="<?php echo esc_attr( $this->is_json_valid ); ?>">
 				<?php
 			}
 		}
@@ -409,6 +427,7 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		/**
 		 * Run when user click on the submit button.
 		 *
+		 * @since 4.21.1.1 Pass the token of the kept contents to the import step instead of an uploaded file name.
 		 * @since 1.8.17
 		 */
 		public function save() {
@@ -418,21 +437,19 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 
 			// Validation for first step.
 			if ( 1 === $step ) {
-				$type          = ( ! empty( $_REQUEST['type'] ) ? give_clean( $_REQUEST['type'] ) : 'replace' );
+				$type          = ( ! empty( $_REQUEST['type'] ) ? give_clean( $_REQUEST['type'] ) : 'replace' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nonce verified by Give_Admin_Settings::save() before it fires give-tools_save_import. give_clean() unslashes and sanitizes with sanitize_text_field().
 				$core_settings = self::upload_widget_settings_file();
 				if ( ! empty( $core_settings['error'] ) ) {
 					Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload a valid JSON settings file.', 'give' ) );
 				} else {
-					$file_path = explode( '/', $core_settings['file'] );
-					$count     = ( count( $file_path ) - 1 );
-					$url       = give_import_page_url(
+					$url = give_import_page_url(
 						(array) apply_filters(
 							'give_import_core_settings_importing_url',
 							array(
 								'step'          => '2',
 								'importer-type' => $this->importer_type,
 								'type'          => $type,
-								'file_name'     => $file_path[ $count ],
+								'file_name'     => $core_settings['file'],
 							)
 						)
 					);
@@ -449,78 +466,41 @@ if ( ! class_exists( 'Give_Import_Core_Settings' ) ) {
 		 * @return bool
 		 */
 		private function is_donations_import_page() {
-			return 'import' === give_get_current_setting_tab() && isset( $_GET['importer-type'] ) && $this->importer_type === give_clean( $_GET['importer-type'] );
+			return 'import' === give_get_current_setting_tab() && isset( $_GET['importer-type'] ) && $this->importer_type === give_clean( $_GET['importer-type'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- read-only import step param; it only changes what is shown and saves nothing. give_clean() unslashes and sanitizes with sanitize_text_field().
 		}
 
 		/**
-		 * Upload JSON file
+		 * Read the uploaded JSON file and keep its contents for the import step.
 		 *
-		 * @return boolean
+		 * The file is read from its temporary location and never saved in the uploads directory.
+		 *
+		 * @since 4.21.1.1 Keep the contents in a transient instead of saving the file in the uploads directory.
+		 *
+		 * @return array{file?: string, error?: string} Token of the kept contents as "file", or an "error" message.
 		 */
 		public static function upload_widget_settings_file() {
-			$upload = false;
-			if ( isset( $_FILES['json'] ) ) {
-				add_filter( 'upload_mimes', array( __CLASS__, 'json_upload_mimes' ) );
-				add_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ), 10, 4 );
+			$error = array( 'error' => __( 'Please upload or provide a valid JSON file.', 'give' ) );
 
-				$upload = wp_handle_upload( $_FILES['json'], array( 'test_form' => false ) );
-
-				remove_filter( 'upload_mimes', array( __CLASS__, 'json_upload_mimes' ) );
-				remove_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ) );
-
-			} else {
-				Give_Admin_Settings::add_error( 'give-import-csv', __( 'Please upload or provide a valid JSON file.', 'give' ) );
+			if ( ! isset( $_FILES['json'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; this runs from save().
+				return $error;
 			}
 
-			return $upload;
-		}
+			$upload   = $_FILES['json']; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by Give_Admin_Settings::save() before give-tools_save_import fires; only the temporary path PHP assigned to the upload is read, and the contents are validated as JSON below.
+			$tmp_name = is_array( $upload ) && isset( $upload['tmp_name'] ) && is_string( $upload['tmp_name'] ) ? $upload['tmp_name'] : '';
 
-		/**
-		 * Add mime type for JSON
-		 *
-		 * @param array $existing_mimes
-		 *
-		 * @return array
-		 */
-		public static function json_upload_mimes( $existing_mimes = array() ) {
-
-			$existing_mimes['json'] = 'application/json';
-            $existing_mimes['text'] = 'text/plain';
-
-			return $existing_mimes;
-		}
-
-		/**
-		 * Allow for json file type uploads.
-		 *
-		 * https://github.com/impress-org/give/issues/3907
-		 *
-		 * @param $check
-		 * @param $file
-		 * @param $filename
-		 * @param $mimes
-		 *
-		 * @return mixed
-		 */
-		public static function filetype_mod( $check, $file, $filename, $mimes ) {
-			if ( empty( $check['ext'] ) && empty( $check['type'] ) ) {
-				$finfo     = finfo_open( FILEINFO_MIME_TYPE );
-				$real_mime = finfo_file( $finfo, $file );
-				finfo_close( $finfo );
-
-				if ( in_array( $real_mime, array( 'text/plain', 'text/html' ) ) ) {
-					remove_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ) );
-
-					// Allow JSON uploads
-					$secondary_mime = array( 'json' => $real_mime );
-					// Run another check, but only for our secondary mime and not on core mime types.
-					$check = wp_check_filetype_and_ext( $file, $filename, $secondary_mime );
-
-					add_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filetype_mod' ), 10, 4 );
-				}
+			if ( '' === $tmp_name || ! isset( $upload['error'] ) || UPLOAD_ERR_OK !== (int) $upload['error'] || ! is_uploaded_file( $tmp_name ) ) {
+				return $error;
 			}
 
-			return $check;
+			$contents = file_get_contents( $tmp_name );
+
+			if ( false === $contents || ! is_array( json_decode( $contents, true ) ) ) {
+				return $error;
+			}
+
+			$token = give_store_core_settings_json( $contents );
+
+			return $token ? array( 'file' => $token ) : $error;
 		}
 	}
 

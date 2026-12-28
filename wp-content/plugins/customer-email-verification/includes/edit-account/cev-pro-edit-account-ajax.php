@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Handles AJAX requests for edit account email verification.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class CEV_Edit_Account_Ajax {
 
 	/**
@@ -76,7 +77,7 @@ class CEV_Edit_Account_Ajax {
 		$user_id = get_current_user_id();
 
 		// Get and validate PIN code.
-		$pin_code = isset( $_POST['pin'] ) ? wc_clean( wp_unslash( $_POST['pin'] ) ) : '';
+		$pin_code = isset( $_POST['pin'] ) ? sanitize_text_field( wp_unslash( $_POST['pin'] ) ) : '';
 
 		if ( empty( $pin_code ) ) {
 			CEV_Ajax_Response::send_missing_field_error( 'pin' );
@@ -86,7 +87,28 @@ class CEV_Edit_Account_Ajax {
 		// Verify PIN code.
 		$is_valid = $this->edit_account_verification->verify_pin_code( $pin_code );
 
+		// Capture the pending email (set when the OTP was issued). Used
+		// for analytics so the event row references the email the user
+		// was trying to verify, not the old one on file.
+		$pending_email = (string) get_user_meta( $user_id, 'cev_temp_email', true );
+
 		if ( ! $is_valid ) {
+			// Analytics: failed PIN entry.
+			if ( '' !== $pending_email
+				&& function_exists( 'cev_pro' )
+				&& cev_pro()
+				&& isset( cev_pro()->function )
+				&& method_exists( cev_pro()->function, 'log_event' )
+			) {
+				cev_pro()->function->log_event(
+					$pending_email,
+					'otp_failed',
+					'edit_account',
+					array(),
+					$user_id
+				);
+			}
+
 			// Check if code expired.
 			$verification_data = get_user_meta( $user_id, 'cev_email_verification_pin', true );
 			$expiration_option = cev_pro()->function->cev_pro_admin_settings( 'cev_verification_code_expiration', 'never' );
@@ -130,7 +152,23 @@ class CEV_Edit_Account_Ajax {
 				return;
 			}
 
-			$success_message = get_option(
+			// Analytics: successful email verification on /edit-account/.
+			if ( '' !== $pending_email
+				&& function_exists( 'cev_pro' )
+				&& cev_pro()
+				&& isset( cev_pro()->function )
+				&& method_exists( cev_pro()->function, 'log_event' )
+			) {
+				cev_pro()->function->log_event(
+					$pending_email,
+					'otp_verified',
+					'edit_account',
+					array(),
+					$user_id
+				);
+			}
+
+			$success_message = cev_pro()->function->cev_pro_admin_message(
 				'cev_verification_success_message',
 				__( 'Your email is verified!', 'customer-email-verification' )
 			);
@@ -141,7 +179,6 @@ class CEV_Edit_Account_Ajax {
 				'email_verified'
 			);
 		} catch ( Exception $e ) {
-			error_log( 'CEV Edit Account Verification Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_server_error( $e->getMessage() );
 		}
 	}
@@ -215,7 +252,6 @@ class CEV_Edit_Account_Ajax {
 				'code_resent'
 			);
 		} catch ( Exception $e ) {
-			error_log( 'CEV Edit Account Resend Error: ' . $e->getMessage() );
 			CEV_Ajax_Response::send_send_failed_error( $e->getMessage() );
 		}
 	}

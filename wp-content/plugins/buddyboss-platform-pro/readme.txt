@@ -1,9 +1,9 @@
 === BuddyBoss Platform Pro ===
 Contributors: buddyboss
 Requires at least: 4.9.1
-Tested up to: 6.8.1
+Tested up to: 7.1
 Requires PHP: 5.6.20
-Stable tag: 2.13.2
+Stable tag: 3.3.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -31,6 +31,39 @@ To run BuddyBoss Platform Pro, we recommend your host supports:
 5. Activate 'BuddyBoss Platform Pro' from your Plugins page.
 
 == Changelog ==
+
+= 3.3.2 =
+* Bug: Core - Fixed an issue where clicking "View details" on the BuddyBoss products not showing update details
+* Bug: Core - Updated the BuddyBoss products compatibility version with the latest WordPress version as unknown
+* Bug: Translations - Fixed an issue where interface text could appear in the wrong language on multilingual sites
+
+= 3.3.1 =
+* Enhancement: Members - Added Member Directory settings to the REST API, allowing apps to access configured directory elements, profile actions, and primary actions
+
+= 3.3.0 =
+* Enhancement: Added BuddyBoss Membership as an Access Control provider, so you can now restrict activity, groups, media, messages and profile actions by BuddyBoss Membership plan
+
+= 3.2.0 =
+* Enhancement: Internal improvements to feature and licensing handling
+
+= 3.1.1 =
+* Bug: Blog - Fixed an issue where bookmark and subscription options were not visible when using third-party themes
+
+= 3.1.0 =
+* New Feature! - Added blog post bookmarking and blog category subscriptions for the Blogs feature
+
+= 3.0.3 =
+* Bug: Messages - Fixed a regression where subscribers were unable to send private messages to other subscribers even when the messaging access settings allowed it
+* Bug: Social Login - Fixed X (Twitter) social login failing with a "you have to be logged in to X" message by updating the OAuth endpoints to use the current x.com domain, so login and registration now work correctly
+
+= 3.0.2 =
+* Bug: Core - General bug fixes, performance & stability improvements
+
+= 3.0.1 =
+* Bug: Messages - Fixed a fatal error in the Pusher integration that caused Call to undefined function
+
+= 3.0.0 =
+* New Feature! - Introduces the new React-based Backend Settings 3.0 interface with instant actions, reorganized navigation, and a unified design system for a cleaner, more user-friendly admin experience
 
 = 2.13.2 =
 * Bug: Social Login - Resolved issue where social login icons were shown on registration pages despite being disabled

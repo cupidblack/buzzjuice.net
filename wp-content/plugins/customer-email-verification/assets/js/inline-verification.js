@@ -44,7 +44,7 @@
 	 */
 	const AjaxResponseHandler = {
 		getErrorMessage: function(response, defaultMessage) {
-			defaultMessage = defaultMessage || 'An error occurred. Please try again.';
+			defaultMessage = defaultMessage || (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 			if (response && response.error && response.error.message) {
 				return response.error.message;
 			}
@@ -572,7 +572,7 @@
 							unblockCheckout('.woocommerce-checkout');
 							$('.cev-hide-desc').show();
 						} else {
-							var errorMessage = AjaxResponseHandler.getErrorMessage(response, 'An error occurred. Please try again.');
+							var errorMessage = AjaxResponseHandler.getErrorMessage(response, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.');
 							const responseData = AjaxResponseHandler.getData(response);
 							if (response && response.error && response.error.code === 'limit_reached') {
 								// Force use of dedicated limit message, ignore generic text.
@@ -587,7 +587,7 @@
 						}
 					},
 					error: function(xhr, status, error) {
-						var errorMessage = 'An error occurred. Please try again.';
+						var errorMessage = (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 
 						if (xhr && xhr.responseJSON) {
 							if (xhr.responseJSON.error && xhr.responseJSON.error.message) {
@@ -740,7 +740,7 @@
 					unblockCheckout('.woocommerce-checkout');
 					startResendTimer();
 				} else {
-					var errorMessage = AjaxResponseHandler.getErrorMessage(response, 'An error occurred. Please try again.');
+					var errorMessage = AjaxResponseHandler.getErrorMessage(response, (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.');
 					const responseData = AjaxResponseHandler.getData(response);
 					if (response && response.error && response.error.code === 'limit_reached') {
 						$('.a_cev_resend_checkout').css({
@@ -759,7 +759,7 @@
 				}
 			},
 			error: function(xhr, status, error) {
-				var errorMessage = 'An error occurred. Please try again.';
+				var errorMessage = (window.cev_ajax_object || {}).generic_error || 'An error occurred. Please try again.';
 				if (xhr && xhr.responseJSON) {
 					if (xhr.responseJSON.error && xhr.responseJSON.error.message) {
 						errorMessage = xhr.responseJSON.error.message;

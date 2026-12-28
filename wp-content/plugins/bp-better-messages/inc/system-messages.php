@@ -1,11 +1,20 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/system-messages/regular-room-lines.php';
+require_once __DIR__ . '/system-messages/presence-room-lines.php';
+
 if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
 
     class Better_Messages_System_Messages
     {
+        use Better_Messages_Regular_Room_Lines, Better_Messages_Presence_Room_Lines;
+
         private $suppress_user_left = array();
+
+        private $presence_event = null;
+
+        private $presence_rows = array( '', 0 );
 
         public static function instance()
         {
@@ -31,6 +40,7 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             add_action( 'better_messages_user_muted',               array( $this, 'on_user_muted' ),               10, 4 );
             add_action( 'better_messages_user_banned',              array( $this, 'on_user_banned' ),              10, 4 );
             add_action( 'better_messages_group_call_joined',        array( $this, 'on_group_call_joined' ),        10, 4 );
+            add_filter( 'better_messages_rest_message_meta',        array( $this, 'drop_missing_actor' ),          11, 4 );
         }
 
         public function suppress_user_left( $thread_id, $user_id )
@@ -38,7 +48,20 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             $this->suppress_user_left[ (int) $thread_id . ':' . (int) $user_id ] = true;
         }
 
-        private function passes_user_cooldown( $thread_id, $event_type, $user_id )
+        private function cooldown_window( $thread_id, $event_type, $user_id )
+        {
+            $default = (int) ( Better_Messages()->settings['systemMessagesUserCooldownSeconds'] ?? 86400 );
+
+            return (int) apply_filters(
+                'better_messages_system_message_user_cooldown_seconds',
+                $default,
+                $event_type,
+                $thread_id,
+                $user_id
+            );
+        }
+
+        private function cooldown_allows( $thread_id, $event_type, $user_id )
         {
             $user_id = (int) $user_id;
 
@@ -46,35 +69,27 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 return true;
             }
 
-            $default = (int) ( Better_Messages()->settings['systemMessagesUserCooldownSeconds'] ?? 86400 );
-            $window  = (int) apply_filters(
-                'better_messages_system_message_user_cooldown_seconds',
-                $default,
-                $event_type,
-                $thread_id,
-                $user_id
-            );
+            $window = $this->cooldown_window( $thread_id, $event_type, $user_id );
 
             if ( $window <= 0 ) {
                 return true;
             }
 
-            $key       = '_bm_sysmsg_user_' . $event_type . '_' . $user_id;
-            $last_emit = (int) Better_Messages()->functions->get_thread_meta( $thread_id, $key );
+            $last_emit = (int) Better_Messages()->functions->get_thread_meta( $thread_id, '_bm_sysmsg_user_' . $event_type . '_' . $user_id );
 
-            if ( $last_emit && ( time() - $last_emit ) < $window ) {
-                return false;
-            }
-
-            Better_Messages()->functions->update_thread_meta( $thread_id, $key, time() );
-            return true;
+            return ! ( $last_emit && ( $this->now() - $last_emit ) < $window );
         }
 
-        private function passes_thread_rate_limit( $thread_id, $event_type )
+        private function now()
+        {
+            return $this->presence_event !== null ? (int) floor( $this->presence_event['at'] / 1000 ) : time();
+        }
+
+        private function rate_limits( $thread_id, $event_type, $default_max )
         {
             $max = (int) apply_filters(
                 'better_messages_system_message_thread_rate_max',
-                5,
+                $default_max,
                 $event_type,
                 $thread_id
             );
@@ -86,15 +101,13 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 $thread_id
             );
 
-            if ( $max <= 0 || $window <= 0 ) {
-                return true;
-            }
+            return array( $max, $window );
+        }
 
-            $key = '_bm_sysmsg_rate_' . $event_type;
-            $raw = Better_Messages()->functions->get_thread_meta( $thread_id, $key );
-
-            $now    = time();
-            $cutoff = $now - $window;
+        private function rate_timestamps( $thread_id, $event_type, $window )
+        {
+            $raw    = Better_Messages()->functions->get_thread_meta( $thread_id, '_bm_sysmsg_rate_' . $event_type );
+            $cutoff = $this->now() - $window;
 
             $timestamps = array();
             if ( is_string( $raw ) && $raw !== '' ) {
@@ -106,13 +119,39 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 }
             }
 
-            if ( count( $timestamps ) >= $max ) {
-                return false;
+            return $timestamps;
+        }
+
+        private function rate_allows( $thread_id, $event_type, $default_max = 5 )
+        {
+            list( $max, $window ) = $this->rate_limits( $thread_id, $event_type, $default_max );
+
+            if ( $max <= 0 || $window <= 0 ) {
+                return true;
             }
 
-            $timestamps[] = $now;
-            Better_Messages()->functions->update_thread_meta( $thread_id, $key, implode( ',', $timestamps ) );
-            return true;
+            $now = $this->now();
+
+            return count( array_filter( $this->rate_timestamps( $thread_id, $event_type, $window ), function ( $ts ) use ( $now ) {
+                return $ts <= $now;
+            } ) ) < $max;
+        }
+
+        private function record_line( $thread_id, $event_type, $user_id, $default_max = 5 )
+        {
+            $user_id = (int) $user_id;
+
+            if ( $user_id !== 0 && $this->cooldown_window( $thread_id, $event_type, $user_id ) > 0 ) {
+                Better_Messages()->functions->update_thread_meta( $thread_id, '_bm_sysmsg_user_' . $event_type . '_' . $user_id, $this->now() );
+            }
+
+            list( $max, $window ) = $this->rate_limits( $thread_id, $event_type, $default_max );
+
+            if ( $max > 0 && $window > 0 ) {
+                $timestamps   = $this->rate_timestamps( $thread_id, $event_type, $window );
+                $timestamps[] = $this->now();
+                Better_Messages()->functions->update_thread_meta( $thread_id, '_bm_sysmsg_rate_' . $event_type, implode( ',', $timestamps ) );
+            }
         }
 
         private function get_transient_zone( $thread_id )
@@ -120,17 +159,22 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             global $wpdb;
             $table = bm_get_table( 'messages' );
 
+            $until = $this->presence_event !== null ? (int) $this->presence_event['at'] * 10 : PHP_INT_MAX;
+
             $sql = $wpdb->prepare(
                 "SELECT * FROM `{$table}`
                  WHERE thread_id = %d
                    AND sender_id = 0
+                   AND created_at <= %d
                    AND created_at > COALESCE(
-                       ( SELECT MAX(created_at) FROM `{$table}` WHERE thread_id = %d AND sender_id != 0 ),
+                       ( SELECT MAX(created_at) FROM `{$table}` WHERE thread_id = %d AND sender_id != 0 AND created_at <= %d ),
                        0
                    )
                  ORDER BY created_at ASC",
                 (int) $thread_id,
-                (int) $thread_id
+                $until,
+                (int) $thread_id,
+                $until
             );
 
             $rows = $wpdb->get_results( $sql );
@@ -150,7 +194,11 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
 
         private function row_users( $row )
         {
-            $data = Better_Messages()->functions->get_message_meta( (int) $row->id, 'system_data', true );
+            return $this->data_users( Better_Messages()->functions->get_message_meta( (int) $row->id, 'system_data', true ) );
+        }
+
+        private function data_users( $data )
+        {
             if ( ! is_array( $data ) ) {
                 return array();
             }
@@ -201,13 +249,14 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             return $this->normalize_user_entry( $event_data );
         }
 
-        private function persist_users( $row, $thread_id, $users )
+        private function persist_users( $row, $thread_id, $users, $extra = array() )
         {
             $existing = Better_Messages()->functions->get_message_meta( (int) $row->id, 'system_data', true );
             if ( ! is_array( $existing ) ) {
                 $existing = array();
             }
 
+            $existing = array_merge( $existing, $extra );
             $existing['users'] = array_values( $users );
 
             if ( ! empty( $users ) ) {
@@ -256,28 +305,139 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             Better_Messages()->functions->delete_thread_meta( $thread_id, '_bm_sysmsg_user_' . $event_type . '_' . $user_id );
         }
 
-        private function gates_pass_for_emit( $thread_id, $event_type, $user_id = 0 )
+        private function gates_pass_for_emit( $thread_id, $event_type, $user_id = 0, $default_rate_max = 5 )
         {
-            if ( $user_id !== 0 && ! $this->passes_user_cooldown( $thread_id, $event_type, $user_id ) ) {
+            if ( $user_id !== 0 && ! $this->cooldown_allows( $thread_id, $event_type, $user_id ) ) {
                 return false;
             }
-            if ( ! $this->passes_thread_rate_limit( $thread_id, $event_type ) ) {
+            if ( ! $this->rate_allows( $thread_id, $event_type, $default_rate_max ) ) {
                 return false;
             }
+            $this->record_line( $thread_id, $event_type, $user_id, $default_rate_max );
             return true;
+        }
+
+        private function is_presence_room( $thread_id )
+        {
+            return Better_Messages_Chats()->is_ephemeral_thread( $thread_id );
+        }
+
+        private function join_leave_line( $thread_id, $event_type, $event_data, $zone, $user_id, $merge_within, $rate_max )
+        {
+            $last = empty( $zone ) ? null : $zone[ count( $zone ) - 1 ];
+
+            if ( $merge_within !== 0 && $last !== null && $this->row_event_type( $last ) === $event_type
+                && ( $merge_within === null || $this->row_changed_within( $last, $merge_within ) ) ) {
+                $this->put_on_line( $last, $thread_id, $event_data );
+                return;
+            }
+
+            if ( $user_id !== 0 && ! $this->cooldown_allows( $thread_id, $event_type, $user_id ) ) {
+                return;
+            }
+
+            if ( ! $this->rate_allows( $thread_id, $event_type, $rate_max ) ) {
+                for ( $i = count( $zone ) - 1; $i >= 0; $i-- ) {
+                    if ( $this->row_event_type( $zone[ $i ] ) === $event_type ) {
+                        $this->put_on_line( $zone[ $i ], $thread_id, $event_data );
+                        return;
+                    }
+                }
+            }
+
+            $overrides = array();
+
+            if ( $this->presence_event !== null ) {
+                $temp_id = 'tmp_pl_' . $this->presence_event['key'] . ( $this->presence_event['rows'] > 0 ? '_' . ( $user_id < 0 ? 'g' . abs( $user_id ) : $user_id ) : '' );
+
+                $this->presence_event['rows']++;
+
+                if ( $this->line_written( $thread_id, $temp_id ) ) {
+                    return;
+                }
+                $event_data['presence_ids'] = array( $this->presence_event['key'] );
+                $event_data['presence_at']  = (int) $this->presence_event['at'];
+                $overrides = array( 'created_at' => (int) $this->presence_event['at'] * 10, 'temp_id' => $temp_id );
+            }
+
+            $this->record_line( $thread_id, $event_type, $user_id, $rate_max );
+            $event_data['users'] = array( $this->build_user_entry_from_event( $event_data ) );
+            Better_Messages()->functions->send_system_message( $thread_id, $event_type, $event_data, $overrides );
+        }
+
+        private function line_written( $thread_id, $temp_id )
+        {
+            global $wpdb;
+
+            return (bool) $wpdb->get_var( $wpdb->prepare(
+                "SELECT `id` FROM `" . bm_get_table( 'messages' ) . "` WHERE `thread_id` = %d AND `temp_id` = %s LIMIT 1",
+                (int) $thread_id,
+                $temp_id
+            ) );
+        }
+
+        private function put_on_line( $row, $thread_id, $event_data )
+        {
+            $users = $this->row_users( $row );
+            $extra = array();
+            $known = $this->find_user_index( $users, (int) ( $event_data['user_id'] ?? 0 ) ) !== -1;
+
+            if ( $this->presence_event !== null ) {
+                $data = Better_Messages()->functions->get_message_meta( (int) $row->id, 'system_data', true );
+                $ids  = is_array( $data ) && isset( $data['presence_ids'] ) && is_array( $data['presence_ids'] ) ? $data['presence_ids'] : array();
+
+                if ( ! in_array( $this->presence_event['key'], $ids, true ) ) {
+                    $ids[] = $this->presence_event['key'];
+                    $extra = array( 'presence_ids' => array_slice( $ids, -50 ), 'presence_at' => (int) $this->presence_event['at'] );
+                }
+            }
+
+            if ( $known && empty( $extra ) ) {
+                return;
+            }
+
+            if ( ! $known ) {
+                $users[] = $this->build_user_entry_from_event( $event_data );
+            }
+
+            $this->persist_users( $row, $thread_id, $users, $extra );
+        }
+
+        private function row_changed_within( $row, $seconds )
+        {
+            if ( $this->presence_event !== null ) {
+                $data  = Better_Messages()->functions->get_message_meta( (int) $row->id, 'system_data', true );
+                $stamp = is_array( $data ) && ! empty( $data['presence_at'] )
+                    ? (int) floor( (int) $data['presence_at'] / 1000 )
+                    : (int) floor( (int) ( $row->created_at ?? 0 ) / 10000 );
+
+                return $stamp > 0 && abs( $this->now() - $stamp ) <= (int) $seconds;
+            }
+
+            $stamp = max( (int) ( $row->updated_at ?? 0 ), (int) ( $row->created_at ?? 0 ) );
+
+            return $stamp > 0 && ( time() - (int) floor( $stamp / 10000 ) ) <= (int) $seconds;
+        }
+
+        private function tidies_join_leave()
+        {
+            return ( Better_Messages()->settings['systemMessagesTidyJoinLeave'] ?? '1' ) !== '0';
         }
 
         private function emit_event( $thread_id, $event_type, $event_data, $user_id = 0 )
         {
+            if ( $event_type === 'user_joined' || $event_type === 'user_left' ) {
+                if ( $this->is_presence_room( $thread_id ) ) {
+                    $this->presence_room_line( $thread_id, $event_type, $event_data, $user_id );
+                } else {
+                    $this->regular_room_line( $thread_id, $event_type, $event_data, $user_id );
+                }
+                return;
+            }
+
             $zone = $this->get_transient_zone( $thread_id );
 
             switch ( $event_type ) {
-                case 'user_joined':
-                    $this->emit_with_cancel( $thread_id, 'user_joined', 'user_left', $event_data, $zone, $user_id );
-                    return;
-                case 'user_left':
-                    $this->emit_with_cancel( $thread_id, 'user_left', 'user_joined', $event_data, $zone, $user_id );
-                    return;
                 case 'user_promoted':
                     $this->emit_with_cancel( $thread_id, 'user_promoted', 'user_demoted', $event_data, $zone, $user_id );
                     return;
@@ -329,16 +489,7 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 }
             }
 
-            foreach ( $zone as $row ) {
-                if ( $this->row_event_type( $row ) !== $event_type ) {
-                    continue;
-                }
-                $users = $this->row_users( $row );
-                if ( $this->find_user_index( $users, $new_user_id ) !== -1 ) {
-                    return;
-                }
-                $users[] = $this->build_user_entry_from_event( $event_data );
-                $this->persist_users( $row, $thread_id, $users );
+            if ( $this->add_to_line( $thread_id, $event_type, $event_data, $zone ) ) {
                 return;
             }
 
@@ -353,8 +504,9 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
         private function emit_kick_or_ban( $thread_id, $event_type, $event_data, $zone, $user_id )
         {
             $new_user_id = (int) ( $event_data['user_id'] ?? 0 );
+            $take_back   = ! $this->is_presence_room( $thread_id ) && $this->regular_kick_takes_join_back();
 
-            foreach ( $zone as $row ) {
+            foreach ( $take_back ? $zone : array() as $row ) {
                 if ( $this->row_event_type( $row ) !== 'user_joined' ) {
                     continue;
                 }
@@ -375,16 +527,7 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
 
             $zone = $this->get_transient_zone( $thread_id );
 
-            foreach ( $zone as $row ) {
-                if ( $this->row_event_type( $row ) !== $event_type ) {
-                    continue;
-                }
-                $users = $this->row_users( $row );
-                if ( $this->find_user_index( $users, $new_user_id ) !== -1 ) {
-                    return;
-                }
-                $users[] = $this->build_user_entry_from_event( $event_data );
-                $this->persist_users( $row, $thread_id, $users );
+            if ( $this->add_to_line( $thread_id, $event_type, $event_data, $zone ) ) {
                 return;
             }
 
@@ -394,6 +537,40 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
 
             $event_data['users'] = array( $this->build_user_entry_from_event( $event_data ) );
             Better_Messages()->functions->send_system_message( $thread_id, $event_type, $event_data );
+        }
+
+        private function add_to_line( $thread_id, $event_type, $event_data, $zone )
+        {
+            $new_user_id = (int) ( $event_data['user_id'] ?? 0 );
+            $entry       = $this->build_user_entry_from_event( $event_data );
+            $by_actor    = in_array( $event_type, self::$actor_events, true ) && $this->shows_actor();
+            $line        = null;
+
+            foreach ( $zone as $row ) {
+                if ( $this->row_event_type( $row ) !== $event_type ) {
+                    continue;
+                }
+                $users = $this->row_users( $row );
+                if ( $this->find_user_index( $users, $new_user_id ) !== -1 ) {
+                    return true;
+                }
+                if ( ! $by_actor ) {
+                    $line = array( $row, $users );
+                    break;
+                }
+                if ( $line === null && $this->common_actor( $users ) === (int) ( $entry['actor_id'] ?? 0 ) ) {
+                    $line = array( $row, $users );
+                }
+            }
+
+            if ( $line === null ) {
+                return false;
+            }
+
+            list( $row, $users ) = $line;
+            $users[] = $entry;
+            $this->persist_users( $row, $thread_id, $users );
+            return true;
         }
 
         private function emit_subject_changed( $thread_id, $event_data, $zone )
@@ -453,6 +630,116 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             return array_keys( self::$event_setting_keys );
         }
 
+        private static $actor_events = array( 'user_kicked', 'user_muted', 'user_banned' );
+
+        public function shows_actor()
+        {
+            return ( Better_Messages()->settings['systemMessagesShowActor'] ?? '0' ) === '1';
+        }
+
+        private function common_actor( $users )
+        {
+            $actor_id = 0;
+
+            foreach ( $users as $u ) {
+                $id = (int) ( $u['actor_id'] ?? 0 );
+                if ( $id === 0 || ( $actor_id !== 0 && $id !== $actor_id ) ) {
+                    return 0;
+                }
+                $actor_id = $id;
+            }
+
+            if ( $actor_id !== 0 && $this->find_user_index( $users, $actor_id ) !== -1 ) {
+                return 0;
+            }
+
+            return $actor_id;
+        }
+
+        public function line_actor( $type, $data )
+        {
+            if ( ! in_array( $type, self::$actor_events, true ) || ! $this->shows_actor() ) {
+                return 0;
+            }
+
+            $actor_id = $this->common_actor( $this->data_users( $data ) );
+
+            if ( $actor_id === 0 || ! Better_Messages()->functions->is_valid_user_id( $actor_id ) ) {
+                return 0;
+            }
+
+            return $actor_id;
+        }
+
+        public function moderation_text( $type, $data )
+        {
+            if ( ! in_array( $type, self::$actor_events, true ) ) {
+                return '';
+            }
+
+            $data = is_array( $data ) ? $data : array();
+            $name = isset( $data['user_name'] ) ? trim( wp_strip_all_tags( html_entity_decode( (string) $data['user_name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ) : '';
+            $name = $name !== '' ? $name : __( 'A user', 'bp-better-messages' );
+
+            $actor_id = $this->line_actor( $type, $data );
+
+            if ( $actor_id !== 0 ) {
+                $actor = Better_Messages()->functions->get_plain_name( $actor_id );
+
+                if ( $actor !== '' ) {
+                    switch ( $type ) {
+                        case 'user_kicked':
+                            return sprintf( __( '%1$s was removed from the conversation by %2$s', 'bp-better-messages' ), $name, $actor );
+                        case 'user_muted':
+                            return sprintf( __( '%1$s was muted by %2$s', 'bp-better-messages' ), $name, $actor );
+                        default:
+                            return sprintf( __( '%1$s was banned by %2$s', 'bp-better-messages' ), $name, $actor );
+                    }
+                }
+            }
+
+            switch ( $type ) {
+                case 'user_kicked':
+                    return sprintf( __( '%s was removed from the conversation', 'bp-better-messages' ), $name );
+                case 'user_muted':
+                    return sprintf( __( '%s was muted', 'bp-better-messages' ), $name );
+                default:
+                    return sprintf( __( '%s was banned', 'bp-better-messages' ), $name );
+            }
+        }
+
+        public function drop_missing_actor( $meta, $message_id, $thread_id, $message_content )
+        {
+            if ( ! is_array( $meta ) || ! isset( $meta['systemData'] ) || ! is_array( $meta['systemData'] ) || ! $this->shows_actor() ) {
+                return $meta;
+            }
+
+            if ( ! is_string( $message_content ) || ! preg_match( '/^<!-- BM-SYSTEM-MESSAGE:(\w+)/', $message_content, $m ) || ! in_array( $m[1], self::$actor_events, true ) ) {
+                return $meta;
+            }
+
+            $actor_id = $this->common_actor( $this->data_users( $meta['systemData'] ) );
+
+            if ( $actor_id === 0 || Better_Messages()->functions->is_valid_user_id( $actor_id ) ) {
+                return $meta;
+            }
+
+            $data = $meta['systemData'];
+            unset( $data['actor_id'], $data['actor_name'] );
+
+            if ( isset( $data['users'] ) && is_array( $data['users'] ) ) {
+                foreach ( $data['users'] as $i => $u ) {
+                    if ( is_array( $u ) ) {
+                        unset( $data['users'][ $i ]['actor_id'], $data['users'][ $i ]['actor_name'] );
+                    }
+                }
+            }
+
+            $meta['systemData'] = $data;
+
+            return $meta;
+        }
+
         public function get_thread_payload( $thread_id, $type, $participants_count, $is_moderator )
         {
             $thread_id = (int) $thread_id;
@@ -486,6 +773,11 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 return false;
             }
 
+            return (bool) apply_filters( 'better_messages_system_message_should_emit', $this->event_enabled( $thread_id, $event_type ), $thread_id, $event_type );
+        }
+
+        private function event_enabled( $thread_id, $event_type )
+        {
             if ( ! $this->is_enabled_for_thread( $thread_id ) ) {
                 return false;
             }
@@ -600,6 +892,58 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
             $this->emit_event( $thread_id, 'user_left', array(
                 'user_id'   => $user_id,
                 'user_name' => $name,
+            ), $user_id );
+        }
+
+        public function on_room_presence( $thread_id, $user_id, $event_type, $event = null )
+        {
+            $thread_id = (int) $thread_id;
+            $user_id   = (int) $user_id;
+
+            if ( $user_id === 0 || ! in_array( $event_type, array( 'user_joined', 'user_left' ), true ) ) {
+                return;
+            }
+
+            if ( is_array( $event ) && ! empty( $event['at'] ) && ! empty( $event['key'] ) ) {
+                $key = (string) $event['key'];
+
+                if ( $this->presence_rows[0] !== $key ) {
+                    $this->presence_rows = array( $key, 0 );
+                }
+
+                $this->presence_event = array( 'at' => (int) $event['at'], 'key' => $key, 'rows' => $this->presence_rows[1] );
+
+                try {
+                    $this->room_presence( $thread_id, $user_id, $event_type );
+                } finally {
+                    $this->presence_rows  = array( $key, $this->presence_event['rows'] );
+                    $this->presence_event = null;
+                }
+
+                return;
+            }
+
+            $this->room_presence( $thread_id, $user_id, $event_type );
+        }
+
+        private function room_presence( $thread_id, $user_id, $event_type )
+        {
+
+            if ( ! $this->should_emit( $thread_id, $event_type ) ) {
+                return;
+            }
+
+            if ( ! Better_Messages()->functions->is_valid_user_id( $user_id ) || Better_Messages()->functions->is_ai_bot_user( $user_id ) ) {
+                return;
+            }
+
+            if ( Better_Messages_Chats()->is_user_banned_in_thread( $thread_id, $user_id ) ) {
+                return;
+            }
+
+            $this->emit_event( $thread_id, $event_type, array(
+                'user_id'   => $user_id,
+                'user_name' => Better_Messages()->functions->get_name( $user_id ),
             ), $user_id );
         }
 
@@ -731,22 +1075,134 @@ if ( ! class_exists( 'Better_Messages_System_Messages' ) ):
                 return;
             }
 
+            if ( isset( Better_Messages()->chats ) && Better_Messages()->chats->drop_in_type_of_thread( $thread_id ) !== '' ) {
+                return;
+            }
+
             $call_type = ( $type === 'video' ) ? 'video' : 'audio';
+
+            $alert = $this->call_alert_allowed( $thread_id, $user_id );
 
             $debounce_window = (int) apply_filters( 'better_messages_call_started_debounce_seconds', 300, $thread_id );
             if ( $debounce_window > 0 ) {
-                $last_emit = (int) Better_Messages()->functions->get_thread_meta( $thread_id, '_bm_call_started_emit_' . $call_type );
-                if ( $last_emit && ( time() - $last_emit ) < $debounce_window ) {
+                $debounced = Better_Messages()->functions->with_lock( 'call_started|' . $thread_id . '|' . $call_type, function () use ( $thread_id, $call_type, $alert, $debounce_window ) {
+                    wp_cache_delete( $thread_id, 'bm_thread_meta' );
+
+                    $last_emit = (int) Better_Messages()->functions->get_thread_meta( $thread_id, '_bm_call_started_emit_' . $call_type );
+                    if ( ! $alert && $last_emit && ( time() - $last_emit ) < $debounce_window ) {
+                        return true;
+                    }
+                    Better_Messages()->functions->update_thread_meta( $thread_id, '_bm_call_started_emit_' . $call_type, time() );
+
+                    return false;
+                } );
+
+                if ( $debounced ) {
                     return;
                 }
-                Better_Messages()->functions->update_thread_meta( $thread_id, '_bm_call_started_emit_' . $call_type, time() );
             }
 
-            Better_Messages()->functions->send_system_message( $thread_id, 'call_started', array(
+            $data = array(
                 'user_id'   => $user_id,
                 'user_name' => $user_id !== 0 ? Better_Messages()->functions->get_name( $user_id ) : '',
                 'call_type' => $call_type,
-            ) );
+            );
+
+            $overrides = array();
+
+            if ( $alert ) {
+                $name  = Better_Messages()->functions->get_plain_name( $user_id );
+                $title = $call_type === 'audio'
+                    ? sprintf( __( '%s started an audio call', 'bp-better-messages' ), $name )
+                    : sprintf( __( '%s started a video call', 'bp-better-messages' ), $name );
+
+                $overrides = array(
+                    'count_unread'    => true,
+                    'show_on_site'    => true,
+                    'send_push'       => true,
+                    'mobile_push'     => true,
+                    'notification'    => array(
+                        'title' => $title,
+                        'body'  => wp_strip_all_tags( html_entity_decode( Better_Messages()->functions->get_thread_title( $thread_id ) ) ),
+                    ),
+                    'notify_everyone' => true,
+                    'notify_exclude'  => array( $user_id ),
+                    'unread_exclude'  => array( $user_id ),
+                    'meta_data'       => array( 'broadcast_alert' => $user_id ),
+                );
+
+                $this->record_call_alert( $thread_id, $user_id );
+            }
+
+            Better_Messages()->functions->send_system_message( $thread_id, 'call_started', $data, $overrides );
+        }
+
+        public function call_alert_allowed( $thread_id, $user_id )
+        {
+            $thread_id = (int) $thread_id;
+            $user_id   = (int) $user_id;
+
+            $allowed = $user_id > 0 && ! Better_Messages()->functions->is_ai_bot_user( $user_id );
+
+            if ( $allowed ) {
+                $room = Better_Messages()->functions->get_thread_meta( $thread_id, 'call_alerts' );
+
+                if ( $room === 'off' ) {
+                    $allowed = false;
+                } else if ( $room !== 'on' ) {
+                    $allowed = ( Better_Messages()->settings['groupCallAlerts'] ?? '1' ) === '1';
+                }
+            }
+
+            if ( $allowed && Better_Messages()->notification_levels->is_thread_locked( $thread_id ) ) {
+                $allowed = false;
+            }
+
+            if ( $allowed ) {
+                $minutes  = isset( Better_Messages()->settings['groupCallAlertsCooldown'] ) ? max( 0, (int) Better_Messages()->settings['groupCallAlertsCooldown'] ) : 30;
+                $cooldown = (int) apply_filters( 'better_messages_call_alert_cooldown_seconds', $minutes * MINUTE_IN_SECONDS, $thread_id );
+                $last     = (int) Better_Messages()->functions->get_thread_meta( $thread_id, '_bm_call_alert_sent' );
+
+                if ( $cooldown > 0 && $last > 0 && ( time() - $last ) < $cooldown ) {
+                    $allowed = false;
+                }
+            }
+
+            if ( $allowed ) {
+                $per_hour = isset( Better_Messages()->settings['groupCallAlertsUserLimit'] ) ? max( 0, (int) Better_Messages()->settings['groupCallAlertsUserLimit'] ) : 3;
+                $limit    = (int) apply_filters( 'better_messages_call_alert_user_limit', $per_hour, $user_id );
+
+                if ( $limit > 0 && count( $this->recent_call_alerts( $user_id ) ) >= $limit ) {
+                    $allowed = false;
+                }
+            }
+
+            return (bool) apply_filters( 'better_messages_group_call_alert_allowed', $allowed, $thread_id, $user_id );
+        }
+
+        private function recent_call_alerts( $user_id )
+        {
+            $sent = Better_Messages()->functions->get_user_meta( $user_id, 'bm_call_alerts_sent', true );
+
+            if ( ! is_array( $sent ) ) {
+                return array();
+            }
+
+            $since = time() - HOUR_IN_SECONDS;
+
+            return array_values( array_filter( array_map( 'intval', $sent ), function ( $time ) use ( $since ) {
+                return $time > $since;
+            } ) );
+        }
+
+        private function record_call_alert( $thread_id, $user_id )
+        {
+            Better_Messages()->functions->update_thread_meta( $thread_id, '_bm_call_alert_sent', time() );
+
+            $sent   = $this->recent_call_alerts( $user_id );
+            $sent[] = time();
+
+            Better_Messages()->functions->update_user_meta( $user_id, 'bm_call_alerts_sent', $sent );
         }
     }
 

@@ -62,7 +62,7 @@ class Model
             'post__in' => $this->ids,
             'posts_per_page' => -1,
             'fields' => 'ids',
-            'tax_query' => [
+            'tax_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Base tax query that the tag and category filters below fill in; the taxonomy filter is the feature.
                 'relation' => 'AND',
             ],
         ];
@@ -125,11 +125,17 @@ class Model
 
     /**
      * Returns query results for Donation Revenue.
+     *
+     * @since 4.21.0 Return zeroed results when no forms match, instead of counting every donation.
      * @since 2.9.0
      * @return stdClass seem MultiFormGoals/ProgressBar/Query.php
      */
     public function getDonationRevenueResults()
     {
+        if (empty($this->getForms())) {
+            return (object)['total' => 0, 'count' => 0];
+        }
+
         if ( ! $this->donationRevenueResults) {
             $query = new Query($this->getForms());
             $this->donationRevenueResults = $query->getResults();
@@ -141,11 +147,16 @@ class Model
     /**
      * Get raw earnings value for Progress Bar
      *
+     * @since 4.21.0 Return '0' when no forms match.
      * @since 3.12.0 use DonationQuery
      * @since 2.9.0
      */
     public function getTotal(): string
     {
+        if (empty($this->getForms())) {
+            return '0';
+        }
+
         return (new DonationQuery())->forms($this->getForms())->sumIntendedAmount();
     }
 

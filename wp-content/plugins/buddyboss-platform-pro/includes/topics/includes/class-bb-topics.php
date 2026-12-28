@@ -91,8 +91,79 @@ class BB_Topics {
 	 * @since 2.7.40
 	 */
 	public function setup_actions() {
-		add_action( 'bp_admin_enqueue_scripts', array( $this, 'bb_admin_enqueue_script' ) );
+		// @todo: Remove after 3 release. Legacy admin enqueue — Settings 2.0 React has its own styles. - Start
+		if ( ! function_exists( 'bb_register_feature' ) ) {
+			add_action( 'bp_admin_enqueue_scripts', array( $this, 'bb_admin_enqueue_script' ) );
+		}
+		// @todo: Remove after 3 release. Legacy admin enqueue — Settings 2.0 React has its own styles. - End
 		add_action( 'bp_enqueue_scripts', array( $this, 'bb_enqueue_script' ) );
+
+		// Settings 2.0: Register Group Topic Options field early enough (before bp_loaded).
+		add_action( 'bb_activity_settings_after_topics_fields', array( $this, 'bb_register_group_topic_options_field' ) );
+	}
+
+	/**
+	 * Register Group Topic Options field for Settings 2.0.
+	 *
+	 * This must be registered in setup_actions() (bp_setup_components) rather than
+	 * in BB_Group_Activity_Topics_Setting (bp_init) because bb_register_features
+	 * fires on bp_loaded which is before bp_init.
+	 *
+	 * @since 3.0.0
+	 */
+	public function bb_register_group_topic_options_field() {
+		if ( ! function_exists( 'bb_register_feature_field' ) || ! bp_is_active( 'groups' ) ) {
+			return;
+		}
+
+		bb_register_feature_field(
+			'activity',
+			'activity_topics',
+			'group_topics',
+			array(
+				'name'              => 'bb-group-activity-topics-options',
+				'label'             => __( 'Group Topic Options', 'buddyboss-pro' ),
+				'type'              => 'radio',
+				'description'       => '',
+				'default'           => bb_get_group_activity_topic_options(),
+				'options'           => array(
+					array(
+						'label' => __( 'Allow group organizers to use topics from only activity topics.', 'buddyboss-pro' ),
+						'value' => 'only_from_activity_topics',
+					),
+					array(
+						'label' => __( 'Allow group organizers to create own topics', 'buddyboss-pro' ),
+						'value' => 'create_own_topics',
+					),
+					array(
+						'label' => __( 'Both', 'buddyboss-pro' ),
+						'value' => 'allow_both',
+					),
+				),
+				'order'             => 20,
+				'pro_only'          => true,
+				'sanitize_callback' => array( $this, 'bb_sanitize_group_activity_topic_options' ),
+				'conditional'       => array(
+					'field' => 'bb-enable-group-activity-topics',
+					'value' => true,
+				),
+			)
+		);
+	}
+
+	/**
+	 * Sanitize group activity topic options for Settings 2.0 (whitelist).
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $value Submitted value.
+	 *
+	 * @return string One of only_from_activity_topics, create_own_topics, allow_both.
+	 */
+	public function bb_sanitize_group_activity_topic_options( $value ) {
+		$allowed = array( 'only_from_activity_topics', 'create_own_topics', 'allow_both' );
+
+		return in_array( $value, $allowed, true ) ? $value : 'only_from_activity_topics';
 	}
 
 	/**
@@ -103,6 +174,7 @@ class BB_Topics {
 	 * @param string $hook_suffix The current admin page.
 	 */
 	public function bb_admin_enqueue_script( $hook_suffix ) {
+		// @todo: Remove after 3 release. The 'bp-groups' condition is dead code — legacy Group Admin page removed. - Start
 		if (
 			is_admin() &&
 			(
@@ -112,6 +184,7 @@ class BB_Topics {
 		) {
 			return;
 		}
+		// @todo: Remove after 3 release. The 'bp-groups' condition is dead code — legacy Group Admin page removed. - End
 
 		if (
 			! is_admin() &&

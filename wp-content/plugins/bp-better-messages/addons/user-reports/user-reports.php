@@ -56,6 +56,17 @@ if ( ! class_exists( 'Better_Messages_User_Reports' ) ){
         {
             $message_id = (int) $request->get_param( 'messageId' );
 
+            return Better_Messages()->functions->with_lock( 'message_reports|' . $message_id, function () use ( $request, $message_id ) {
+                wp_cache_delete( $message_id, 'bm_message_meta' );
+
+                return $this->remove_report( $request );
+            } );
+        }
+
+        private function remove_report( WP_REST_Request $request )
+        {
+            $message_id = (int) $request->get_param( 'messageId' );
+
             if ( ! $message_id ) {
                 return new WP_Error( 'no_message_id', 'No message id provided', array( 'status' => 400 ) );
             }
@@ -119,6 +130,17 @@ if ( ! class_exists( 'Better_Messages_User_Reports' ) ){
 
         public function report_message( WP_REST_Request $request)
         {
+            $message_id = (int) $request->get_param( 'message_id' );
+
+            return Better_Messages()->functions->with_lock( 'message_reports|' . $message_id, function () use ( $request, $message_id ) {
+                wp_cache_delete( $message_id, 'bm_message_meta' );
+
+                return $this->save_report( $request );
+            } );
+        }
+
+        private function save_report( WP_REST_Request $request )
+        {
             $current_user_id = Better_Messages()->functions->get_current_user_id();
 
             $message_id = (int) $request->get_param( 'message_id' );
@@ -151,6 +173,10 @@ if ( ! class_exists( 'Better_Messages_User_Reports' ) ){
             }
 
             $description = $request->get_param('description');
+
+            if ( Better_Messages()->encryption->unreadable_meta( (int) $message_id, 'user_reports' ) ) {
+                return new WP_Error( 'better_messages_encryption_unreadable', _x( 'This message cannot be reported while the encryption key of this site is missing', 'User Reports', 'bp-better-messages' ), array( 'status' => 409 ) );
+            }
 
             $reports     = $this->get_message_reports( $message_id );
 

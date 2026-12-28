@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Manages checkout block integration for email verification.
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- Plugin-owned class; the marketplace audit does not honour the phpcs.xml prefix registration, so the CEV_ prefix is suppressed per-line.
 class WC_Customer_Email_Verification_Checkout_Block {
 
 	/**
@@ -50,7 +51,7 @@ class WC_Customer_Email_Verification_Checkout_Block {
 	 */
 	public function __construct() {
 		// Feature gate: Only initialize if checkout verification is enabled.
-		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 ) ) {
+		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ) ) {
 			return;
 		}
 
@@ -61,7 +62,7 @@ class WC_Customer_Email_Verification_Checkout_Block {
 		add_action( 'woocommerce_blocks_loaded', array( $this, 'maybe_include_cev_integration' ) );
 
 		// Register block category for any blocks introduced by CEV.
-		add_action( 'block_categories_all', array( $this, 'register_cev_block_category' ), 10, 2 );
+		add_filter( 'block_categories_all', array( $this, 'register_cev_block_category' ), 10, 2 );
 	}
 
 	/**
@@ -88,7 +89,7 @@ class WC_Customer_Email_Verification_Checkout_Block {
 	 */
 	public function maybe_include_cev_integration() {
 		// Feature gate: Only include if checkout verification is enabled.
-		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 ) ) {
+		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ) ) {
 			return;
 		}
 
@@ -121,7 +122,7 @@ class WC_Customer_Email_Verification_Checkout_Block {
 	 */
 	public function register_cev_block_category( $categories, $post_or_context = null ) {
 		// Feature gate: Only register if checkout verification is enabled.
-		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 1 ) ) {
+		if ( 1 != cev_pro()->function->cev_pro_admin_settings( 'cev_enable_email_verification_checkout', 0 ) ) {
 			return $categories;
 		}
 
@@ -130,7 +131,7 @@ class WC_Customer_Email_Verification_Checkout_Block {
 			array(
 				array(
 					'slug'  => 'shipping-workshop',
-					'title' => __( 'Shipping_Workshop Blocks', 'shipping-workshop' ),
+					'title' => __( 'Email Verification', 'customer-email-verification' ),
 				),
 			)
 		);

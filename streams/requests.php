@@ -176,36 +176,37 @@ if ($wo['loggedin'] && $wo['user']['banned'] == 1 && !in_array($f, $non_login_ar
 //BlueCrownR&D: WoW-PGB Add 'wow_payment' to allowed requests
 if ($f == 'update_payment_settings' && Wo_CheckMainSession($hash_id) === true) {
     if (isset($_POST['wow_payment']) && in_array($_POST['wow_payment'], array('yes', 'no'))) {
-        Wo_UpdateConfig('wow_payment', $_POST['wow_payment']);
+        Wo_UpdateConfig('wow_payment', !empty($_POST['wow_payment']) ? '1' : '0');
     }
     if (isset($_POST['wow_store_url'])) {
-        Wo_UpdateConfig('wow_store_url', $_POST['wow_store_url']);
+        Wo_UpdateConfig('wow_store_url', isset($_POST['wow_store_url']) ? trim($_POST['wow_store_url']) : '');
+        
     }
     // Add logic for wow_bridge_product_id
     if (isset($_POST['wow_market_id'])) {
-        Wo_UpdateConfig('wow_market_id', $_POST['wow_market_id']);
+        Wo_UpdateConfig('wow_market_id', isset($_POST['wow_market_id']) ? (int)$_POST['wow_market_id'] : 0);
     }
 
     if (isset($_POST['wow_pro_package_id'])) {
-        Wo_UpdateConfig('wow_pro_package_id', $_POST['wow_pro_package_id']);
+        Wo_UpdateConfig('wow_pro_package_id', isset($_POST['wow_pro_package_id']) ? (int)$_POST['wow_pro_package_id'] : 0);
     }
     if (isset($_POST['wow_pro_package_id_2'])) {
-        Wo_UpdateConfig('wow_pro_package_id_2', $_POST['wow_pro_package_id_2']);
+        Wo_UpdateConfig('wow_pro_package_id_2', isset($_POST['wow_pro_package_id_2']) ? (int)$_POST['wow_pro_package_id_2'] : 0);
     }
     if (isset($_POST['wow_pro_package_id_3'])) {
-        Wo_UpdateConfig('wow_pro_package_id_3', $_POST['wow_pro_package_id_3']);
+        Wo_UpdateConfig('wow_pro_package_id_3', isset($_POST['wow_pro_package_id_3']) ? (int)$_POST['wow_pro_package_id_3'] : 0);
     }
     if (isset($_POST['wow_pro_package_id_4'])) {
-        Wo_UpdateConfig('wow_pro_package_id_4', $_POST['wow_pro_package_id_4']);
+        Wo_UpdateConfig('wow_pro_package_id_4', isset($_POST['wow_pro_package_id_4']) ? (int)$_POST['wow_pro_package_id_4'] : 0);
     }
     
     if (isset($_POST['wow_wallet_topup_id'])) {
-        Wo_UpdateConfig('wow_wallet_topup_id', $_POST['wow_wallet_topup_id']);
+        Wo_UpdateConfig('wow_wallet_topup_id', isset($_POST['wow_wallet_topup_id']) ? (int)$_POST['wow_wallet_topup_id'] : 0);
     }
     if (isset($_POST['wow_crowdfund_id'])) {
-        Wo_UpdateConfig('wow_crowdfund_id', $_POST['wow_crowdfund_id']);
+        Wo_UpdateConfig('wow_crowdfund_id', isset($_POST['wow_crowdfund_id']) ? (int)$_POST['wow_crowdfund_id'] : 0);
     }
-    if (isset($_POST['wow_api_url'])) {
+/*    if (isset($_POST['wow_api_url'])) {
         Wo_UpdateConfig('wow_api_url', $_POST['wow_api_url']);
     }
     if (isset($_POST['wow_api_key'])) {
@@ -217,8 +218,16 @@ if ($f == 'update_payment_settings' && Wo_CheckMainSession($hash_id) === true) {
     if (isset($_POST['wow_webhook_secret'])) {
         Wo_UpdateConfig('wow_webhook_secret', $_POST['wow_webhook_secret']);
     }
+    
+    if (isset($_POST['wow_pgb_version'])) {
+        Wo_UpdateConfig('wow_pgb_version', '18.0.0');
+    }
+    
+    if (isset($_POST['wow_pgb_debug'])) {
+        Wo_UpdateConfig('wow_pgb_debug', !empty($_POST['wow_pgb_debug']) ? '1' : '0');
+    }
+*/
 }
-
 
 
 

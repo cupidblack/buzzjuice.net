@@ -6,6 +6,7 @@ namespace Webpros\WptkWpPlugin\WpToolkit\Waf\Cli;
 use Webpros\WptkWpPlugin\WpToolkit\Common\SwitchableCommand;
 use Webpros\WptkWpPlugin\WpToolkit\Waf\FirewallEngine;
 use Webpros\WptkWpPlugin\WpToolkit\Waf\Validator\RuleCollectionValidator;
+use Webpros\WptkWpPlugin\WpToolkit\Waf\Validator\ValidationException;
 use WP_CLI;
 
 /**
@@ -58,7 +59,12 @@ class WafCommand extends SwitchableCommand
         $value = WP_CLI::get_value_from_arg_or_stdin($args, 0);
         $rules = WP_CLI::read_value($value, $assoc_args);
 
-        RuleCollectionValidator::validate($rules);
+        try {
+            RuleCollectionValidator::validate($rules);
+        } catch (ValidationException $e) {
+            WP_CLI::error($e->getMessage());
+            return;
+        }
 
         FirewallEngine::setRules($rules);
     }
@@ -75,7 +81,12 @@ class WafCommand extends SwitchableCommand
         $value = WP_CLI::get_value_from_arg_or_stdin($args, 0);
         $rules = WP_CLI::read_value($value, $assoc_args);
 
-        RuleCollectionValidator::validate($rules);
+        try {
+            RuleCollectionValidator::validate($rules);
+        } catch (ValidationException $e) {
+            WP_CLI::error($e->getMessage());
+            return;
+        }
 
         FirewallEngine::upsertRules($rules);
     }

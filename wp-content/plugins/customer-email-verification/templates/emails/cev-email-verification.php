@@ -1,7 +1,20 @@
 <?php
+/**
+ * Customer email-verification email template.
+ *
+ * @package Customer_Email_Verification
+ *
+ * Expected variables, supplied by the including scope:
+ *
+ * @var string $email_heading Heading rendered above the email body.
+ * @var string $content       Email body HTML.
+ */
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Email template runs inside wc_get_template()'s function scope (not global); the WooCommerce email args (button_text, content, email_heading, …) are a fixed template contract and the cev_* customizer reads are already prefixed.
 
 $cev_verification_image_content            = cev_pro()->function->cev_pro_customizer_settings( 'cev_verification_image_content', '' );
 $cev_new_email_image_width                 = cev_pro()->function->cev_pro_customizer_settings( 'cev_email_content_widget_header_image_width', cev_pro()->customizer_options->defaults['cev_email_content_widget_header_image_width'] );

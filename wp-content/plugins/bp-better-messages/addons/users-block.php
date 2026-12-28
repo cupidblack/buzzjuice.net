@@ -25,6 +25,14 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
             add_filter( 'better_messages_rest_thread_item', array( $this, 'rest_thread_item'), 10, 4 );
             add_filter( 'better_messages_rest_user_item', array( $this, 'rest_user_item'), 10, 4 );
             add_filter( 'better_messages_user_config', array( $this, 'user_config_filter'), 11, 1 );
+            add_filter( 'bp_better_messages_script_variable', array( $this, 'script_variables' ) );
+            add_filter( 'bp_better_messages_script_variables', array( $this, 'script_variables' ) );
+        }
+
+        public function script_variables( $variables ){
+            $variables['usersBlock'] = '1';
+
+            return $variables;
         }
 
         public function user_config_filter( $settings ){
@@ -73,8 +81,12 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
             if( $include_personal ){
 
                 if( $thread_item['participantsCount'] === 2 ) {
-                    $user_id = $thread_item['participants'][0];
-                    $thread_item['permissions']['canBlockUser'] = $this->can_block_user( Better_Messages()->functions->get_current_user_id(), $user_id );
+                    $me      = Better_Messages()->functions->get_current_user_id();
+                    $user_id = (int) $thread_item['participants'][0];
+                    if( $user_id === $me && isset( $thread_item['participants'][1] ) ){
+                        $user_id = (int) $thread_item['participants'][1];
+                    }
+                    $thread_item['permissions']['canBlockUser'] = $this->can_block_user( $me, $user_id );
                 }
             }
 
@@ -127,10 +139,6 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
 
             $user_id_2 = array_pop($participants['recipients']);
 
-            //var_dump( 'test' );
-            /**
-             *  Current user blocked other
-             */
             $is_blocked_1 = $this->is_user_blocked( Better_Messages()->functions->get_current_user_id(), $user_id_2 );
             if( $is_blocked_1 ) {
                 global $bp_better_messages_restrict_send_message;
@@ -138,9 +146,6 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
                 return false;
             }
 
-            /**
-             *  Other user blocked current user
-             */
             $is_blocked_2 = $this->is_user_blocked( $user_id_2, Better_Messages()->functions->get_current_user_id() );
 
             if( $is_blocked_2 ) {
@@ -190,6 +195,7 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
             if( $can_block ) {
                 $blocked_users[ $blocked_id ] = time();
                 Better_Messages()->functions->update_user_meta( $user_id, 'bm_blocked_users', $blocked_users );
+                do_action( 'better_messages_user_blocked', (int) $user_id, (int) $blocked_id );
                 return true;
             } else {
                 return false;
@@ -222,35 +228,23 @@ if ( !class_exists( 'Better_Messages_Block_Users' ) ){
 
             if( (int) $user_id === (int) $blocked_id ){
                 $can_block = false;
+            } else if( Better_Messages()->functions->is_ai_bot_user( (int) $blocked_id ) ) {
+                $can_block = false;
             } else if( count($blocked_user_roles) === 0 || (count($blocker_user_roles)) === 0 ) {
                 $can_block = false;
             } else {
-                /**
-                 * Administrator can't be blocked
-                 */
                 if ( in_array('administrator', $blocked_user_roles) || user_can( $blocked_id, 'bm_can_administrate' ) ) {
                     $can_block = false;
                 }
 
-                if( count(Better_Messages()->settings['restrictBlockUsers']) > 0 ){
-                    foreach( Better_Messages()->settings['restrictBlockUsers'] as $blockedRole ){
-                        if( in_array( $blockedRole, $blocker_user_roles ) ){
-                            $can_block = false;
-                        }
-                    }
+                if( Better_Messages()->functions->role_list_restricts( 'restrictBlockUsers', $user_id ) ){
+                    $can_block = false;
                 }
 
-                if( count(Better_Messages()->settings['restrictBlockUsersImmun']) > 0 ){
-                    foreach( Better_Messages()->settings['restrictBlockUsersImmun'] as $blockedRole ){
-                        if( in_array( $blockedRole, $blocked_user_roles ) ){
-                            $can_block = false;
-                        }
-                    }
+                if( Better_Messages()->functions->role_list_restricts( 'restrictBlockUsersImmun', $blocked_id ) ){
+                    $can_block = false;
                 }
 
-                /**
-                 * Administrator always can block
-                 */
                 if (in_array('administrator', $blocker_user_roles)) {
                     $can_block = true;
                 }

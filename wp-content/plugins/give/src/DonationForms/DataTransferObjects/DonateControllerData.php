@@ -18,6 +18,10 @@ use Give\Subscriptions\ValueObjects\SubscriptionMode;
 use Give\Subscriptions\ValueObjects\SubscriptionPeriod;
 use Give\Subscriptions\ValueObjects\SubscriptionStatus;
 
+/**
+ * @since 4.17.0 Allow dynamic properties, since custom field values are assigned by name.
+ */
+#[\AllowDynamicProperties]
 class DonateControllerData
 {
     /**
@@ -129,6 +133,11 @@ class DonateControllerData
      */
     public $comment;
     /**
+     * Worked out by the server from the submitted amount. The level id the browser submits is only
+     * used to tell two levels with the same price apart.
+     *
+     * @since 4.21.0 Worked out from the submitted amount.
+     *
      * @var string|null
      */
     public $levelId;

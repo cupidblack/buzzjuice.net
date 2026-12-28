@@ -5,30 +5,39 @@
  * Description: Sell products and services with recurring payments in your WooCommerce Store.
  * Author: WooCommerce
  * Author URI: https://woocommerce.com/
- * Version: 8.6.0
+ * Version: 9.2.0
  * Requires Plugins: woocommerce
  *
- * Requires at least: 6.8
- * Tested up to: 6.9
+ * Requires at least: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  *
- * WC requires at least: 10.5
- * WC tested up to: 10.6
+ * WC requires at least: 11.0
+ * WC tested up to: 11.1
  *
  * License: GNU General Public License v3.0
  * License URI: http://www.gnu.org/licenses/gpl-3.0.html
  * Copyright: © 2025 WooCommerce
  *
- * Woo: 27147:6115e6d7e297b623a169fdcf5728b224
- *
  * @package WooCommerce Subscriptions
  * @author  WooCommerce.
  * @since   1.0
+ * Woo: 27147:6115e6d7e297b623a169fdcf5728b224
+
  */
 
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/includes/class-wc-subscriptions-dependency-manager.php';
 $dependency_manager = new WC_Subscriptions_Dependency_Manager( WC_Subscriptions::$wc_minimum_supported_version );
+
+// Clear the cached WooCommerce version whenever the active plugin lists change. This closes the stale-cache window
+// on manual deactivation and on the classic updater's silent deactivate_plugins( $plugin, true ), which skips the
+// deactivation hooks but still updates the option. Registered before the dependency gate below so the listeners are
+// attached even on requests where the gate fails. On multisite, the network-wide listener only clears the transient
+// of the site the request runs on; other subsites keep their cached version until the 1h TTL expires, and stay safe
+// in the meantime because the dependency manager re-checks WooCommerce presence on every request before trusting it.
+add_action( 'update_option_active_plugins', [ $dependency_manager, 'delete_woocommerce_active_version_cache' ] );
+add_action( 'update_site_option_active_sitewide_plugins', [ $dependency_manager, 'delete_woocommerce_active_version_cache' ] );
 
 // Check the dependencies before loading the plugin. If the dependencies are not met, display an admin notice and exit
 if ( ! $dependency_manager->has_valid_dependencies() ) {
@@ -43,7 +52,7 @@ if ( ! $dependency_manager->has_valid_dependencies() ) {
  */
 add_action(
 	'before_woocommerce_init',
-	function() {
+	function () {
 		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
 		}
@@ -55,15 +64,12 @@ add_action(
 	function () {
 		// Overrides the WooCommerce version to the WC()->version.
 		// This prevents the wrong version being stored in the transient during a WooCommerce core downgrade.
-		set_transient( 'wcs_woocommerce_active_version', WC()->version, HOUR_IN_SECONDS );
+		set_transient( WC_Subscriptions_Dependency_Manager::WC_ACTIVE_VERSION_TRANSIENT, WC()->version, HOUR_IN_SECONDS );
 	}
 );
 
 // Subscribe to automated translations.
 add_filter( 'woocommerce_translations_updates_for_woocommerce-subscriptions', '__return_true' );
-
-// Load and set up the Autoloader
-$wcs_autoloader = wcs_init_autoloader();
 
 /**
  * The main subscriptions class.
@@ -86,8 +92,23 @@ class WC_Subscriptions {
 	/** @var string */
 	public static $plugin_file = __FILE__;
 
-	/** @var string */
-	public static $version = '8.6.0'; // WRCS: DEFINED_VERSION.
+	/**
+	 * The version this install reports and stores.
+	 *
+	 * During a release candidate this deliberately differs from the `Version:` plugin header
+	 * above: the header carries the `-rcN` suffix, this does not. The header is what WordPress
+	 * and the WooCommerce.com updater compare, so it has to sort below the final release or a
+	 * tester is never offered the update. This value is what
+	 * {@see WC_Subscriptions_Upgrader::upgrade_complete()} writes into the `wcs_plugin_version`
+	 * option, and every upgrade routine gates on that option - carrying `-rcN` here would make
+	 * `version_compare( '9.2.0-rc2', '9.2.0', '<' )` true and re-run the whole 9.2.0 upgrade
+	 * block when a tester updates to the release, on a store that has been in use for a week.
+	 *
+	 * Do not "fix" the mismatch. See `.ai/commands/release-candidate.md`.
+	 *
+	 * @var string
+	 */
+	public static $version = '9.2.0'; // WRCS: DEFINED_VERSION.
 
 	/** @var string */
 	public static $wc_minimum_supported_version = '7.7';
@@ -95,20 +116,17 @@ class WC_Subscriptions {
 	/** @var WCS_Cache_Manager */
 	public static $cache;
 
-	/** @var WCS_Autoloader */
-	protected static $autoloader;
-
 	/**
 	 * Set up the class, including it's hooks & filters, when the file is loaded.
 	 *
 	 * @since 1.0
+	 * @since 8.8.0 The $autoloader parameter is no longer used; classes are loaded via Composer.
 	 *
-	 * @param WCS_Autoloader $autoloader Autoloader instance.
+	 * @param mixed $autoloader Unused. Retained for backwards compatibility.
 	 */
 	public static function init( $autoloader = null ) {
-		$plugin           = new WC_Subscriptions_Plugin( $autoloader );
-		self::$cache      = $plugin->cache;
-		self::$autoloader = $plugin->get_autoloader();
+		$plugin      = new WC_Subscriptions_Plugin( $autoloader );
+		self::$cache = $plugin->cache;
 	}
 
 	/*
@@ -124,7 +142,7 @@ class WC_Subscriptions {
 	 */
 	public static function woocommerce_inactive_notice() {
 		_deprecated_function( __METHOD__, '5.0.0', 'WC_Subscriptions_Dependency_Manager::display_dependency_admin_notice' );
-		$dependency_manager = new WC_Subscriptions_Dependency_Manager( WC_Subscriptions::$wc_minimum_supported_version );
+		$dependency_manager = new WC_Subscriptions_Dependency_Manager( self::$wc_minimum_supported_version );
 		$dependency_manager->display_dependency_admin_notice();
 	}
 
@@ -155,7 +173,7 @@ class WC_Subscriptions {
 		} else {
 			// Trigger an error consistant with PHP if the function called doesn't exist.
 			$class = __CLASS__;
-			$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 1 );
+			$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 1 ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace, QITStandard.PHP.DebugCode.DebugFunctionFound -- Reports the caller in the error below, mirroring PHP's native undefined-method message. Not leftover debug output.
 			$file  = $trace[0]['file'];
 			$line  = $trace[0]['line'];
 			throw new Error( "Call to undefined method $class::$method() in $file on line $line" ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -179,26 +197,4 @@ if ( ! function_exists( 'add_woocommerce_inbox_variant' ) ) {
 add_action( 'woocommerce_subscriptions_upgraded', 'add_woocommerce_inbox_variant', 10 );
 register_activation_hook( __FILE__, 'add_woocommerce_inbox_variant' );
 
-
-/**
- * Load and set up the Autoloader
- *
- * If the `woocommerce-subscriptions-core` plugin is active, setup the autoloader using this plugin directory
- * as the base file path for loading subscription core classes.
- *
- * @since 4.0.0
- * @return WCS_Autoloader
- */
-function wcs_init_autoloader() {
-	$wcs_core_path = __DIR__ . '/includes/core/';
-
-	require_once $wcs_core_path . '/class-wcs-core-autoloader.php';
-	require_once dirname( __FILE__ ) . '/includes/class-wcs-autoloader.php';
-
-	$wcs_autoloader = new WCS_Autoloader( $wcs_core_path );
-	$wcs_autoloader->register();
-
-	return $wcs_autoloader;
-}
-
-WC_Subscriptions::init( $wcs_autoloader );
+WC_Subscriptions::init();

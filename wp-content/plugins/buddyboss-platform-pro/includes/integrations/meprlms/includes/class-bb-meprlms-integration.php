@@ -156,6 +156,11 @@ class BB_MeprLMS_Integration extends BP_Integration {
 	 */
 	public function setup_admin_integration_tab() {
 
+		// @todo: Remove after 3 release. Settings 2.0 handles settings via React admin.
+		if ( function_exists( 'bb_register_feature' ) ) {
+			return;
+		}
+
 		require_once trailingslashit( bb_platform_pro()->integration_dir ) . $this->id . '/includes/admin/class-bb-meprlms-admin-integration-tab.php';
 		new BB_MeprLMS_Admin_Integration_Tab(
 			"bb-{$this->id}",
@@ -174,7 +179,11 @@ class BB_MeprLMS_Integration extends BP_Integration {
 	 * @since 2.6.30
 	 */
 	public function setup_actions() {
-		add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		// @todo: Remove after 3 release. Legacy admin enqueue for old Group Admin metabox (Select2 course selector). - Start
+		if ( ! function_exists( 'bb_register_feature' ) ) {
+			add_action( 'bp_admin_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
+		}
+		// @todo: Remove after 3 release. Legacy admin enqueue for old Group Admin metabox (Select2 course selector). - End
 		add_action( 'bp_enqueue_scripts', array( $this, 'enqueue_frontend_styles' ) );
 		add_action( 'bp_enqueue_scripts', array( $this, 'enqueue_scripts_styles' ) );
 		add_action( 'bp_setup_cache_groups', array( $this, 'setup_cache_groups' ), 10 );
@@ -199,6 +208,7 @@ class BB_MeprLMS_Integration extends BP_Integration {
 	 * @since 2.6.30
 	 */
 	public function enqueue_scripts_styles() {
+		// @todo: Remove after 3 release. The 'bp-groups' page condition is dead code — legacy Group Admin page removed. - Start
 		// On the admin, get the group id out of the $_GET params.
 		if (
 			! ( // Edit group page.
@@ -212,6 +222,7 @@ class BB_MeprLMS_Integration extends BP_Integration {
 		) {
 			return;
 		}
+		// @todo: Remove after 3 release. The 'bp-groups' page condition is dead code — legacy Group Admin page removed. - End
 
 		$min     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 		$rtl_css = is_rtl() ? '-rtl' : '';

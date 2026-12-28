@@ -1,20 +1,39 @@
 <?php
 /**
+ * Imunify Security plugin for WordPress.
+ *
+ * @copyright Copyright 2010-2026 CloudLinux Inc.
+ * @license   https://www.gnu.org/licenses/gpl-2.0.html GNU General Public License, version 2 or later
+ *
+ * @wordpress-plugin
  * Plugin Name: Imunify Security
  * Plugin URI: https://imunify360.com/imunify-security-wp-plugin/
  * Description: Imunify Security WordPress plugin is a comprehensive tool offering malware scanning, firewall protection, and intrusion detection for WordPress websites.
- * Version: 2.0.0
+ * Version: 4.1.2
  * Requires at least: 5.0.0
  * Requires PHP: 5.6
  * Author: CloudLinux
  * Author URI: https://www.cloudlinux.com
  * Text Domain: imunify-security
  * Domain Path: /languages
- * Licence: CloudLinux Commercial License
+ * License: GPL v2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
- * Copyright 2010-2025 CloudLinux
+ * Imunify Security plugin for WordPress is free software: you can
+ * redistribute it and/or modify it under the terms of the GNU General
+ * Public License as published by the Free Software Foundation, either
+ * version 2 of the License, or any later version.
+ *
+ * Imunify Security plugin for WordPress is distributed in the hope
+ * that it will be useful, but WITHOUT ANY WARRANTY; without even the
+ * implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+ * PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this plugin. If not, see https://www.gnu.org/licenses/
  */
-exit;
+
+use CloudLinux\Imunify\App\Debug;
 use CloudLinux\Imunify\App\Plugin;
 
 if ( ! defined( 'WPINC' ) ) {
@@ -22,26 +41,25 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 define( 'IMUNIFY_SECURITY_SLUG', 'imunify-security' );
-define( 'IMUNIFY_SECURITY_PATH', dirname( __FILE__ ) );
-define( 'IMUNIFY_SECURITY_VERSION', '2.0.0' );
+define( 'IMUNIFY_SECURITY_PATH', __DIR__ );
+define( 'IMUNIFY_SECURITY_VERSION', '4.1.2' );
 define( 'IMUNIFY_SECURITY_FILE_PATH', __FILE__ );
 
-spl_autoload_register(
-	function ( $class ) {
-		$namespace = 'CloudLinux\\Imunify\\';
-		if ( preg_match( '#^' . preg_quote( $namespace, '/' ) . '#', $class ) ) {
-			$path  = IMUNIFY_SECURITY_PATH . DIRECTORY_SEPARATOR . 'inc';
-			$name  = str_replace( $namespace, '', $class );
-			$file  = preg_replace( '#\\\\#', '/', $name ) . '.php';
-			$path .= '/' . $file;
+require_once __DIR__ . '/inc/autoload.php';
 
-			// @phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-			if ( @file_exists( $path ) ) {
-				include_once $path;
-			}
-		}
-	}
+register_activation_hook(
+	__FILE__,
+	array( \CloudLinux\Imunify\App\Lifecycle\Lifecycle::class, 'activate' )
 );
+
+register_deactivation_hook(
+	__FILE__,
+	array( \CloudLinux\Imunify\App\Lifecycle\Lifecycle::class, 'deactivate' )
+);
+
+// Uninstall cleanup runs from uninstall.php (the WordPress magic file), not a hook.
+
+add_action( 'plugins_loaded', array( \CloudLinux\Imunify\App\Bot\MuPluginSelfHealer::class, 'check' ) );
 
 try {
 	if ( ! class_exists( Plugin::class ) ) {
@@ -50,5 +68,20 @@ try {
 
 	Plugin::instance()->init();
 } catch ( \Exception $e ) {
-	do_action( 'imunify_security_set_error', E_WARNING, 'Init plugin failed: ' . $e->getMessage(), __FILE__, __LINE__ );
+	// This file scope runs on every request, so the report has to be gated.
+	// class_exists() first: on a partial install — the case the class_exists()
+	// guard above exists for — touching Debug would raise an Error inside a
+	// catch block, which nothing catches.
+	if ( ! class_exists( Debug::class ) || Debug::throttleGate( 'init_plugin_failed_' . get_class( $e ) ) ) {
+		do_action(
+			'imunify_security_set_error',
+			E_WARNING,
+			'Init plugin failed: ' . $e->getMessage(),
+			__FILE__,
+			__LINE__,
+			array(
+				'fingerprint' => array( 'init-plugin-failed', get_class( $e ) ),
+			)
+		);
+	}
 }

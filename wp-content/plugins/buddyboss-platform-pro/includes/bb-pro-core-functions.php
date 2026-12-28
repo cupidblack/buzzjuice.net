@@ -18,7 +18,6 @@ defined( 'ABSPATH' ) || exit;
  */
 function bbp_pro_is_license_valid() {
 	return true;
-
 	if ( bb_pro_check_staging_server() ) {
 		return true;
 	}
@@ -54,6 +53,7 @@ function bbp_pro_is_license_valid() {
  * @return bool True if features should be locked, false otherwise.
  */
 function bb_pro_should_lock_features() {
+	return false;
 	// Check if DRM Registry is available.
 	if ( class_exists( '\BuddyBoss\Core\Admin\DRM\BB_DRM_Registry' ) ) {
 		// Use DRM system to check if features should be locked.
@@ -490,17 +490,6 @@ if ( ! function_exists( 'bb_pro_is_heartbeat' ) ) {
 }
 
 /**
- * Get the BuddyBoss Platform min version for a poll.
- *
- * @since 2.6.00
- *
- * @return string
- */
-function bb_platform_poll_version() {
-	return '2.6.90';
-}
-
-/**
  * Get the telemetry platform pro options.
  *
  * @since 2.6.30
@@ -530,11 +519,8 @@ function bb_telemetry_platform_pro_data( $bb_telemetry_data ) {
 			'bb-access-control-upload-video',
 			'bb-onesignal-enabled-web-push',
 			'bb-onesignal-enable-soft-prompt',
-			'bb-enable-sso',
-			'bb_social_login',
 			'bb-meprlms',
 			'bboss_updater_saved_licenses',
-			'bb-sso-reg-options',
 			'bb-pro-cover-profile-width',
 			'bb-pro-cover-profile-height',
 			'bb-pro-cover-group-width',
@@ -616,7 +602,7 @@ function bb_pro_active_integrations( $integrations ) {
 /**
  * Get the BuddyBoss Platform version required for the topic.
  *
- * @since [BBVERSION}
+ * @since 3.1.1
  *
  * @return string
  */

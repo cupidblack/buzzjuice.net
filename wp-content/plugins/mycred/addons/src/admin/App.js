@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { ThemeProvider } from "@mui/material/styles";
 import { __ } from "@wordpress/i18n";
+import { getAddonsTheme } from "./theme";
 import "./styles/addons-page.css";
 import Notification, { showToast } from "./components/Notification";
 
-import UpgradeDialog from "./components/UpgradeDialog";
 import AddonSection from "./components/AddonSection";
 import PageHeader from "./components/PageHeader";
 import PlanBanner from "./components/PlanBanner";
@@ -19,6 +20,8 @@ import {
   matchesFilterType,
   isChildAddon,
 } from "./utils/filterAddons";
+
+const PRO_URL = "https://mycred.me/pricing/?utm_source=plugin&utm_medium=addons_page";
 
 const enrichAddonsWithPlan = (addons) =>
   addons.map((addon) => ({
@@ -68,21 +71,20 @@ const getInitialUserPlan = () => {
 };
 
 const App = () => {
+  const theme = useMemo(() => getAddonsTheme(), []);
   const [initialLoading, setInitialLoading] = useState(false);
   const [cardLoading, setCardLoading] = useState(new Set());
   const [Addons, setAddons] = useState(getInitialActiveSlugs);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [activeTab, setActiveTab] = useState("all");
-  const [open, setOpen] = useState(false);
   const [addonsData, setAddonsData] = useState(() => enrichAddonsWithPlan(addOnsData));
   const [userPlan, setUserPlan] = useState(getInitialUserPlan);
   const [toolkitInstalled, setToolkitInstalled] = useState(() =>
     Boolean(window.mycredAddonsData?.toolkitInstalled)
   );
 
-  const handleOpen = () => setOpen(true);
-  const handleClose = () => setOpen(false);
+  const handleOpen = () => window.open(PRO_URL, "_blank", "noopener");
 
   const fetchAddOns = async (affectGlobalLoading = false) => {
     try {
@@ -402,6 +404,7 @@ const App = () => {
   };
 
   return (
+    <ThemeProvider theme={theme}>
     <>
       <div className="mycred-addons-wrap">
         <div className="mycred-addons-shell">
@@ -455,9 +458,9 @@ const App = () => {
         </div>
       </div>
 
-      <UpgradeDialog open={open} handleClose={handleClose} />
       <Notification />
     </>
+    </ThemeProvider>
   );
 };
 

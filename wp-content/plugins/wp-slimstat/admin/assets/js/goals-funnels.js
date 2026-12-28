@@ -200,7 +200,7 @@
         $confirmSheet.find('[data-role="confirm-title"]').text(opts.title || __('Delete this?', 'wp-slimstat'));
         $confirmSheet.find('[data-role="confirm-body"]').text(opts.body || '');
         $confirmSheet.find('[data-role="confirm-warning"]').text(
-            opts.warning || __('Historical data stays — only the definition is removed. You can always rebuild it.', 'wp-slimstat')
+            opts.warning || __('Historical data stays. Only the definition is removed, and you can rebuild it.', 'wp-slimstat')
         );
         $confirmSheet.find('[data-role="confirm-cancel"]').text(opts.cancelLabel || __('Cancel', 'wp-slimstat'));
         $confirmSheet.find('[data-role="confirm-destructive"]').text(opts.destructiveLabel || __('Delete', 'wp-slimstat'));
@@ -331,10 +331,9 @@
         openConfirmSheet({
             title:            __('Delete goal?', 'wp-slimstat'),
             body:             goalName
-                /* translators: %s is the goal name */
-                ? sprintf(__('Delete "%s"?', 'wp-slimstat'), goalName)
+                ? sprintf(/* translators: %s: goal name. */ __('Delete "%s"?', 'wp-slimstat'), goalName)
                 : __('Delete this goal?', 'wp-slimstat'),
-            warning:          __('Historical data stays — only the goal definition is removed. You can always rebuild it.', 'wp-slimstat'),
+            warning:          __('Historical data stays. Only the goal definition is removed, and you can rebuild it.', 'wp-slimstat'),
             cancelLabel:      __('Keep goal', 'wp-slimstat'),
             destructiveLabel: __('Delete goal', 'wp-slimstat'),
             onConfirm: function () {
@@ -560,7 +559,7 @@
         // A value-bearing step operator needs a value — flag the first offending
         // step by number so the user knows which row to fix. (#2)
         if (invalidStep !== null) {
-            $err.text(sprintf(__('Step %d needs a value for its operator.', 'wp-slimstat'), invalidStep.index + 1)).attr('hidden', false);
+            $err.text(sprintf(/* translators: %d: step number. */ __('Step %d needs a value for its operator.', 'wp-slimstat'), invalidStep.index + 1)).attr('hidden', false);
             focusValueField(invalidStep.$value);
             return;
         }
@@ -600,7 +599,7 @@
                 /* translators: %s is the funnel name */
                 ? sprintf(__('Delete "%s"?', 'wp-slimstat'), funnelName)
                 : __('Delete this funnel?', 'wp-slimstat'),
-            warning:          __('Historical data stays — only the funnel definition is removed. You can always rebuild it from the same goals.', 'wp-slimstat'),
+            warning:          __('Historical data stays. Only the funnel definition is removed, and you can rebuild it from the same goals.', 'wp-slimstat'),
             cancelLabel:      __('Keep funnel', 'wp-slimstat'),
             destructiveLabel: __('Delete funnel', 'wp-slimstat'),
             onConfirm: function () {
@@ -637,7 +636,12 @@
             var pct = Number(step.pct) || 0;
             var dropoff = Number(step.dropoff) || 0;
             var unreachable = !!step.unreachable;
-            var width = stepOne > 0 ? Math.max(2, Math.round((visitors / stepOne) * 100)) : 0;
+            // Multiply first, divide once — the twin of funnel-bars.php's $width. `(visitors /
+            // stepOne) * 100` divides into a double and then scales it, landing one ULP below the
+            // exact half: 23 of 40 gives Math.round(57.49999999999999289457) = 57 where the exact
+            // value is 57.5. Both halves of this twin must round the same way or the same funnel
+            // renders 58% server-side and 57% after an AJAX refresh. ADR-17; PITFALLS 72.
+            var width = stepOne > 0 ? Math.max(2, Math.round((100 * visitors) / stepOne)) : 0;
             var stepNum = i + 1;
             var pctLabel = formatPercent(pct);
             var stepCls = unreachable ? 'slimstat-gf-step slimstat-gf-step--unreachable' : 'slimstat-gf-step';
@@ -664,7 +668,9 @@
                     escHtml(__('No visitors reached this step in the selected date range', 'wp-slimstat')) + '</div>';
             } else if (i > 0 && dropoff > 0 && steps[i - 1] && steps[i - 1].visitors) {
                 var prev = Number(steps[i - 1].visitors);
-                var dropoffPct = prev > 0 ? formatPercent((dropoff / prev) * 100) : formatPercent(0);
+                // Multiply first — twin of funnel-bars.php's $dropoff_pct, and this one is
+                // PRINTED text rather than a CSS width. ADR-17; PITFALLS 72.
+                var dropoffPct = prev > 0 ? formatPercent((100 * dropoff) / prev) : formatPercent(0);
                 /* translators: 1: visitors dropped, 2: drop-off percentage */
                 var dropLine = sprintf(__('↓ %1$s dropped (%2$s%%)', 'wp-slimstat'), formatNumber(dropoff), dropoffPct);
                 html += '<div class="slimstat-gf-step__dropoff">' + escHtml(dropLine) + '</div>';
@@ -677,7 +683,7 @@
 
     function renderFunnelSummary(summary) {
         if (!summary || summary.total_cr === null || summary.total_cr === undefined) {
-            return '<span class="slimstat-gf-summary slimstat-gf-summary--empty">' +
+            return '<span class="slimstat-gf-summary slimstat-gf-summary--empty" dir="auto">' +
                 escHtml(__('No visitors matched in this date range', 'wp-slimstat')) + '</span>';
         }
         var cr = Number(summary.total_cr);
@@ -689,25 +695,25 @@
         var mainHtml;
         if (isHealthy100) {
             /* translators: %d is the step count */
-            mainHtml = '<span class="slimstat-gf-summary slimstat-gf-summary--success">' +
+            mainHtml = '<span class="slimstat-gf-summary slimstat-gf-summary--success" dir="auto">' +
                 '<span class="slimstat-gf-summary__glyph" aria-hidden="true">✓</span> ' +
                 escHtml(sprintf(__('Healthy pass-through · %d-step funnel', 'wp-slimstat'), stepCount)) + '</span>';
         } else if (unreachable > 0) {
             /* A step has no data yet — the overall rate isn't a real measurement.
                Mirror funnel-summary.php: say "pending", not a misleading 0.0%. */
             /* translators: %d is the step count */
-            mainHtml = '<span class="slimstat-gf-summary">' +
+            mainHtml = '<span class="slimstat-gf-summary" dir="auto">' +
                 escHtml(sprintf(__('%d-step funnel · Conversion rate pending', 'wp-slimstat'), stepCount)) + '</span>';
         } else {
-            /* translators: 1: number of steps, 2: conversion rate */
-            mainHtml = '<span class="slimstat-gf-summary">' +
+            /* translators: 1: step count, 2: conversion rate */
+            mainHtml = '<span class="slimstat-gf-summary" dir="auto">' +
                 escHtml(sprintf(__('%1$d-step funnel · %2$s%% conversion rate', 'wp-slimstat'), stepCount, crLabel)) + '</span>';
         }
 
         if (unreachable > 0) {
             /* translators: %d is the number of steps with no visitors in range */
             var label = sprintf(_n('%d step had no visitors in range', '%d steps had no visitors in range', unreachable, 'wp-slimstat'), unreachable);
-            mainHtml += '<span class="slimstat-gf-summary slimstat-gf-summary--warn">' + escHtml(label) + '</span>';
+            mainHtml += '<span class="slimstat-gf-summary slimstat-gf-summary--warn" dir="auto">' + escHtml(label) + '</span>';
         }
         return mainHtml;
     }
@@ -796,15 +802,18 @@
     // server-rendered, so switching is pure show/hide — no AJAX. The class is
     // distinct from the main page's .slimstat-gf-tab so the two handlers never
     // collide on a screen (e.g. the dashboard) that loads this script.
-    $('.slimstat-funnel-widget').each(function () {
-        var $widget = $(this);
-        // Only collapse to a single visible panel when there's a tab strip;
-        // otherwise (no-JS / single funnel) leave the stacked panels as-is.
-        if (!$widget.find('.slimstat-funnel-wtab').length) return;
-        var $panels = $widget.find('.slimstat-funnel-chart');
-        $panels.attr('hidden', true);
-        $panels.filter('[data-funnel-index="0"]').removeAttr('hidden');
-    });
+    function initializeCompactFunnelWidgets($root) {
+        $root.find('.slimstat-funnel-widget').each(function () {
+            var $widget = $(this);
+            // Initialize each replacement once; later mutations must preserve tab selection.
+            if ($widget.data('tabs-initialized') || !$widget.find('.slimstat-funnel-wtab').length) return;
+            $widget.data('tabs-initialized', true);
+            var $panels = $widget.find('.slimstat-funnel-chart');
+            $panels.attr('hidden', true);
+            $panels.filter('[data-funnel-index="0"]').removeAttr('hidden');
+        });
+    }
+    initializeCompactFunnelWidgets($(document));
     $body.on('click', '.slimstat-funnel-wtab', function () {
         var $tab = $(this);
         var idx  = String($tab.data('funnel-index'));
@@ -831,6 +840,7 @@
         }
         var restoring = false;
         new MutationObserver(function () {
+            initializeCompactFunnelWidgets($(box));
             if (restoring || lastActiveFunnelIndex === null || lastActiveFunnelIndex === '0') {
                 return;
             }
@@ -883,6 +893,9 @@
             $value.prop('disabled', true).attr('title', __('Not applicable for this operator', 'wp-slimstat')).val('');
         } else {
             $value.prop('disabled', false).removeAttr('title');
+        }
+        if ($value[0] && $value[0]._slimstatSearchable) {
+            $value[0]._slimstatSearchable.setDisabled(isEmptyOp);
         }
         // Toggle the Value field's required marker (where present — the goal drawer)
         // so the asterisk matches when a value is actually required. No-op for funnel
@@ -950,7 +963,7 @@
             searchPlaceholder: __('Search or type…', 'wp-slimstat'),
             // No "Apply" button here (unlike the filter bar) — a typed value is
             // saved as-is, so invite the user to type any value. (#1.1/#1.2)
-            noMatchesText:     __('No matches — type any value to use it.', 'wp-slimstat'),
+            noMatchesText:     __('No matches. Type any value to use it.', 'wp-slimstat'),
             noResultsText:     __('No matches', 'wp-slimstat'),
             loadingText:       __('Loading…', 'wp-slimstat'),
             // Wire server-side search so typed custom values are looked up per
@@ -1044,7 +1057,7 @@
                 var count = Number(response.data.visitors) || 0;
                 /* translators: %s is a localized unique-visitor count */
                 $result.removeClass('is-loading').text(
-                    sprintf(_n('%s unique visitor', '%s unique visitors', count, 'wp-slimstat'), formatNumber(count))
+                    sprintf(/* translators: %s: localized unique-visitor count. */ _n('%s unique visitor', '%s unique visitors', count, 'wp-slimstat'), formatNumber(count))
                 );
             } else {
                 $result.removeClass('is-loading').text('—');

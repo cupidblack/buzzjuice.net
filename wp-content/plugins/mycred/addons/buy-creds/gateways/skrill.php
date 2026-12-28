@@ -45,14 +45,13 @@ if ( ! class_exists( 'myCRED_Skrill' ) ) :
 		 * IPN - Is Valid Call
 		 * Replaces the default check
 		 * @since 1.4
-		 * @version 1.2
+		 * @version 1.1
 		 */
 		public function IPN_is_valid_call() {
 
-			if ( ! isset( $_POST['md5sig'] ) || '' === sanitize_text_field( wp_unslash( $_POST['md5sig'] ) ) )
-				return false;
-
-			if ( ! isset( $_POST['pay_to_email'] ) || '' === sanitize_text_field( wp_unslash( $_POST['pay_to_email'] ) ) )
+			$secret  = isset( $this->prefs['word'] ) ? trim( (string) $this->prefs['word'] ) : '';
+			$account = isset( $this->prefs['account'] ) ? trim( (string) $this->prefs['account'] ) : '';
+			if ( $secret === '' || $account === '' )
 				return false;
 
 			$merchant_id    = isset( $_POST['merchant_id'] ) ? sanitize_text_field( wp_unslash( $_POST['merchant_id'] ) ) : '';
@@ -60,17 +59,43 @@ if ( ! class_exists( 'myCRED_Skrill' ) ) :
 			$mb_amount      = isset( $_POST['mb_amount'] ) ? sanitize_text_field( wp_unslash( $_POST['mb_amount'] ) ) : '';
 			$mb_currency    = isset( $_POST['mb_currency'] ) ? sanitize_text_field( wp_unslash( $_POST['mb_currency'] ) ) : '';
 			$status         = isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
-			$md5sig         = sanitize_text_field( wp_unslash( $_POST['md5sig'] ) );
-			$pay_to_email   = sanitize_text_field( wp_unslash( $_POST['pay_to_email'] ) );
+			$md5sig         = isset( $_POST['md5sig'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_POST['md5sig'] ) ) ) : '';
+			$pay_to_email   = isset( $_POST['pay_to_email'] ) ? sanitize_email( wp_unslash( $_POST['pay_to_email'] ) ) : '';
 
-			$check = $merchant_id . $transaction_id . strtoupper( md5( $this->prefs['word'] ) ) . $mb_amount . $mb_currency . $status;
-			if ( strtoupper( md5( $check ) ) !== strtoupper( $md5sig ) )
+			if ( $merchant_id === '' || $transaction_id === '' || $mb_amount === '' || $mb_currency === '' || $status !== '2' || $md5sig === '' || $pay_to_email === '' )
 				return false;
 
-			if ( $pay_to_email != trim( $this->prefs['account'] ) )
+			if ( strtolower( $pay_to_email ) !== strtolower( $account ) )
 				return false;
 
-			return true;
+			$check    = $merchant_id . $transaction_id . strtoupper( md5( $secret ) ) . $mb_amount . $mb_currency . $status;
+			$expected = strtoupper( md5( $check ) );
+
+			return hash_equals( $expected, $md5sig );
+
+		}
+
+		/**
+		 * A Skrill transaction can credit only one purchase.
+		 *
+		 * @param string $transaction_id Signed Skrill transaction id.
+		 * @return bool
+		 */
+		protected function skrill_transaction_is_new( $transaction_id ) {
+
+			$transaction_id = (string) $transaction_id;
+			if ( $transaction_id === '' ) return false;
+
+			global $wpdb, $mycred_log_table;
+
+			$like  = '%' . $wpdb->esc_like( ':"' . $transaction_id . '";' ) . '%';
+			$found = $wpdb->get_var( $wpdb->prepare(
+				"SELECT id FROM {$mycred_log_table} WHERE ref LIKE %s AND data LIKE %s LIMIT 1",
+				'buy_creds_with_%',
+				$like
+			) );
+
+			return $found === null;
 
 		}
 
@@ -95,21 +120,33 @@ if ( ! class_exists( 'myCRED_Skrill' ) ) :
 						$errors   = false;
 						$new_call = array();
 
-						// Check amount paid
-						if ( isset( $_POST['amount'] ) && $_POST['amount'] != $pending_payment->cost ) {
-							$new_call[] = sprintf( __( 'Price mismatch. Expected: %s Received: %s', 'mycred' ), $pending_payment->cost,sanitize_text_field( wp_unslash( $_POST['amount'] ) ) );
+						$received_amount   = isset( $_POST['mb_amount'] ) ? sanitize_text_field( wp_unslash( $_POST['mb_amount'] ) ) : '';
+						$received_currency = isset( $_POST['mb_currency'] ) ? sanitize_text_field( wp_unslash( $_POST['mb_currency'] ) ) : '';
+						$received_status   = isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
+						$signed_id         = isset( $_POST['transaction_id'] ) ? sanitize_text_field( wp_unslash( $_POST['transaction_id'] ) ) : '';
+						$order_id          = isset( $pending_payment->public_id ) ? (string) $pending_payment->public_id : '';
+
+						// Signed amount must match the pending purchase. A missing amount is not a match.
+						if ( $received_amount === '' || (float) $received_amount != (float) $pending_payment->cost ) {
+							$new_call[] = sprintf( __( 'Price mismatch. Expected: %s Received: %s', 'mycred' ), $pending_payment->cost, $received_amount );
 							$errors     = true;
 						}
 
-						// Check currency
-						if ( isset( $_POST['currency'] ) && $_POST['currency'] != $pending_payment->currency ) {
-							$new_call[] = sprintf( __( 'Currency mismatch. Expected: %s Received: %s', 'mycred' ), $pending_payment->currency, sanitize_text_field( wp_unslash( $_POST['currency'] ) ) );
+						// A missing currency is not a match.
+						if ( $received_currency === '' || $received_currency != $pending_payment->currency ) {
+							$new_call[] = sprintf( __( 'Currency mismatch. Expected: %s Received: %s', 'mycred' ), $pending_payment->currency, $received_currency );
 							$errors     = true;
 						}
 
-						// Check status
-						if ( isset( $_POST['status'] ) && $_POST['status'] != '2' ) {
-							$new_call[] = sprintf( __( 'Payment not completed. Received: %s', 'mycred' ), sanitize_text_field( wp_unslash( $_POST['status'] ) ) );
+						// Skrill status 2 is the only processed payment. A missing status is not complete.
+						if ( $received_status !== '2' ) {
+							$new_call[] = sprintf( __( 'Payment not completed. Received: %s', 'mycred' ), $received_status );
+							$errors     = true;
+						}
+
+						// The signed transaction must belong to this pending order and must not already be credited.
+						if ( $signed_id === '' || $order_id === '' || strlen( $signed_id ) !== strlen( $order_id ) || ! hash_equals( $order_id, $signed_id ) || ! $this->skrill_transaction_is_new( $signed_id ) ) {
+							$new_call[] = __( 'Transaction does not match this pending payment.', 'mycred' );
 							$errors     = true;
 						}
 
@@ -117,7 +154,7 @@ if ( ! class_exists( 'myCRED_Skrill' ) ) :
 						if ( $errors === false ) {
 
 							// If account is credited, delete the post and it's comments.
-							if ( $this->complete_payment( $pending_payment, sanitize_text_field( wp_unslash( $_POST['transaction_id'] ) ) ) )
+							if ( $this->complete_payment( $pending_payment, $signed_id ) )
 								$this->trash_pending_payment( $pending_post_id );
 							else
 								$new_call[] = esc_html__( 'Failed to credit users account.', 'mycred' );
