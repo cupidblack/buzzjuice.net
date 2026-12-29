@@ -3,15 +3,15 @@
  * Plugin Name: myCred Addons
  * Plugin URI: https://mycred.me
  * Description: myCred Addons is a powerful package of free add-ons, designed to enhance user engagement through gamification and loyalty rewards.
- * Version: 1.4.6
+ * Version: 1.4.7
  * Tags: toolkit, credit, loyalty program, engagement, reward, woocommerce rewards
  * Author: myCred
  * Author URI: https://wpexperts.io
  * Author Email: support@mycred.me
  * Requires at least: 4.8
  * Tested up to: 7.0
+ * require Plugins: mycred
  * Text Domain: mycred-toolkit
- * Requires Plugins:  mycred
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
  */
@@ -22,7 +22,7 @@ if ( ! class_exists( 'MyCRED_Toolkit_Core' ) ) :
 	final class MyCRED_Toolkit_Core { 
 
 		// Plugin Version
-		public $version             = '1.4.6';
+		public $version             = '1.4.7';
 
 		// Plugin slug
 		public $slug                = 'mycred-toolkit';

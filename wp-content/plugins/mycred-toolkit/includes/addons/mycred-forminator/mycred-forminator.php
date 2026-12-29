@@ -78,7 +78,9 @@ if ( ! class_exists( 'myCred_frm' ) ) :
 		 */
 		public function admin_scripts() {
 
-			wp_register_script( 'mycred-frm-admin-script', MYCRED_FRM_ASSETS . 'js/mycred-frm-admin.js', array('jquery'), 1.0 );
+			wp_register_style( 'mycred-frm-admin-style', MYCRED_FRM_ASSETS . 'css/mycred-frm-admin.css', array(), '1.0.1' );
+			wp_enqueue_style( 'mycred-frm-admin-style' );
+			wp_register_script( 'mycred-frm-admin-script', MYCRED_FRM_ASSETS . 'js/mycred-frm-admin.js', array('jquery'), '1.0.1' );
 			wp_enqueue_script( 'mycred-frm-admin-script' );
 
 		}

@@ -1,5 +1,28 @@
 
 
+function mycred_frm_instances_container($el) {
+    var $el = jQuery($el);
+    var $widget = $el.closest('.widget-content');
+    if ($widget.length) {
+        return $widget;
+    }
+
+    var $formDiv = $el.closest('form').children('div').first();
+    if ($formDiv.length) {
+        return $formDiv;
+    }
+
+    return $el.closest('.hook-settings-rendered');
+}
+
+function mycred_frm_reset_cloned_selects($hook) {
+    $hook.find('select').each(function() {
+        var $select = jQuery(this);
+        $select.find('option:first').prop('selected', true);
+        $select.val($select.find('option:first').val());
+    });
+}
+
 jQuery(document).on( 'change', '.mycred-frm-form-actions', function(e) {
 
     mycred_frm_hook_fields_display(jQuery(e.target).val(), jQuery(this));
@@ -41,83 +64,122 @@ jQuery(document).ready(function() {
 
 
 
-  	jQuery(document).on( 'click', '.mycred-frm-add-hook', function() {
-        var hook = jQuery(this).closest('.hook-instance').clone();
+  	jQuery(document).on( 'click', '.mycred-frm-add-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var $instance = $btn.closest('.hook-instance');
+        var $container = mycred_frm_instances_container($btn);
+        if (!$instance.length || !$container.length) {
+            return;
+        }
+
+        var hook = $instance.clone();
         hook.find('input#mycred-pref-hooks-frm-form-submit-creds').val('1');
 		hook.find('input#mycred-pref-hooks-frm-form-submit-limit').val('0');
-		hook.find('select.mycred-frm-form-actions option:first').prop('selected', true);
-        hook.find('select.mycred-frm-forms option:first').prop('selected', true);
         hook.find('input.frm-forms-fields-name').val('');
         hook.find('input.frm-forms-fields-val').val('');
-        jQuery(this).closest('.widget-content').append( hook );
-        jQuery(this).remove();
+        mycred_frm_reset_cloned_selects(hook);
+        $container.append(hook);
+        $btn.remove();
+        var $clonedAction = hook.find('.mycred-frm-form-actions');
+        if ($clonedAction.length) {
+            mycred_frm_hook_fields_display($clonedAction.val(), $clonedAction);
+        }
 	}); 
 
-    jQuery(document).on( 'click', '.mycred-frm-quiz-add-hook', function() {
-        var hook = jQuery(this).closest('.hook-instance').clone();
+    jQuery(document).on( 'click', '.mycred-frm-quiz-add-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var $instance = $btn.closest('.hook-instance');
+        var $container = mycred_frm_instances_container($btn);
+        if (!$instance.length || !$container.length) {
+            return;
+        }
+
+        var hook = $instance.clone();
         hook.find('input#mycred-pref-hooks-frm-quiz-submit-creds').val('1');
 		hook.find('input#mycred-pref-hooks-frm-quiz-submit-limit').val('0');
-		hook.find('select.mycred-frm-quiz-actions option:first').prop('selected', true);
-        hook.find('select.mycred-frm-quizzes option:first').prop('selected', true);
         hook.find('input.frm-quiz-fields-name').val('');
         hook.find('input.frm-quiz-fields-val').val('');
-        jQuery(this).closest('.widget-content').append( hook );
-        jQuery(this).remove();
+        mycred_frm_reset_cloned_selects(hook);
+        $container.append(hook);
+        $btn.remove();
+        var $clonedAction = hook.find('.mycred-frm-quiz-actions');
+        if ($clonedAction.length) {
+            mycred_frm_quiz_hook_fields_display($clonedAction.val(), $clonedAction);
+        }
 	}); 
 
-    jQuery(document).on( 'click', '.mycred-frm-poll-add-hook', function() {
-        var hook = jQuery(this).closest('.hook-instance').clone();
+    jQuery(document).on( 'click', '.mycred-frm-poll-add-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var $instance = $btn.closest('.hook-instance');
+        var $container = mycred_frm_instances_container($btn);
+        if (!$instance.length || !$container.length) {
+            return;
+        }
+
+        var hook = $instance.clone();
         hook.find('input#mycred-pref-hooks-frm-poll-submit-creds').val('1');
 		hook.find('input#mycred-pref-hooks-frm-poll-submit-limit').val('0');
-		hook.find('select.mycred-frm-poll-actions option:first').prop('selected', true);
-        hook.find('select.mycred-frm-polls option:first').prop('selected', true);
         hook.find('input.frm-poll-fields-name').val('');
         hook.find('input.frm-poll-fields-val').val('');
-        jQuery(this).closest('.widget-content').append( hook );
-        jQuery(this).remove();
+        mycred_frm_reset_cloned_selects(hook);
+        $container.append(hook);
+        $btn.remove();
+        var $clonedAction = hook.find('.mycred-frm-poll-actions');
+        if ($clonedAction.length) {
+            mycred_frm_poll_hook_fields_display($clonedAction.val(), $clonedAction);
+        }
 	}); 
 
 
-    jQuery(document).on( 'click', '.mycred-frm-remove-hook', function() {
-        var container = jQuery(this).closest('.widget-content');
+    jQuery(document).on( 'click', '.mycred-frm-remove-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var container = mycred_frm_instances_container($btn);
         if ( container.find('.hook-instance').length > 1 ) {
             var dialog = confirm("Are you sure you want to remove this hook?");
             if (dialog == true) {
-                jQuery(this).closest('.hook-instance').remove();
+                $btn.closest('.hook-instance').remove();
 
-                var lastDiv = jQuery('.form-group.mycred-frm-specific-hook-actions').last();
+                var lastDiv = container.find('.hook-instance').last().find('.mycred-frm-specific-hook-actions');
                 if (!lastDiv.find(':button.mycred-frm-add-hook').length) {
-                    lastDiv.append('<button class="button button-small mycred-frm-add-hook" type="button">Add More</button>');
+                    lastDiv.prepend('<button class="button button-small mycred-frm-add-hook" type="button">Add More</button>');
                 }
             } 
         }
     }); 
 
-    jQuery(document).on( 'click', '.mycred-frm-quiz-remove-hook', function() {
-        var container = jQuery(this).closest('.widget-content');
+    jQuery(document).on( 'click', '.mycred-frm-quiz-remove-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var container = mycred_frm_instances_container($btn);
         if ( container.find('.hook-instance').length > 1 ) {
             var dialog = confirm("Are you sure you want to remove this hook?");
             if (dialog == true) {
-                jQuery(this).closest('.hook-instance').remove();
+                $btn.closest('.hook-instance').remove();
 
-                var lastDiv = jQuery('.form-group.mycred-frm-specific-hook-actions').last();
+                var lastDiv = container.find('.hook-instance').last().find('.mycred-frm-specific-hook-actions');
                 if (!lastDiv.find(':button.mycred-frm-quiz-add-hook').length) {
-                    lastDiv.append('<button class="button button-small mycred-frm-quiz-add-hook" type="button">Add More</button>');
+                    lastDiv.prepend('<button class="button button-small mycred-frm-quiz-add-hook" type="button">Add More</button>');
                 }
             } 
         }
     }); 
 
-    jQuery(document).on( 'click', '.mycred-frm-poll-remove-hook', function() {
-        var container = jQuery(this).closest('.widget-content');
+    jQuery(document).on( 'click', '.mycred-frm-poll-remove-hook', function(e) {
+        e.preventDefault();
+        var $btn = jQuery(this);
+        var container = mycred_frm_instances_container($btn);
         if ( container.find('.hook-instance').length > 1 ) {
             var dialog = confirm("Are you sure you want to remove this hook?");
             if (dialog == true) {
-                jQuery(this).closest('.hook-instance').remove();
+                $btn.closest('.hook-instance').remove();
 
-                var lastDiv = jQuery('.form-group.mycred-frm-specific-hook-actions').last();
+                var lastDiv = container.find('.hook-instance').last().find('.mycred-frm-specific-hook-actions');
                 if (!lastDiv.find(':button.mycred-frm-poll-add-hook').length) {
-                    lastDiv.append('<button class="button button-small mycred-frm-poll-add-hook" type="button">Add More</button>');
+                    lastDiv.prepend('<button class="button button-small mycred-frm-poll-add-hook" type="button">Add More</button>');
                 }
             } 
         }

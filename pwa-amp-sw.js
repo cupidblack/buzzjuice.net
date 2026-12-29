@@ -1,39 +1,39 @@
-const CACHE_VERSION = '1.7.80.18';
+const CACHE_VERSION = '1.7.89';
 
 const BASE_CACHE_FILES = [
-    'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-192.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-192.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
-'https://buzzjuice.net/wp-content/uploads/2025/08/buzzjuice-white-background-512.png',
+    'https://buzzjuice.net/wp-content/uploads/2026/04/BuzzJuice-Logo-2.07-icon192x192.png',
+'https://buzzjuice.net/wp-content/uploads/2026/04/BuzzJuice-Logo-2.07-icon192x192.png',
+'https://buzzjuice.net/wp-content/uploads/2026/04/BuzzJuice-Logo-2.07-icon512x512.png',
+'https://buzzjuice.net/wp-content/uploads/2026/04/BuzzJuice-Logo-2.07-icon512x512.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1136x640.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_640x1136.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2688x1242.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1792x828.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1125x2436.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_828x1792.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2436x1125.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1242x2208.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2208x1242.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1334x750.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_750x1334.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2732x2048.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2048x2732.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2388x1668.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1668x2388.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2224x1668.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1242x2688.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1668x2224.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1536x2048.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2048x1536.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1170x2532.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2532x1170.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2778x1284.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2532x1170.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2556x1179.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1179x2556.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_2796x1290.png',
+'https://buzzjuice.net/wp-content/uploads/pwa-splash-screen/splashscreens/icon_1290x2796.png',
+'https://buzzjuice.net/wp-content/uploads/2026/04/BuzzJuice-Logo-2.07-icon512x512.png',
 
 ];
 
@@ -77,8 +77,31 @@ const CACHE_BLACKLIST =  [
 //        return !str.includes('/wp-admin/') || !str.startsWith('https://buzzjuice.net//wp-admin/');
 //    },
 ];
-const neverCacheUrls = [/\/wp-admin/,/\/wp-login/,/preview=true/,/\/cart/,/ajax/,/login/,/https:\/\/buzzjuice.net\/courses\/academy-dashboard\//,/https:\/\/buzzjuice.net\/academy\/create-new-forum\//,/https:\/\/buzzjuice.net\/account-management\//,/https:\/\/buzzjuice.net\/wp-login.php/,/https:\/\/buzzjuice.net\/wp-admin\//,/https:\/\/buzzjuice.net\/shop-account\//,/https:\/\/buzzjuice.net\/streams/,/https:\/\/buzzjuice.net\/social/,/https:\/\/buzzjuice.net\/course/];
+const neverCacheUrls = [/\/wp-admin/,/\/wp-login/,/preview=true/,/\/cart/,/ajax/,/login/,/https:\/\/buzzjuice.net\/courses\/academy-dashboard\//,/https:\/\/buzzjuice.net\/academy\/create-new-forum\//,/https:\/\/buzzjuice.net\/account-management\//,/https:\/\/buzzjuice.net\/wp-login.php/,/https:\/\/buzzjuice.net\/wp-admin\//,/https:\/\/buzzjuice.net\/shop-account\//,/https:\/\/buzzjuice.net\/streams/,/https:\/\/buzzjuice.net\/social/,/https:\/\/buzzjuice.net\/course/,/https:\/\/buzzjuice.net\/affiliate-area\//];
 
+const PWA_VISIBILITY_BYPASS_PATHS = [];
+
+/**
+ * Same path rules as frontend visibility_excludes: exact path or subpaths.
+ * @param {string} pathname request URL pathname
+ * @returns {boolean}
+ */
+function pwaForWpVisibilityBypassPath(pathname) {
+    if (!PWA_VISIBILITY_BYPASS_PATHS.length) {
+        return false;
+    }
+    var norm = pathname.replace(/\/+$/, '');
+    if (norm === '') {
+        norm = '/';
+    }
+    for (var i = 0; i < PWA_VISIBILITY_BYPASS_PATHS.length; i++) {
+        var prefix = String(PWA_VISIBILITY_BYPASS_PATHS[i]).replace(/\/+$/, '');
+        if (norm === prefix || norm.indexOf(prefix + '/') === 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 const SUPPORTED_METHODS = [
     'GET',
@@ -432,20 +455,14 @@ let cachingStrategy = {
                                                     }
                                                 )
                                                 .then((response) => {
-                                                    if(response) {
+                                                    if (response) {
                                                         return response;
                                                     }
+                                                    return cachingStrategy.Offlinepage();
                                                 })
                                                 .catch(
                                                     () => {
-
-                                                        return caches.open(CACHE_VERSIONS.offline)
-                                                            .then(
-                                                                (offlineCache) => {
-                                                                    return offlineCache.match(OFFLINE_PAGE)
-                                                                }
-                                                            )
-
+                                                        return cachingStrategy.Offlinepage();
                                                     }
                                                 );
                                         }
@@ -454,7 +471,7 @@ let cachingStrategy = {
                                 .catch(
                                     (error) => {
                                         console.error('  Error in fetch handler:', error);
-                                        throw error;
+                                        return cachingStrategy.Offlinepage();
                                     }
                                 );
                         }
@@ -475,20 +492,17 @@ let cachingStrategy = {
                                         return response;
                                 }else if(response.status==404){
                                     return cachingStrategy.Notfoundpage();
-                                } else if( cache.match(event.request) ){
-                                    return cache.match(event.request);
-                                }else {
-                                    return cachingStrategy.Offlinepage();
                                 }
+                                return cache.match(event.request).then(function (cached) {
+                                    return cached || cachingStrategy.Offlinepage();
+                                });
                               }).catch(
-                                   (err) => {
-                                        return cache.match(event.request)
+                                   function () {
+                                        return cache.match(event.request).then(function (cached) {
+                                            return cached || cachingStrategy.Offlinepage();
+                                        });
                                     }
-                              ).catch(
-                                (err) => {
-                                        return cachingStrategy.Offlinepage();
-                                    }
-                              )
+                              );
                         }
                     ).catch(
                            (err) => {
@@ -501,14 +515,39 @@ let cachingStrategy = {
              resolve(updatedResponse);
         },
         Offlinepage: function(){
-            return caches.open(CACHE_VERSIONS.offline).then((cache) => {
-                return cache.match(OFFLINE_PAGE);
-            })
+            var fallbackHtml = '<html><head><title>Offline</title></head><body><h1>You are offline</h1><p>Please check your internet connection.</p></body></html>';
+            var fallback = new Response(fallbackHtml, {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: new Headers({
+                    'Content-Type': 'text/html; charset=UTF-8'
+                })
+            });
+            return caches.open(CACHE_VERSIONS.offline).then(function (cache) {
+                return cache.match(OFFLINE_PAGE).then(function (r) {
+                    return r || cache.match(OFFLINE_PAGE, { ignoreSearch: true });
+                });
+            }).then(function (response) {
+                return response || fallback;
+            }).catch(function () {
+                return fallback;
+            });
         },
         Notfoundpage: function(){
             return caches.open(CACHE_VERSIONS.notFound).then((cache) => {
                 return cache.match(NOT_FOUND_PAGE);
-            })
+            }).then(function (response) {
+                if (response) {
+                    return response;
+                }
+                return new Response('<html><head><title>Page Not Found</title></head><body><h1>404 - Page Not Found</h1></body></html>', {
+                    status: 404,
+                    statusText: 'Not Found',
+                    headers: new Headers({
+                        'Content-Type': 'text/html; charset=UTF-8'
+                    })
+                });
+            });
         },
         /*Strategies*/
         networkOnlyStrategy: function(event){
@@ -523,11 +562,10 @@ let cachingStrategy = {
                                     return response;
                                 }else if(response.status==404){
                                     return cachingStrategy.Notfoundpage();
-                                } else if(cache.match(event.request)){
-                                    return cache.match(event.request)
-                                } else {
-                                    return cachingStrategy.Offlinepage();
                                 }
+                                return cache.match(event.request).then(function (cached) {
+                                    return cached || cachingStrategy.Offlinepage();
+                                });
                               }).catch(
                                 (err) => {
                                         return cachingStrategy.Offlinepage();
@@ -560,6 +598,21 @@ let cachingStrategy = {
         }
 
 
+}
+
+/**
+ * Guarantees event.respondWith() always receives a Promise<Response>.
+ * Fixes networkFirst when a branch resolves with undefined (e.g. missing 404/offline cache).
+ */
+function pwaForWpEnsureResponse(promise) {
+    return Promise.resolve(promise).then(function (res) {
+        if (res && res instanceof Response) {
+            return res;
+        }
+        return cachingStrategy.Offlinepage();
+    }).catch(function () {
+        return cachingStrategy.Offlinepage();
+    });
 }
 
 
@@ -640,8 +693,11 @@ self.addEventListener(
         }
 
         const url = new URL(event.request.url);
-        
-        
+
+        if (pwaForWpVisibilityBypassPath(url.pathname)) {
+            return;
+        }
+
         path_array = url.pathname.split('/')
         if (event.request.method === 'POST' && path_array.includes('activity')) {
             return event.respondWith((async () => {
@@ -690,6 +746,8 @@ self.addEventListener(
                     .catch(error => {
                         return caches.open(CACHE_VERSIONS.offline).then(function(cache) {
                                         return cache.match(OFFLINE_PAGE);
+                                      }).then(function(res) {
+                                        return res || new Response('', { status: 503, statusText: 'Service Unavailable' });
                                       });
                     })
             );
@@ -730,7 +788,7 @@ self.addEventListener(
                cache = cachingStrategy.cacheFirstStrategy(event)
             break;
         }
-        event.respondWith(cache);
+        event.respondWith(pwaForWpEnsureResponse(cache));
 
     }
 );

@@ -3,7 +3,7 @@ Contributors: mycred,wpexpertsio
 Tags: Addons, WooCommerce gamification, WordPress Gamification, Points and rewards, Points system
 Requires at least: 4.8
 Tested up to: 7.0
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 Requires PHP: 4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -160,6 +160,9 @@ If you need advanced myCred addons, then myCred Addons Pro is for you. If you on
 3. **Category Filters**
 
 == Changelog ==
+
+= 1.4.7 =
+* Compatible with myCred 4.0.0 
 
 = 1.4.6 =
 * Merged the built-in Add-ons and Toolkit pages into a single unified Add-ons page.
