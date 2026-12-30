@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BZJ WooCommerce Coupon Child Codes
  * Description: Unique child codes for WooCommerce coupons: generation, checkout redemption, service-card export, redemption hub and content gating, with an add-on API. Data lives in koware_iapd.
- * Version:     6.2.0
+ * Version:     6.3.0
  * Requires PHP: 7.4
  * Author:      Buzzjuice / Koware
  *
@@ -73,11 +73,780 @@ defined( 'ABSPATH' ) || exit;
 if ( defined( 'BZJ_WC_CC_VERSION' ) ) {
 	return;
 }
-define( 'BZJ_WC_CC_VERSION', '6.2.0' );
+define( 'BZJ_WC_CC_VERSION', '6.3.0' );
+
+/**
+ * Access rules: expiry, periodic reset, CSS gates, unlock scope, role bypass, blur and tiers.
+ * Settings live in coupon post meta, so locks stay in place when the IAPD database is down.
+ */
+trait BZJ_CC_Access_Rules {
+
+	private static $rules_cache = array();
+
+	public static function rules( $coupon_id ) {
+		$coupon_id = (int) $coupon_id;
+		if ( ! isset( self::$rules_cache[ $coupon_id ] ) ) {
+			$r = get_post_meta( $coupon_id, '_bzj_cc_rules', true );
+			self::$rules_cache[ $coupon_id ] = array_merge(
+				array(
+					'expiry' => '', 'reset_days' => 0, 'reset_discount' => 1, 'reset_tier' => 0,
+					'content_all' => 0, 'css_all' => 0, 'everything' => 0, 'bypass_content' => array(), 'bypass_css' => array(),
+					'blur' => 0, 'blur_height' => 320, 'below' => '', 'below_url' => '', 'below_text' => '', 'below_gate' => 1, 'below_hub' => 1,
+					'tiers' => array(), 'count_any' => 0, 'css' => array(), 'tier_content' => array(),
+				),
+				is_array( $r ) ? $r : array()
+			);
+		}
+		return self::$rules_cache[ $coupon_id ];
+	}
+
+	/** Reads the posted settings. Returns the posts that need a tier or role to view. */
+	private static function save_rules( $coupon_id, array $in ) {
+		$text  = function ( $a, $k ) {
+			return isset( $a[ $k ] ) && is_scalar( $a[ $k ] ) ? sanitize_text_field( (string) $a[ $k ] ) : '';
+		};
+		$roles = function ( $v ) {
+			return array_values( array_intersect( array_map( 'sanitize_key', (array) $v ), array_keys( wp_roles()->get_names() ) ) );
+		};
+		$rows  = function ( $k ) use ( $in ) {
+			return isset( $in[ $k ] ) && is_array( $in[ $k ] ) ? array_filter( $in[ $k ], 'is_array' ) : array();
+		};
+
+		$tiers = array();
+		foreach ( $rows( 'tiers' ) as $t ) {
+			$codes = (int) $text( $t, 'codes' );
+			if ( $codes > 0 ) {
+				$tiers[] = array(
+					'codes'       => $codes,
+					'title'       => $text( $t, 'title' ),
+					'description' => isset( $t['description'] ) ? wp_kses_post( (string) $t['description'] ) : '',
+				);
+			}
+		}
+		usort( $tiers, function ( $a, $b ) {
+			return $a['codes'] - $b['codes'];
+		} );
+
+		$css = array();
+		$bad = array();
+		foreach ( $rows( 'css' ) as $c ) {
+			$selector = trim( $text( $c, 'selector' ) );
+			if ( '' === $selector ) {
+				continue;
+			}
+			if ( ! self::parse_selector( $selector ) ) {
+				$bad[] = $selector;
+				continue;
+			}
+			$id    = preg_match( '/^[a-z0-9]{8}$/', $text( $c, 'id' ) ) ? $text( $c, 'id' ) : strtolower( wp_generate_password( 8, false ) );
+			$css[] = array(
+				'id'      => $id,
+				'selector' => $selector,
+				'message' => $text( $c, 'message' ),
+				'tier'    => absint( $text( $c, 'tier' ) ),
+				'roles'   => $roles( isset( $c['roles'] ) ? $c['roles'] : array() ),
+			);
+		}
+		if ( $bad ) {
+			self::error_notice( 'these CSS identifiers were not saved (use .class, #id, tag.class or [attribute="value"]): ' . implode( ', ', $bad ) );
+		}
+
+		$tier_content = array();
+		foreach ( $rows( 'tier_content' ) as $row ) {
+			$tier = absint( $text( $row, 'tier' ) );
+			$who  = $roles( isset( $row['roles'] ) ? $row['roles'] : array() );
+			foreach ( array_filter( array_map( 'absint', isset( $row['posts'] ) ? (array) $row['posts'] : array() ) ) as $pid ) {
+				if ( $tier || $who ) {
+					$tier_content[ $pid ] = array( 'tier' => $tier, 'roles' => $who );
+				}
+			}
+		}
+
+		$expiry = $text( $in, 'code_expiry' );
+		update_post_meta( $coupon_id, '_bzj_cc_rules', wp_slash( array(
+			'expiry'         => preg_match( '/^\d{4}-\d{2}-\d{2}$/', $expiry ) ? $expiry : '',
+			'reset_days'     => min( 3650, absint( $text( $in, 'reset_days' ) ) ),
+			'reset_discount' => isset( $in['reset_discount'] ) ? 1 : 0,
+			'reset_tier'     => isset( $in['reset_tier'] ) ? 1 : 0,
+			'content_all'    => isset( $in['content_all'] ) ? 1 : 0,
+			'css_all'        => isset( $in['css_all'] ) ? 1 : 0,
+			'everything'     => isset( $in['everything'] ) ? 1 : 0,
+			'bypass_content' => $roles( isset( $in['bypass_content'] ) ? $in['bypass_content'] : array() ),
+			'bypass_css'     => $roles( isset( $in['bypass_css'] ) ? $in['bypass_css'] : array() ),
+			'blur'           => isset( $in['blur'] ) ? 1 : 0,
+			'blur_height'    => max( 120, min( 2000, (int) $text( $in, 'blur_height' ) ) ),
+			'below'          => isset( $in['below'] ) ? wp_kses_post( (string) $in['below'] ) : '',
+			'below_url'      => esc_url_raw( $text( $in, 'below_url' ) ),
+			'below_text'     => $text( $in, 'below_text' ),
+			'below_gate'     => isset( $in['below_gate'] ) ? 1 : 0,
+			'below_hub'      => isset( $in['below_hub'] ) ? 1 : 0,
+			'tiers'          => $tiers,
+			'count_any'      => isset( $in['count_any'] ) ? 1 : 0,
+			'css'            => $css,
+			'tier_content'   => $tier_content,
+		) ) );
+		unset( self::$rules_cache[ (int) $coupon_id ] );
+
+		$index = array_diff( array_map( 'intval', (array) get_option( 'bzj_cc_css_coupons', array() ) ), array( (int) $coupon_id ) );
+		if ( $css ) {
+			$index[] = (int) $coupon_id;
+		}
+		update_option( 'bzj_cc_css_coupons', array_values( $index ), true );
+
+		return array_keys( $tier_content );
+	}
+
+	/* ---- Expiry and reset ---- */
+
+	/** Earliest of the batch, campaign and coupon expiry as a timestamp; 0 = never. */
+	private static function expiry_ts( $coupon_id, $code_expires_at = null ) {
+		$all = array();
+		if ( $code_expires_at ) {
+			$all[] = strtotime( $code_expires_at . ' UTC' );
+		}
+		$rules = self::rules( $coupon_id );
+		if ( $rules['expiry'] ) {
+			$all[] = strtotime( get_gmt_from_date( $rules['expiry'] . ' 23:59:59' ) . ' UTC' );
+		}
+		$parent = self::parent_coupon( $coupon_id );
+		if ( $parent->get_date_expires() ) {
+			$all[] = $parent->get_date_expires()->getTimestamp();
+		}
+		return $all ? (int) min( $all ) : 0;
+	}
+
+	private static function is_expired( $coupon_id, $code_expires_at = null ) {
+		$ts = self::expiry_ts( $coupon_id, $code_expires_at );
+		return $ts && $ts < time();
+	}
+
+	/** Uses older than this no longer count. Resets stop at the expiry date. */
+	private static function reset_cutoff( $coupon_id, $channel, $code_expires_at = null ) {
+		$rules = self::rules( $coupon_id );
+		if ( ! $rules['reset_days'] || ( 'discount' === $channel && ! $rules['reset_discount'] ) ) {
+			return '1970-01-01 00:00:00';
+		}
+		$expiry = self::expiry_ts( $coupon_id, $code_expires_at );
+		$now    = $expiry ? min( time(), $expiry ) : time();
+		return gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS * (int) $rules['reset_days'] );
+	}
+
+	private static function access_days( $coupon_id ) {
+		$rules = self::rules( $coupon_id );
+		return $rules['reset_days'] ? (int) $rules['reset_days'] : (int) self::gate_config( $coupon_id )['days'];
+	}
+
+	/* ---- Who may view what ---- */
+
+	private static function has_role( array $roles ) {
+		return $roles && is_user_logged_in() && array_intersect( $roles, (array) wp_get_current_user()->roles );
+	}
+
+	/** The post that carries the gate: a LearnDash lesson without its own gate belongs to its course. */
+	private static function target_post( $post_id ) {
+		if ( function_exists( 'learndash_get_course_id' ) && ! get_post_meta( $post_id, '_bzj_cc_gate', true )
+			&& in_array( get_post_type( $post_id ), array( 'sfwd-lessons', 'sfwd-topic', 'sfwd-quiz' ), true ) ) {
+			$course = (int) learndash_get_course_id( $post_id );
+			return $course ? $course : (int) $post_id;
+		}
+		return (int) $post_id;
+	}
+
+	private static function post_rule( $coupon_id, $post_id ) {
+		$all = self::rules( $coupon_id )['tier_content'];
+		$id  = self::target_post( $post_id );
+		return isset( $all[ $id ] ) ? $all[ $id ] : array( 'tier' => 0, 'roles' => array() );
+	}
+
+	/**
+	 * $target is 'p:<post id>' or 'c:<css gate id>'; $rule is that item's tier and roles.
+	 * A tier rule cannot be met by entering a single code.
+	 */
+	private static function can_view( $coupon_id, $target, array $rule ) {
+		$rules = self::rules( $coupon_id );
+		if ( self::has_role( $rules[ 'c:' === substr( $target, 0, 2 ) ? 'bypass_css' : 'bypass_content' ] ) || self::has_role( $rule['roles'] ) ) {
+			return true;
+		}
+		if ( $rule['tier'] ) {
+			return self::tier_level( $coupon_id, true ) >= $rule['tier'];
+		}
+		return self::has_access( $coupon_id, $target );
+	}
+
+	/** Decided from the stored use every time. Anything uncertain means no access. */
+	private static function has_access( $coupon_id, $target ) {
+		try {
+			$who = self::ready() ? self::identity() : null;
+			if ( ! $who ) {
+				return false;
+			}
+			$rules  = self::rules( $coupon_id );
+			$kind   = substr( $target, 0, 2 );
+			$covers = 'u.target = ?';
+			$params = array( $target );
+			if ( $rules['everything'] ) {
+				$covers = '1=1';
+				$params = array();
+			} elseif ( ( 'p:' === $kind && $rules['content_all'] ) || ( 'c:' === $kind && $rules['css_all'] ) ) {
+				$covers = 'u.target LIKE ?';
+				$params = array( $kind . '%' );
+			}
+			$sql = "SELECT c.expires_at FROM wc_cc_redemptions r
+				INNER JOIN wc_cc_unlocks u ON u.redemption_id = r.id AND $covers
+				INNER JOIN wc_cc_codes c ON c.id = r.code_id
+				INNER JOIN wc_cc_campaigns a ON a.coupon_id = r.coupon_id
+				WHERE r.coupon_id = ? AND r.channel = 'gate' AND r.status = 'redeemed' AND c.status = 'active' AND a.enabled = 1
+				AND r.updated_at > ? AND " . ( get_current_user_id() ? 'r.user_id = ?' : 'r.user_id = 0 AND r.ip = ?' );
+			array_push( $params, (int) $coupon_id, self::now( -DAY_IN_SECONDS * self::access_days( $coupon_id ) ), $who[1] );
+			if ( ! get_current_user_id() ) { // A shared IP is not enough: this browser must have entered the card.
+				$sql     .= ' AND r.code_id = ?';
+				$params[] = self::cookie_code( $coupon_id );
+			}
+			foreach ( self::rows( $sql . ' LIMIT 20', $params ) as $row ) {
+				if ( ! self::is_expired( $coupon_id, $row['expires_at'] ) ) {
+					return true;
+				}
+			}
+			return false;
+		} catch ( Throwable $e ) {
+			self::log( $e->getMessage() );
+			return false;
+		}
+	}
+
+	/* ---- Locked box ---- */
+
+	/** Blurred stand-in with the shape of the text but none of its letters. */
+	private static function decoy( $html ) {
+		$text = preg_replace( '~<(script|style|template)\b.*?</\1\s*>~is', ' ', (string) $html );
+		$text = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $text ) ), ENT_QUOTES, 'UTF-8' ) ) );
+		$text = function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 1800 ) : substr( $text, 0, 1800 );
+		if ( strlen( $text ) < 200 ) {
+			$text .= str_repeat( ' xxxxxx xxxx xxxxxxxx xx xxxxx', 12 );
+		}
+		$text = (string) preg_replace_callback( '/[\p{L}\p{N}]/u', function () {
+			return chr( wp_rand( 97, 122 ) );
+		}, $text );
+		return '<p>' . implode( '</p><p>', array_map( 'esc_html', str_split( $text, 260 ) ) ) . '</p>';
+	}
+
+	private static function below_html( $coupon_id, $where ) {
+		$r = self::rules( $coupon_id );
+		if ( ! $r[ 'below_' . $where ] || ( '' === $r['below'] && '' === $r['below_url'] ) ) {
+			return '';
+		}
+		$link = $r['below_url'] ? '<a href="' . esc_url( $r['below_url'] ) . '">' . esc_html( $r['below_text'] ? $r['below_text'] : 'Find out more' ) . '</a>' : '';
+		return '<div class="bzj-below">' . wp_kses_post( wpautop( $r['below'] ) ) . ( $link ? '<p>' . $link . '</p>' : '' ) . '</div>';
+	}
+
+	/** $decoy is safe placeholder markup, or '' for no blur. */
+	private static function lock_box( $coupon_id, $inner, $decoy ) {
+		$form = '<div class="bzj-gate">' . $inner . self::below_html( $coupon_id, 'gate' ) . '</div>';
+		if ( '' === $decoy ) {
+			return $form;
+		}
+		$h = (int) self::rules( $coupon_id )['blur_height'];
+		return '<style>.bzj-lock{display:grid}.bzj-lock>*{grid-area:1/1;min-width:0}.bzj-decoy{max-height:' . $h . 'px;overflow:hidden;filter:blur(6px);user-select:none;pointer-events:none;opacity:.55}'
+			. '.bzj-lock>.bzj-gate{align-self:center;justify-self:center;max-width:26rem;padding:1rem;text-align:center;position:relative;z-index:1}</style>'
+			. '<div class="bzj-lock"><div class="bzj-decoy" aria-hidden="true">' . $decoy . '</div>' . $form . '</div>';
+	}
+
+	private static function login_hint( $return_url ) {
+		if ( is_user_logged_in() ) {
+			return '<p><small>Signed in as ' . esc_html( wp_get_current_user()->user_login ) . '. The code will be linked to this account.</small></p>';
+		}
+		return '<p><small>The code will be linked to this device and network. <a href="' . esc_url( wp_login_url( $return_url ) ) . '">Log in first</a> to use it on any device.</small></p>';
+	}
+
+	/** Form shown for one locked item. $hidden identifies the item. */
+	private static function unlock_prompt( $coupon_id, array $rule, $message, array $hidden ) {
+		$back = self::current_url();
+		$html = self::flash() . '<p>' . esc_html( $message ) . '</p>';
+		if ( $rule['tier'] ) {
+			$tiers = self::rules( $coupon_id )['tiers'];
+			$name  = isset( $tiers[ $rule['tier'] - 1 ] ) ? self::tier_name( $tiers, $rule['tier'] ) : 'a higher tier';
+			$need  = isset( $tiers[ $rule['tier'] - 1 ] ) ? max( 0, $tiers[ $rule['tier'] - 1 ]['codes'] - self::tier_count( $coupon_id, true ) ) : 0;
+			$html .= '<p><strong>Requires ' . esc_html( $name ) . '.</strong>' . ( $need ? ' ' . (int) $need . ' more code(s) needed.' : '' ) . '</p>'
+				. self::code_form( 'bzj_cc_tier', 'Redeem for tier', array( 'coupon_id' => (int) $coupon_id, 'back' => $back ) );
+		} else {
+			$html .= self::code_form( 'bzj_cc_unlock', 'Unlock', $hidden );
+		}
+		return $html . self::login_hint( $back );
+	}
+
+	private static function current_url() {
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$home = wp_parse_url( home_url() );
+		$url  = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) . $uri;
+		return remove_query_arg( array( 'bzj_msg', 'bzj_code' ), $url );
+	}
+
+	/* ---- CSS gates ---- */
+
+	/** Supports one compound selector: tag, .class, #id, [attr] and [attr="value"]. */
+	private static function parse_selector( $selector ) {
+		if ( ! preg_match( '/^([a-z][a-z0-9-]*)?((?:[.#][A-Za-z0-9_-]+|\[[a-zA-Z_:][\w:.-]*(?:=["\']?[^"\'\]]*["\']?)?\])+)$/i', $selector, $m ) ) {
+			return null;
+		}
+		$out = array( 'tag' => strtolower( $m[1] ), 'classes' => array(), 'attrs' => array() );
+		preg_match_all( '/\.([A-Za-z0-9_-]+)|#([A-Za-z0-9_-]+)|\[([\w:.-]+)(?:=["\']?([^"\'\]]*)["\']?)?\]/', $m[2], $parts, PREG_SET_ORDER );
+		foreach ( $parts as $p ) {
+			if ( '' !== $p[1] ) {
+				$out['classes'][] = $p[1];
+			} elseif ( isset( $p[2] ) && '' !== $p[2] ) {
+				$out['attrs']['id'] = $p[2];
+			} else {
+				$out['attrs'][ strtolower( $p[3] ) ] = isset( $p[4] ) ? $p[4] : null;
+			}
+		}
+		return $out;
+	}
+
+	private static function tag_matches( array $sel, $tag, $attr_string ) {
+		if ( $sel['tag'] && $sel['tag'] !== $tag ) {
+			return false;
+		}
+		preg_match_all( '/([^\s=\/"\'<>]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+)))?/', $attr_string, $m, PREG_SET_ORDER );
+		$attrs = array();
+		foreach ( $m as $a ) {
+			$attrs[ strtolower( $a[1] ) ] = html_entity_decode( implode( '', array_slice( $a, 2 ) ), ENT_QUOTES, 'UTF-8' );
+		}
+		if ( $sel['classes'] && array_diff( $sel['classes'], preg_split( '/\s+/', isset( $attrs['class'] ) ? $attrs['class'] : '', -1, PREG_SPLIT_NO_EMPTY ) ) ) {
+			return false;
+		}
+		foreach ( $sel['attrs'] as $name => $value ) {
+			if ( ! isset( $attrs[ $name ] ) || ( null !== $value && $attrs[ $name ] !== $value ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Tags of an HTML string as [start, end, closing, name, attributes]; comments and script text are skipped. */
+	private static function tags( $html ) {
+		$out = array();
+		$pos = 0;
+		while ( false !== ( $i = strpos( $html, '<', $pos ) ) ) {
+			$pos = $i + 1;
+			if ( 0 === substr_compare( $html, '<!--', $i, 4 ) ) {
+				$end = strpos( $html, '-->', $i + 4 );
+				$pos = false === $end ? strlen( $html ) : $end + 3;
+				continue;
+			}
+			if ( ! preg_match( '~\G<(/?)([a-zA-Z][^\s/>]*+)((?:[^\'">]++|"[^"]*+"|\'[^\']*+\')*+)>~', $html, $m, 0, $i ) ) {
+				continue;
+			}
+			$name  = strtolower( $m[2] );
+			$pos   = $i + strlen( $m[0] );
+			$out[] = array( $i, $pos, '/' === $m[1], $name, $m[3] );
+			if ( '/' !== $m[1] && in_array( $name, array( 'script', 'style', 'textarea', 'title' ), true ) ) {
+				$end = stripos( $html, '</' . $name, $pos );
+				$pos = false === $end ? strlen( $html ) : $end;
+			}
+		}
+		return $out;
+	}
+
+	/** Replaces every element matched by a lock with its code box. Nothing inside is sent. */
+	private static function css_replace( $html, array $locks ) {
+		$tags = self::tags( $html );
+		$void = array( 'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr' );
+		$out  = '';
+		$done = 0;
+		$n    = count( $tags );
+		for ( $i = 0; $i < $n; $i++ ) {
+			list( $start, $end, $closing, $name, $attrs ) = $tags[ $i ];
+			if ( $closing || $start < $done || in_array( $name, array( 'html', 'head' ), true ) ) {
+				continue;
+			}
+			foreach ( $locks as $lock ) {
+				if ( ! self::tag_matches( $lock['sel'], $name, $attrs ) ) {
+					continue;
+				}
+				$stop = $end;
+				$to   = $end;
+				if ( ! in_array( $name, $void, true ) ) {
+					$depth = 1;
+					$stop  = null;
+					for ( $j = $i + 1; $j < $n; $j++ ) {
+						if ( $tags[ $j ][3] !== $name ) {
+							continue;
+						}
+						$depth += $tags[ $j ][2] ? -1 : 1;
+						if ( 0 === $depth ) {
+							$stop = $tags[ $j ][0];
+							$to   = $tags[ $j ][1];
+							break;
+						}
+					}
+					if ( null === $stop ) { // Never closed: lock everything that follows.
+						$body = stripos( $html, '</body', $end );
+						$stop = false === $body ? strlen( $html ) : $body;
+						$to   = $stop;
+					}
+				}
+				$box = str_replace( '{DECOY}', $lock['blur'] ? self::decoy( substr( $html, $end, $stop - $end ) ) : '', $lock['box'] );
+				if ( 'body' === $name ) {
+					$new = substr( $html, $start, $end - $start ) . $box . '</body>';
+				} elseif ( 'tr' === $name ) {
+					$new = '<tr><td colspan="99">' . $box . '</td></tr>';
+				} elseif ( in_array( $name, array( 'li', 'td', 'th' ), true ) ) {
+					$new = "<$name>$box</$name>";
+				} else {
+					$new = '<div class="bzj-css-locked">' . $box . '</div>';
+				}
+				$out .= substr( $html, $done, $start - $done ) . $new;
+				$done = $to;
+				break;
+			}
+		}
+		return $out . substr( $html, $done );
+	}
+
+	/** The CSS gates the current visitor may not pass, with their boxes built in advance. */
+	private static function css_locks() {
+		$locks = array();
+		foreach ( (array) get_option( 'bzj_cc_css_coupons', array() ) as $coupon_id ) {
+			if ( in_array( get_post_status( $coupon_id ), array( false, 'trash' ), true ) ) {
+				continue;
+			}
+			$rules = self::rules( $coupon_id );
+			foreach ( $rules['css'] as $c ) {
+				$sel = self::parse_selector( $c['selector'] );
+				if ( ! $sel || self::can_view( (int) $coupon_id, 'c:' . $c['id'], $c ) ) {
+					continue;
+				}
+				$inner = self::unlock_prompt(
+					$coupon_id, $c,
+					$c['message'] ? $c['message'] : 'This section needs an access code.',
+					array( 'coupon_id' => (int) $coupon_id, 'css' => $c['id'], 'back' => self::current_url() )
+				);
+				// The box is built now because an output handler must not call code that buffers output.
+				$locks[] = array( 'sel' => $sel, 'blur' => (bool) $rules['blur'], 'box' => self::lock_box( $coupon_id, $inner, $rules['blur'] ? '{DECOY}' : '' ) );
+			}
+		}
+		return $locks;
+	}
+
+	public static function css_buffer() {
+		if ( ! get_option( 'bzj_cc_css_coupons' ) || is_feed() || is_robots() || isset( $_GET['elementor-preview'] ) && current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		// Set before deciding: an unlocked visitor must not leave a readable copy in a shared cache.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+		header( 'X-LiteSpeed-Cache-Control: no-cache' );
+		$locks = self::css_locks();
+		if ( ! $locks ) {
+			return;
+		}
+		$buffer = '';
+		ob_start( function ( $chunk, $phase ) use ( &$buffer, $locks ) {
+			if ( $phase & PHP_OUTPUT_HANDLER_CLEAN ) {
+				$buffer = '';
+			}
+			$buffer .= $chunk;
+			return ( $phase & PHP_OUTPUT_HANDLER_FINAL ) ? self::css_replace( $buffer, $locks ) : '';
+		} );
+	}
+
+	/** For content that leaves WordPress without passing the page buffer (REST, feeds, excerpts). */
+	private static function css_strip( $html ) {
+		if ( ! get_option( 'bzj_cc_css_coupons' ) ) {
+			return $html;
+		}
+		$locks = self::css_locks();
+		return $locks ? self::css_replace( (string) $html, $locks ) : $html;
+	}
+
+	/* ---- Tiers ---- */
+
+	private static function tier_name( array $tiers, $n ) {
+		return 'Tier ' . (int) $n . ( '' !== $tiers[ $n - 1 ]['title'] ? ' (' . $tiers[ $n - 1 ]['title'] . ')' : '' );
+	}
+
+	/** Codes this account, or this IP when logged out, has put towards a coupon's tiers. */
+	private static function tier_count( $coupon_id, $for_access = false ) {
+		try {
+			$who = self::ready() ? self::identity() : null;
+			// Viewing by tier while logged out also needs the cookie set when this browser redeemed.
+			if ( ! $who || ( $for_access && ! get_current_user_id() && ! self::tier_cookie_ok( $coupon_id ) ) ) {
+				return 0;
+			}
+			return (int) self::val( "SELECT COUNT(*) FROM wc_cc_tier_credits WHERE coupon_id = ? AND {$who[0]}", array( (int) $coupon_id, $who[1] ) );
+		} catch ( Throwable $e ) {
+			self::log( $e->getMessage() );
+			return 0;
+		}
+	}
+
+	/** 0 = no tier; 1 = first tier, and so on. */
+	private static function tier_level( $coupon_id, $for_access = false ) {
+		$count = self::tier_count( $coupon_id, $for_access );
+		$level = 0;
+		foreach ( self::rules( $coupon_id )['tiers'] as $t ) {
+			$level += $count >= $t['codes'] ? 1 : 0;
+		}
+		return $level;
+	}
+
+	private static function tier_sign( $coupon_id ) {
+		return hash_hmac( 'sha256', 'tier|' . (int) $coupon_id . '|' . self::client_ip(), wp_salt( 'auth' ) );
+	}
+
+	private static function tier_cookie_ok( $coupon_id ) {
+		$name = 'bzj_cc_t' . (int) $coupon_id;
+		return ! empty( $_COOKIE[ $name ] ) && hash_equals( self::tier_sign( $coupon_id ), sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ) );
+	}
+
+	/** Adds one credit if this code still has one to give this person. Call inside a transaction. */
+	private static function tier_credit( $coupon_id, $code_id, $max, $user_id, $ip, $via ) {
+		if ( ! $user_id && '' === (string) $ip ) {
+			return 'no-identity';
+		}
+		$rules = self::rules( $coupon_id );
+		$since = '1970-01-01 00:00:00'; // By default a reset code cannot earn tier credit twice.
+		if ( $rules['reset_tier'] && $rules['reset_days'] ) {
+			$since = self::reset_cutoff( $coupon_id, 'tier' );
+		}
+		$mine = $user_id ? array( 'user_id = ?', (int) $user_id ) : array( 'user_id = 0 AND ip = ?', (string) $ip );
+		if ( self::val( "SELECT id FROM wc_cc_tier_credits WHERE code_id = ? AND created_at > ? AND {$mine[0]} LIMIT 1", array( (int) $code_id, $since, $mine[1] ) ) ) {
+			return 'counted';
+		}
+		if ( $max && (int) self::val( 'SELECT COUNT(*) FROM wc_cc_tier_credits WHERE code_id = ? AND created_at > ?', array( (int) $code_id, $since ) ) >= $max ) {
+			return 'used';
+		}
+		$user = $user_id ? get_userdata( $user_id ) : false;
+		self::run(
+			'INSERT INTO wc_cc_tier_credits (coupon_id, code_id, user_id, user_login, ip, via, created_at) VALUES (?,?,?,?,?,?,?)',
+			array( (int) $coupon_id, (int) $code_id, (int) $user_id, $user ? substr( $user->user_login, 0, 60 ) : '', substr( (string) $ip, 0, 45 ), substr( $via, 0, 32 ), self::now() )
+		);
+		return 'added';
+	}
+
+	/** @return array{0:bool,1:string,2:int} */
+	private static function redeem_tier( $code ) {
+		try {
+			$row = self::ready() ? self::find( $code, true ) : null;
+			if ( ! $row ) {
+				return array( false, self::ready() ? 'Invalid code.' : 'Redemption is temporarily unavailable.', 0 );
+			}
+			$coupon_id = (int) $row['coupon_id'];
+			if ( ! self::rules( $coupon_id )['tiers'] ) {
+				return array( false, 'This code does not count towards a tier.', $coupon_id );
+			}
+			$result = self::tx( function () use ( $row, $coupon_id ) {
+				self::row( 'SELECT id FROM wc_cc_codes WHERE id = ? FOR UPDATE', array( (int) $row['id'] ) );
+				$reason = self::blocker( $row, array_merge( self::context( 'tier', get_current_user_id() ), array( 'consume' => false ) ) );
+				if ( $reason ) {
+					throw new DomainException( $reason );
+				}
+				return self::tier_credit( $coupon_id, $row['id'], (int) $row['max_uses'], get_current_user_id(), self::client_ip(), 'tier' );
+			} );
+			if ( 'used' === $result ) {
+				return array( false, 'This code has already been redeemed for a tier.', $coupon_id );
+			}
+			if ( 'no-identity' === $result ) {
+				return array( false, 'Your network address could not be read. Please log in and try again.', $coupon_id );
+			}
+			if ( ! get_current_user_id() ) {
+				setcookie( 'bzj_cc_t' . $coupon_id, self::tier_sign( $coupon_id ), array(
+					'expires' => time() + YEAR_IN_SECONDS, 'path' => COOKIEPATH ? COOKIEPATH : '/', 'domain' => COOKIE_DOMAIN,
+					'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax',
+				) );
+			}
+			return array( true, 'counted' === $result ? 'This code is already counted in your tier.' : 'Code added to your tier.', $coupon_id );
+		} catch ( DomainException $e ) {
+			return array( false, $e->getMessage(), 0 );
+		} catch ( Throwable $e ) {
+			self::log( $e->getMessage() );
+			return array( false, 'The code could not be checked. Please try again.', 0 );
+		}
+	}
+
+	public static function handle_tier() {
+		check_admin_referer( 'bzj_cc_tier', '_bzj_nonce' );
+		$back = wp_get_referer() ? wp_get_referer() : home_url( '/' );
+		if ( ! empty( $_POST['back'] ) ) {
+			$back = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['back'] ) ), $back );
+		}
+		if ( ! self::rate_ok( 'tier' ) ) {
+			self::flash_redirect( $back, 'Too many attempts. Please wait ten minutes.', false );
+		}
+		$result = self::redeem_tier( self::posted_code() );
+		self::flash_redirect( $back, $result[1], $result[0] );
+	}
+
+	/** Codes used, current tier, its description and what the next one takes. */
+	private static function tier_summary( $coupon_id ) {
+		$tiers = self::rules( $coupon_id )['tiers'];
+		if ( ! $tiers ) {
+			return '';
+		}
+		$count = self::tier_count( $coupon_id );
+		$level = self::tier_level( $coupon_id );
+		$html  = '<p>Codes redeemed towards tiers: <strong>' . (int) $count . '</strong><br>Your tier: <strong>'
+			. esc_html( $level ? self::tier_name( $tiers, $level ) : 'none yet' ) . '</strong></p>';
+		if ( $level && '' !== $tiers[ $level - 1 ]['description'] ) {
+			$html .= '<div class="bzj-tier-description">' . wp_kses_post( wpautop( $tiers[ $level - 1 ]['description'] ) ) . '</div>';
+		}
+		if ( isset( $tiers[ $level ] ) ) {
+			$html .= '<p>' . (int) ( $tiers[ $level ]['codes'] - $count ) . ' more code(s) to reach ' . esc_html( self::tier_name( $tiers, $level + 1 ) ) . '.</p>';
+		}
+		return $html;
+	}
+
+	/** [bzj_cc_tiers] lists the visitor's standing in every campaign that has tiers. */
+	public static function tiers_shortcode() {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		$html = '';
+		foreach ( get_posts( array( 'post_type' => 'shop_coupon', 'post_status' => 'publish', 'meta_key' => '_bzj_cc_rules', 'numberposts' => 100 ) ) as $coupon ) {
+			$summary = self::tier_summary( $coupon->ID );
+			if ( $summary ) {
+				$html .= '<h3>' . esc_html( $coupon->post_title ) . '</h3>' . $summary;
+			}
+		}
+		return '<div class="bzj-tiers">' . self::flash() . ( $html ? $html : '<p>There are no tiers yet.</p>' ) . '</div>';
+	}
+
+	/** Who has used how many codes, by account or by IP. */
+	private static function contributors( $coupon_id, $paged, $per = 50 ) {
+		$where  = $coupon_id ? 'coupon_id = ' . (int) $coupon_id : '1=1';
+		$union  = "SELECT coupon_id, code_id, user_id, IF(user_id = 0, ip, '') AS ip, 0 AS credit FROM wc_cc_redemptions WHERE status = 'redeemed' AND $where
+			UNION ALL SELECT coupon_id, code_id, user_id, IF(user_id = 0, ip, '') AS ip, 1 AS credit FROM wc_cc_tier_credits WHERE $where";
+		$total  = (int) self::val( "SELECT COUNT(*) FROM (SELECT 1 FROM ($union) x GROUP BY coupon_id, user_id, ip) y" );
+		$offset = ( max( 1, (int) $paged ) - 1 ) * (int) $per;
+		$list   = self::rows( "SELECT coupon_id, user_id, ip, COUNT(DISTINCT code_id) AS codes, SUM(credit) AS credits FROM ($union) x
+			GROUP BY coupon_id, user_id, ip ORDER BY codes DESC, coupon_id, user_id, ip LIMIT $offset, " . (int) $per );
+		$rows = array();
+		foreach ( $list as $r ) {
+			$tiers = self::rules( $r['coupon_id'] )['tiers'];
+			$level = 0;
+			foreach ( $tiers as $t ) {
+				$level += (int) $r['credits'] >= $t['codes'] ? 1 : 0;
+			}
+			$user   = $r['user_id'] ? get_userdata( (int) $r['user_id'] ) : null;
+			$rows[] = array(
+				esc_html( $r['user_id'] ? ( $user ? $user->user_login : 'Deleted user' ) . ' #' . (int) $r['user_id'] : 'Guest ' . $r['ip'] ),
+				(int) $r['coupon_id'], (int) $r['codes'], (int) $r['credits'],
+				esc_html( $level ? self::tier_name( $tiers, $level ) : '-' ),
+			);
+		}
+		return array( $rows, $total );
+	}
+
+	private static function contributor_table( $coupon_id, $paged, $per ) {
+		list( $rows, $total ) = self::contributors( $coupon_id, $paged, $per );
+		self::table( array( 'User or IP', 'Coupon', 'Codes used', 'Tier credits', 'Tier' ), $rows );
+		return (int) ceil( $total / $per );
+	}
+
+	/* ---- Coupon editor ---- */
+
+	private static function roles_select( $name, array $selected, $placeholder ) {
+		$html = '<select class="wc-enhanced-select" multiple style="width:100%;max-width:420px" name="' . esc_attr( $name ) . '[]" data-placeholder="' . esc_attr( $placeholder ) . '">';
+		foreach ( wp_roles()->get_names() as $role => $label ) {
+			$html .= '<option value="' . esc_attr( $role ) . '"' . ( in_array( $role, $selected, true ) ? ' selected' : '' ) . '>' . esc_html( translate_user_role( $label ) ) . '</option>';
+		}
+		return $html . '</select>';
+	}
+
+	private static function tier_select( $name, $selected, $count, $none ) {
+		$html = '<select class="bzj-tier-pick" name="' . esc_attr( $name ) . '" style="width:220px;float:none"><option value="0">' . esc_html( $none ) . '</option>';
+		for ( $i = 1; $i <= max( $count, (int) $selected ); $i++ ) {
+			$html .= '<option value="' . $i . '"' . selected( (int) $selected, $i, false ) . '>Tier ' . $i . '</option>';
+		}
+		return $html . '</select>';
+	}
+
+	/** One repeatable row. $i may be the placeholder __i__ used by the Add button. */
+	private static function rule_row( $type, $i, array $v, $count ) {
+		$n    = 'bzj_cc[' . $type . '][' . $i . ']';
+		$html = '<div class="bzj-row" style="border:1px solid #dcdcde;margin:8px 12px;padding:8px 10px">';
+		if ( 'css' === $type ) {
+			$html .= '<input type="hidden" name="' . $n . '[id]" value="' . esc_attr( isset( $v['id'] ) ? $v['id'] : '' ) . '">'
+				. '<input type="text" name="' . $n . '[selector]" value="' . esc_attr( isset( $v['selector'] ) ? $v['selector'] : '' ) . '" placeholder=".class or #id" style="width:220px;float:none"> '
+				. '<input type="text" name="' . $n . '[message]" value="' . esc_attr( isset( $v['message'] ) ? $v['message'] : '' ) . '" placeholder="Message shown while locked" style="width:50%;float:none"><br>'
+				. self::tier_select( $n . '[tier]', isset( $v['tier'] ) ? $v['tier'] : 0, $count, 'Opens with a code' ) . ' '
+				. self::roles_select( $n . '[roles]', isset( $v['roles'] ) ? $v['roles'] : array(), 'Roles that may also view' );
+		} elseif ( 'tiers' === $type ) {
+			$html .= '<input type="text" name="' . $n . '[title]" value="' . esc_attr( isset( $v['title'] ) ? $v['title'] : '' ) . '" placeholder="Tier title" style="width:220px;float:none"> '
+				. '<input type="number" min="1" name="' . $n . '[codes]" value="' . esc_attr( isset( $v['codes'] ) ? $v['codes'] : '' ) . '" placeholder="Codes required" style="width:140px;float:none"><br>'
+				. '<textarea name="' . $n . '[description]" rows="3" style="width:90%;float:none" placeholder="Description: what this tier can access (links allowed)">' . esc_textarea( isset( $v['description'] ) ? $v['description'] : '' ) . '</textarea>';
+		} else {
+			$html .= '<select class="wc-product-search" multiple style="width:90%" name="' . $n . '[posts][]" data-action="bzj_cc_search_content" data-placeholder="Search content&hellip;" data-minimum_input_length="2">';
+			foreach ( isset( $v['posts'] ) ? $v['posts'] : array() as $pid ) {
+				if ( get_post( $pid ) ) {
+					$html .= '<option value="' . (int) $pid . '" selected>' . esc_html( self::post_label( $pid ) ) . '</option>';
+				}
+			}
+			$html .= '</select><br>' . self::tier_select( $n . '[tier]', isset( $v['tier'] ) ? $v['tier'] : 0, $count, 'No tier (roles only)' ) . ' '
+				. self::roles_select( $n . '[roles]', isset( $v['roles'] ) ? $v['roles'] : array(), 'Roles that may also view' );
+		}
+		return $html . ' <button type="button" class="button-link bzj-remove" style="color:#b32d2e">Remove</button></div>';
+	}
+
+	private static function repeater( $type, array $rows, $add_label, $count ) {
+		echo '<div class="bzj-repeat" data-next="' . count( $rows ) . '">';
+		foreach ( array_values( $rows ) as $i => $v ) {
+			echo self::rule_row( $type, $i, $v, $count ); // Escaped inside.
+		}
+		echo '<template>' . self::rule_row( $type, '__i__', array(), $count ) . '</template>';
+		echo '<p style="padding:0 12px"><button type="button" class="button bzj-add">+ ' . esc_html( $add_label ) . '</button></p></div>';
+	}
+
+	/** Fields added to the Content access tab. */
+	private static function access_fields( $coupon_id ) {
+		$r = self::rules( $coupon_id );
+		echo '<p class="form-field"><label>Roles that skip content gates</label>' . self::roles_select( 'bzj_cc[bypass_content]', $r['bypass_content'], 'No roles' ) . '</p>';
+		self::check_field( 'content_all', 'One unlock opens all content', $r['content_all'], 'Unlocking one gated page or post opens all of this coupon&rsquo;s gated content.' );
+		self::check_field( 'everything', 'One unlock opens everything', $r['everything'], 'Unlocking any page or CSS section opens all content and all CSS sections. With none of these boxes ticked, each item needs the code entered.' );
+		echo '<h4 style="padding:0 12px">CSS gates</h4><p style="padding:0 12px">Any element matching an identifier is locked, on every page.</p>';
+		self::repeater( 'css', $r['css'], 'Add CSS identifier', count( $r['tiers'] ) );
+		self::check_field( 'css_all', 'One unlock opens all CSS', $r['css_all'], 'Unlocking one CSS section opens every CSS section of this coupon.' );
+		echo '<p class="form-field"><label>Roles that skip CSS gates</label>' . self::roles_select( 'bzj_cc[bypass_css]', $r['bypass_css'], 'No roles' ) . '</p>';
+		self::check_field( 'blur', 'Blurred background', $r['blur'], 'Shows blurred placeholder text behind the code field. The real content is never sent.' );
+		self::text_field( 'blur_height', 'Blur height (px)', $r['blur_height'], '', 'number', array( 'min' => 120, 'max' => 2000 ) );
+		echo '<p class="form-field"><label for="bzj_cc_below">Message below the field</label><textarea id="bzj_cc_below" name="bzj_cc[below]" rows="3" style="width:50%">' . esc_textarea( $r['below'] ) . '</textarea></p>';
+		self::text_field( 'below_url', 'Link address', $r['below_url'], '', 'url' );
+		self::text_field( 'below_text', 'Link text', $r['below_text'] );
+		self::check_field( 'below_gate', 'Show on locked content', $r['below_gate'], '' );
+		self::check_field( 'below_hub', 'Show on redemption page', $r['below_hub'], '' );
+	}
+
+	private static function tiers_tab( $coupon_id ) {
+		$r = self::rules( $coupon_id );
+		echo '<h4 style="padding:0 12px">Tiers</h4><p style="padding:0 12px">Tiers are numbered by codes required: the smallest number is Tier 1.</p>';
+		self::repeater( 'tiers', $r['tiers'], 'Add tier', count( $r['tiers'] ) );
+		self::check_field( 'count_any', 'Count every use', $r['count_any'], 'Using any benefit of a code also counts it. Otherwise only the "Redeem for tier" button does.' );
+		self::check_field( 'reset_tier', 'Let tier credit reset', $r['reset_tier'], 'After a code resets it can be redeemed for tier credit again. Off by default.' );
+		echo '<h4 style="padding:0 12px">Tier and role restricted content</h4><p style="padding:0 12px">These items do not open with a single code: they need the tier or one of the roles.</p>';
+		$groups = array();
+		foreach ( $r['tier_content'] as $pid => $rule ) {
+			$key = $rule['tier'] . '|' . implode( ',', $rule['roles'] );
+			if ( ! isset( $groups[ $key ] ) ) {
+				$groups[ $key ] = array_merge( $rule, array( 'posts' => array() ) );
+			}
+			$groups[ $key ]['posts'][] = $pid;
+		}
+		self::repeater( 'tier_content', array_values( $groups ), 'Add restricted content', count( $r['tiers'] ) );
+		if ( $coupon_id && self::ready() ) {
+			echo '<div style="padding:0 12px 12px"><h4>Contributors (top 20)</h4>';
+			self::contributor_table( $coupon_id, 1, 20 );
+			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&coupon_id=' . (int) $coupon_id . '#contributors' ) ) . '">View all</a></p></div>';
+		}
+	}
+}
 
 final class BZJ_WC_CC {
 
-	const SCHEMA      = '6.2.0';
+	use BZJ_CC_Access_Rules;
+
+	const SCHEMA      = '6.3.0';
 	const OPT_SCHEMA  = 'bzj_cc_schema';
 	const SLUG        = 'bzj-child-codes';
 	const CHARSET     = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -152,6 +921,10 @@ final class BZJ_WC_CC {
 		add_filter( 'get_the_excerpt', array( $c, 'gate_excerpt' ), 999, 2 );
 		add_action( 'template_redirect', array( $c, 'gate_request' ), 1 ); // Before any theme or builder output.
 		add_action( 'admin_post_bzj_cc_test_gate', array( $c, 'handle_test_gate' ) );
+		add_action( 'template_redirect', array( $c, 'css_buffer' ), 2 );
+		add_action( 'admin_post_bzj_cc_tier', array( $c, 'handle_tier' ) );
+		add_action( 'admin_post_nopriv_bzj_cc_tier', array( $c, 'handle_tier' ) );
+		add_shortcode( 'bzj_cc_tiers', array( $c, 'tiers_shortcode' ) );
 		add_action( 'rest_api_init', array( $c, 'rest_init' ) );
 	}
 
@@ -389,6 +1162,24 @@ final class BZJ_WC_CC {
 				KEY idx_order (order_id),
 				KEY idx_user (user_id),
 				KEY idx_reward (reward_status)
+			)" . $end,
+			"CREATE TABLE IF NOT EXISTS wc_cc_unlocks (
+				redemption_id BIGINT UNSIGNED NOT NULL,
+				target VARCHAR(40) NOT NULL,
+				created_at DATETIME NOT NULL,
+				PRIMARY KEY (redemption_id, target)
+			)" . $end,
+			"CREATE TABLE IF NOT EXISTS wc_cc_tier_credits (
+				id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+				coupon_id BIGINT UNSIGNED NOT NULL,
+				code_id BIGINT UNSIGNED NOT NULL,
+				user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+				user_login VARCHAR(60) NOT NULL DEFAULT '',
+				ip VARCHAR(45) NOT NULL DEFAULT '',
+				via VARCHAR(32) NOT NULL DEFAULT '',
+				created_at DATETIME NOT NULL,
+				KEY idx_person (coupon_id, user_id, ip),
+				KEY idx_code (code_id)
 			)" . $end,
 			"CREATE TABLE IF NOT EXISTS wc_cc_audit (
 				id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -747,7 +1538,7 @@ final class BZJ_WC_CC {
 				);
 			}
 		}
-		$tabs   = array( 'setup' => 'Setup', 'generate' => 'Generate', 'export' => 'Codes &amp; export', 'access' => 'Content access' );
+		$tabs   = array( 'setup' => 'Setup', 'generate' => 'Generate', 'export' => 'Codes &amp; export', 'access' => 'Content access', 'tiers' => 'Tiers' );
 		foreach ( $addons as $slug => $addon ) {
 			$tabs[ 'addon_' . $slug ] = esc_html( $addon['label'] );
 		}
@@ -774,6 +1565,10 @@ final class BZJ_WC_CC {
 		self::text_field( 'charset', 'Characters', $v['charset'], 'Letters and digits. Codes are not case sensitive.' );
 		echo '<p class="form-field"><label>Example</label><code id="bzj_cc_preview" data-parent="' . esc_attr( strtoupper( $coupon->get_code() ) ) . '"></code></p>';
 		self::text_field( 'max_uses', 'Uses per code', $v['max_uses'], 'How many times each code can use each of its benefits. 0 = unlimited.', 'number', array( 'min' => 0 ) );
+		$r = self::rules( $coupon_id );
+		self::text_field( 'code_expiry', 'Code expiry date', $r['expiry'], 'Optional. All codes of this coupon stop working at the end of this day.', 'date' );
+		self::text_field( 'reset_days', 'Reset after (days)', $r['reset_days'] ? $r['reset_days'] : '', 'A used code becomes usable again this many days after each use, until it expires.', 'number', array( 'min' => 0, 'max' => 3650 ) );
+		self::check_field( 'reset_discount', 'Reset the discount too', $r['reset_discount'], 'Untick to keep a used checkout discount used.' );
 		self::check_field( 'stacking', 'Allow stacking', $v['stacking'], 'Allow several codes of this coupon in one order.' );
 		self::select_field( 'refund_policy', 'Refund or cancel after payment', $v['refund_policy'], array(
 			'keep'    => 'Code stays used (recommended for printed cards)',
@@ -862,6 +1657,11 @@ final class BZJ_WC_CC {
 			'1' => 'Uses per code (does not affect other benefits)',
 			'0' => 'No limit while the code is valid',
 		) );
+		self::access_fields( $coupon_id );
+		echo '</div>';
+
+		echo '<div class="bzj-cc-tab options_group" data-tab="tiers" hidden>';
+		self::tiers_tab( $coupon_id );
 		echo '</div>';
 
 		/* Add-on tabs */
@@ -890,6 +1690,25 @@ final class BZJ_WC_CC {
 				panel.find('.bzj-cc-tab').each(function () { this.hidden = $(this).data('tab') !== tab; });
 			}
 			panel.on('click', '.bzj-cc-tabs a', function (e) { e.preventDefault(); show($(this).data('tab')); });
+
+			panel.on('click', '.bzj-add', function () {
+				var box = $(this).closest('.bzj-repeat'), i = parseInt(box.attr('data-next'), 10);
+				box.attr('data-next', i + 1);
+				$(box.find('template').html().replace(/__i__/g, i)).insertBefore(box.find('template'));
+				tierOptions();
+				$(document.body).trigger('wc-enhanced-select-init');
+			});
+			panel.on('click', '.bzj-remove', function () { $(this).closest('.bzj-row').remove(); tierOptions(); });
+			// Keeps every tier drop-down in step with the tier rows.
+			function tierOptions() {
+				var n = panel.find('input[name^="bzj_cc[tiers]"][name$="[codes]"]').length;
+				panel.find('.bzj-row .bzj-tier-pick').each(function () {
+					var sel = $(this), v = parseInt(sel.val(), 10) || 0;
+					sel.find('option:gt(0)').remove();
+					for (var t = 1; t <= Math.max(n, v); t++) { sel.append($('<option>').val(t).text('Tier ' + t)); }
+					sel.val(v);
+				});
+			}
 
 			var page = 1, pages = 1;
 			function load(n) {
@@ -1047,6 +1866,12 @@ final class BZJ_WC_CC {
 		// Gates live in post meta so they stay locked if IAPD is unreachable.
 		$old = array_filter( array_map( 'absint', (array) get_post_meta( $coupon_id, '_bzj_cc_gate_posts', true ) ) );
 		$new = isset( $in['gate_posts'] ) ? array_values( array_unique( array_filter( array_map( 'absint', (array) $in['gate_posts'] ) ) ) ) : array();
+		$restricted = self::save_rules( $coupon_id, $in );
+		$picked     = $new;
+		$new        = array_values( array_unique( array_merge( $new, $restricted ) ) );
+		$old        = array_values( array_unique( array_merge( $old, array_map( 'absint', (array) get_post_meta( $coupon_id, '_bzj_cc_gate_all', true ) ) ) ) );
+		$old        = array_filter( $old );
+		update_post_meta( $coupon_id, '_bzj_cc_gate_all', $new );
 		foreach ( array_diff( $old, $new ) as $pid ) {
 			delete_post_meta( $pid, '_bzj_cc_gate', $coupon_id );
 			delete_post_meta( $pid, '_bzj_wc_cc_gate_parent', $coupon_id );
@@ -1054,7 +1879,7 @@ final class BZJ_WC_CC {
 		foreach ( array_diff( $new, $old ) as $pid ) {
 			add_post_meta( $pid, '_bzj_cc_gate', (int) $coupon_id );
 		}
-		update_post_meta( $coupon_id, '_bzj_cc_gate_posts', $new );
+		update_post_meta( $coupon_id, '_bzj_cc_gate_posts', $picked );
 		update_post_meta( $coupon_id, '_bzj_cc_gate_cfg', array(
 			'message' => $str( 'gate_message' ),
 			'days'    => max( 1, min( 3650, (int) $str( 'gate_days', '30' ) ) ),
@@ -1341,8 +2166,9 @@ final class BZJ_WC_CC {
 		return (int) self::val( $sql, array_merge( array( self::now() ), $params ) );
 	}
 
-	private static function count_uses( $code_id, $channel ) {
-		return (int) self::val( "SELECT COUNT(*) FROM wc_cc_redemptions WHERE code_id = ? AND channel = ? AND status = 'redeemed'", array( (int) $code_id, $channel ) );
+	private static function count_uses( array $row, $channel ) {
+		$since = self::reset_cutoff( $row['coupon_id'], $channel, isset( $row['expires_at'] ) ? $row['expires_at'] : null );
+		return (int) self::val( "SELECT COUNT(*) FROM wc_cc_redemptions WHERE code_id = ? AND channel = ? AND status = 'redeemed' AND updated_at > ?", array( (int) $row['id'], $channel, $since ) );
 	}
 
 	/**
@@ -1360,15 +2186,11 @@ final class BZJ_WC_CC {
 		if ( 'active' !== $row['status'] ) {
 			return 'This code has been disabled.';
 		}
-		if ( $row['expires_at'] && $row['expires_at'] < self::now() ) {
-			return 'This code has expired.';
-		}
-
 		$parent = self::parent_coupon( $row['coupon_id'] );
 		if ( ! $parent->get_id() || 'publish' !== get_post_status( $parent->get_id() ) ) {
 			return 'This code campaign is not active.';
 		}
-		if ( $parent->get_date_expires() && $parent->get_date_expires()->getTimestamp() < time() ) {
+		if ( self::is_expired( $row['coupon_id'], $row['expires_at'] ) ) {
 			return 'This code has expired.';
 		}
 
@@ -1403,7 +2225,7 @@ final class BZJ_WC_CC {
 
 		if ( $ctx['consume'] ) {
 			$max = (int) ( isset( $ctx['max'] ) ? $ctx['max'] : $row['max_uses'] );
-			if ( $max && self::count_uses( $row['id'], $channel ) + self::holds( 'code_id = ? AND channel = ?', array( (int) $row['id'], $channel ), $own ) >= $max ) {
+			if ( $max && self::count_uses( $row, $channel ) + self::holds( 'code_id = ? AND channel = ?', array( (int) $row['id'], $channel ), $own ) >= $max ) {
 				if ( 'gate' === $channel ) {
 					return 'This code has already been used to unlock content.';
 				}
@@ -1568,9 +2390,13 @@ final class BZJ_WC_CC {
 		}
 		$code = self::row( 'SELECT status, max_uses FROM wc_cc_codes WHERE id = ?', array( (int) $r['code_id'] ) );
 		// Only a late-paid order can be over its allowance here; claims were already checked.
-		$r['conflict'] = 'active' !== $code['status'] || ( 'discount' === $r['channel'] && (int) $code['max_uses'] && self::count_uses( $r['code_id'], 'discount' ) >= (int) $code['max_uses'] );
+		$r['conflict'] = 'active' !== $code['status'] || ( 'discount' === $r['channel'] && (int) $code['max_uses'] && self::count_uses( array( 'id' => $r['code_id'], 'coupon_id' => $r['coupon_id'] ), 'discount' ) >= (int) $code['max_uses'] );
 
 		self::run( "UPDATE wc_cc_redemptions SET status = 'redeemed', updated_at = ? WHERE id = ?", array( self::now(), (int) $rid ) );
+		if ( self::rules( $r['coupon_id'] )['count_any'] && self::rules( $r['coupon_id'] )['tiers'] ) {
+			$max = (int) self::val( 'SELECT max_uses FROM wc_cc_codes WHERE id = ?', array( (int) $r['code_id'] ) );
+			self::tier_credit( $r['coupon_id'], $r['code_id'], $max, (int) $r['user_id'], (string) $r['ip'], $r['channel'] );
+		}
 		self::run( 'UPDATE wc_cc_codes SET use_count = use_count + 1, last_used_at = ? WHERE id = ?', array( self::now(), (int) $r['code_id'] ) );
 		if ( 'discount' === $r['channel'] ) {
 			self::run( 'UPDATE wc_cc_campaigns SET redeemed_count = redeemed_count + 1 WHERE coupon_id = ?', array( (int) $r['coupon_id'] ) );
@@ -1843,13 +2669,13 @@ final class BZJ_WC_CC {
 		return '' === $ip ? null : array( 'user_id = 0 AND ip = ?', $ip );
 	}
 
-	/** True when this visitor already spent an unlock of this card inside the access window. */
+	/** The id of this visitor's live use of the card for content, or 0. */
 	private static function prior_unlock( $code_id, $days ) {
 		$who = self::identity();
-		return $who && (bool) self::val(
-			"SELECT id FROM wc_cc_redemptions WHERE code_id = ? AND channel = 'gate' AND status = 'redeemed' AND updated_at > ? AND {$who[0]} LIMIT 1",
+		return $who ? (int) self::val(
+			"SELECT id FROM wc_cc_redemptions WHERE code_id = ? AND channel = 'gate' AND status = 'redeemed' AND updated_at > ? AND {$who[0]} ORDER BY id DESC LIMIT 1",
 			array( (int) $code_id, self::now( -DAY_IN_SECONDS * (int) $days ), $who[1] )
-		);
+		) : 0;
 	}
 
 	private static function rate_ok( $bucket ) {
@@ -1978,7 +2804,7 @@ final class BZJ_WC_CC {
 
 	/** "Used 1 of 1" for one capability. */
 	private static function usage_line( array $row, $channel, $max ) {
-		$used = self::count_uses( $row['id'], $channel );
+		$used = self::count_uses( $row, $channel );
 		return $max ? sprintf( 'Used %d of %d', min( $used, $max ), $max ) : sprintf( 'Used %d (no limit)', $used );
 	}
 
@@ -2013,25 +2839,41 @@ final class BZJ_WC_CC {
 			$pages = self::gated_pages( $row['coupon_id'] );
 			if ( $pages ) {
 				$limited = self::gate_consumes( $row );
-				$open    = self::has_access( $row['coupon_id'] );
 				$ctx     = array_merge( self::context( 'gate', $user_id ), array( 'consume' => $limited ) );
-				$mine    = ! $open && $limited && self::prior_unlock( $row['id'], self::gate_config( $row['coupon_id'] )['days'] );
+				$mine    = $limited && self::prior_unlock( $row['id'], self::access_days( $row['coupon_id'] ) );
 				if ( $mine ) {
 					$ctx['consume'] = false;
 				}
-				$reason  = $open ? '' : self::blocker( $row, $ctx );
+				$reason  = self::blocker( $row, $ctx );
 				$action  = '';
 				foreach ( $pages as $pid ) {
 					$title = get_the_title( $pid );
-					if ( $open ) {
+					$rule  = self::post_rule( $row['coupon_id'], $pid );
+					if ( self::can_view( (int) $row['coupon_id'], 'p:' . self::target_post( $pid ), $rule ) ) {
 						$action .= '<p><a class="button" href="' . esc_url( get_permalink( $pid ) ) . '">View ' . esc_html( $title ) . '</a></p>';
+					} elseif ( $rule['tier'] ) {
+						$action .= '<p>' . esc_html( $title . ': needs Tier ' . $rule['tier'] ) . '</p>';
+					} elseif ( $rule['roles'] && ! $reason ) {
+						$action .= '<p>' . esc_html( $title . ': for selected members, or with a code on the page itself' ) . '</p>';
 					} elseif ( ! $reason ) {
 						$action .= self::form_open( 'bzj_cc_unlock', array( 'post_id' => $pid, 'bzj_code' => $row['code'], 'go' => 1 ) )
 							. '<button type="submit" class="button">Unlock ' . esc_html( $title ) . '</button></form>';
 					}
 				}
-				$status  = $open ? 'Unlocked' : ( $mine ? 'Already unlocked by you: unlocking again costs nothing' : ( $limited ? self::usage_line( $row, 'gate', $max ) : 'No unlock limit' ) );
+				$status  = $mine ? 'Already used by you: opening more content costs nothing' : ( $limited ? self::usage_line( $row, 'gate', $max ) : 'No unlock limit' );
 				$items[] = self::card_html( 'Exclusive content', $reason ? $reason : implode( ', ', array_map( 'get_the_title', $pages ) ), $status, $action );
+			}
+
+			$rules = self::rules( $row['coupon_id'] );
+			if ( $rules['css'] ) {
+				$items[] = self::card_html( 'Locked sections', 'Enter this code on a locked section of the site to open it.', '', '' );
+			}
+			if ( $rules['tiers'] ) {
+				$reason  = self::blocker( $row, array_merge( self::context( 'tier', $user_id ), array( 'consume' => false ) ) );
+				$items[] = '<li class="bzj-capability"><strong>Tier progress</strong>' . self::tier_summary( $row['coupon_id'] )
+					. ( $reason ? '<p>' . esc_html( $reason ) . '</p>'
+						: self::form_open( 'bzj_cc_tier', array( 'bzj_code' => $row['code'] ) ) . '<button type="submit" class="button">Redeem for tier</button></form>' )
+					. '</li>';
 			}
 
 			foreach ( self::addon_capabilities( $row, $user_id ) as $key => $cap ) {
@@ -2049,7 +2891,7 @@ final class BZJ_WC_CC {
 			}
 
 			$body = $items ? '<h3>What this code gives you</h3><ul>' . implode( '', $items ) . '</ul>' : '<p>This code has no benefits set up yet.</p>';
-			return self::details_html( $row ) . $body;
+			return self::details_html( $row ) . $body . self::below_html( $row['coupon_id'], 'hub' );
 		} catch ( Throwable $e ) {
 			self::log( $e->getMessage() );
 			return '<p>The code could not be checked. Please try again.</p>';
@@ -2144,6 +2986,12 @@ final class BZJ_WC_CC {
 		$expiry = array();
 		if ( $code['expires_at'] ) {
 			$expiry[] = strtotime( $code['expires_at'] . ' UTC' );
+		}
+		if ( self::rules( $row['coupon_id'] )['reset_days'] ) {
+			$facts['Resets'] = esc_html( sprintf( 'Usable again %d day(s) after each use', self::rules( $row['coupon_id'] )['reset_days'] ) );
+		}
+		if ( self::expiry_ts( $row['coupon_id'], $code['expires_at'] ) ) {
+			$expiry[] = self::expiry_ts( $row['coupon_id'], $code['expires_at'] );
 		}
 		if ( $parent->get_date_expires() ) {
 			$expiry[] = $parent->get_date_expires()->getTimestamp();
@@ -2251,7 +3099,7 @@ final class BZJ_WC_CC {
 	/** How many times a code has used one capability. */
 	public static function times_used( $code, $key ) {
 		$row = self::ready() ? self::find( $code, true ) : null;
-		return $row ? self::count_uses( $row['id'], sanitize_key( $key ) ) : 0;
+		return $row ? self::count_uses( $row, sanitize_key( $key ) ) : 0;
 	}
 
 	/* =====================================================================
@@ -2291,31 +3139,6 @@ final class BZJ_WC_CC {
 		return 3 === count( $p ) && (int) $p[0] > time() && hash_equals( self::sign( (int) $coupon_id, (int) $p[0], (int) $p[1] ), $p[2] ) ? (int) $p[1] : 0;
 	}
 
-	/** Decided from the stored use every time. Anything uncertain means no access. */
-	private static function has_access( $coupon_id ) {
-		try {
-			$who = self::ready() ? self::identity() : null;
-			if ( ! $who ) {
-				return false;
-			}
-			$sql = "SELECT r.id FROM wc_cc_redemptions r
-				INNER JOIN wc_cc_codes c ON c.id = r.code_id
-				INNER JOIN wc_cc_campaigns a ON a.coupon_id = r.coupon_id
-				WHERE r.coupon_id = ? AND r.channel = 'gate' AND r.status = 'redeemed' AND c.status = 'active' AND a.enabled = 1
-				AND r.updated_at > ? AND r.{$who[0]}";
-			$sql    = str_replace( 'AND ip = ?', 'AND r.ip = ?', $sql );
-			$params = array( (int) $coupon_id, self::now( -DAY_IN_SECONDS * (int) self::gate_config( $coupon_id )['days'] ), $who[1] );
-			if ( ! get_current_user_id() ) { // A shared IP is not enough: this browser must have entered the card.
-				$sql     .= ' AND r.code_id = ?';
-				$params[] = self::cookie_code( $coupon_id );
-			}
-			return (bool) self::val( $sql . ' LIMIT 1', $params );
-		} catch ( Throwable $e ) {
-			self::log( $e->getMessage() );
-			return false;
-		}
-	}
-
 	/** Editing or previewing, as opposed to viewing the live page. */
 	private static function editing( $post_id ) {
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
@@ -2331,7 +3154,7 @@ final class BZJ_WC_CC {
 			return false;
 		}
 		foreach ( $gates as $coupon_id ) {
-			if ( self::has_access( $coupon_id ) ) {
+			if ( self::can_view( $coupon_id, 'p:' . self::target_post( $post_id ), self::post_rule( $coupon_id, $post_id ) ) ) {
 				return false;
 			}
 		}
@@ -2339,18 +3162,18 @@ final class BZJ_WC_CC {
 	}
 
 	private static function gate_form( $coupon_id, $post_id ) {
-		$cfg = self::gate_config( $coupon_id );
-		return '<div class="bzj-gate">' . self::flash() . '<p>' . esc_html( $cfg['message'] ) . '</p>'
-			. self::code_form( 'bzj_cc_unlock', 'Unlock', array( 'post_id' => (int) $post_id ) ) . '</div>';
+		$inner = self::unlock_prompt( $coupon_id, self::post_rule( $coupon_id, $post_id ), self::gate_config( $coupon_id )['message'], array( 'post_id' => (int) $post_id ) );
+		$post  = get_post( $post_id );
+		return self::lock_box( $coupon_id, $inner, self::rules( $coupon_id )['blur'] && $post ? self::decoy( $post->post_content ) : '' );
 	}
 
 	public static function gate_content( $content ) {
 		$post_id = get_the_ID();
-		if ( ! $post_id || ! self::locked( $post_id ) ) {
-			return $content;
+		if ( $post_id && self::locked( $post_id ) ) {
+			$gates = self::gates( $post_id );
+			return self::gate_form( reset( $gates ), $post_id );
 		}
-		$gates = self::gates( $post_id );
-		return self::gate_form( reset( $gates ), $post_id );
+		return is_feed() || doing_filter( 'get_the_excerpt' ) ? self::css_strip( $content ) : $content;
 	}
 
 	public static function gate_excerpt( $excerpt, $post = null ) {
@@ -2422,25 +3245,12 @@ final class BZJ_WC_CC {
 			. '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
 			. '<title>' . esc_html( wp_strip_all_tags( $title ) . ' - ' . get_bloginfo( 'name' ) ) . '</title>'
 			. '<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.5 system-ui,sans-serif;background:Canvas;color:CanvasText}'
-			. 'main{box-sizing:border-box;width:100%;max-width:26rem;padding:2rem 1.25rem;text-align:center}h1{font-size:1.3rem}input[type=text],button{box-sizing:border-box;width:100%;padding:.75rem;font:inherit;margin:.25rem 0;border:1px solid GrayText;border-radius:6px}'
+			. 'main{box-sizing:border-box;width:100%;max-width:40rem;padding:2rem 1.25rem;text-align:center}h1{font-size:1.3rem}input[type=text],button{box-sizing:border-box;width:100%;padding:.75rem;font:inherit;margin:.25rem 0;border:1px solid GrayText;border-radius:6px}'
 			. 'button{cursor:pointer;background:#1d4ed8;color:#fff;border:0}.woocommerce-error{color:#dc2626}.woocommerce-message{color:#15803d}</style></head>'
 			. '<body><main data-bzj-gate="' . (int) $post_id . '"><h1>' . esc_html( wp_strip_all_tags( $title ) ) . '</h1>'
 			. self::gate_form( $coupon_id, $post_id )
-			. self::gate_hint( $post_id )
+			. ( current_user_can( 'edit_post', $post_id ) ? '<p><a href="' . esc_url( get_edit_post_link( $post_id, 'raw' ) ) . '">Edit this page</a> (viewing it needs access, as for everyone).</p>' : '' )
 			. '<p><a href="' . esc_url( home_url( '/' ) ) . '">Back to ' . esc_html( get_bloginfo( 'name' ) ) . '</a></p></main></body></html>';
-	}
-
-	/** Says who the code will be bound to, and gives editors a way to their page. */
-	private static function gate_hint( $post_id ) {
-		if ( is_user_logged_in() ) {
-			$html = '<p>Signed in as ' . esc_html( wp_get_current_user()->user_login ) . '. The code will be linked to this account.</p>';
-		} else {
-			$html = '<p>The code will be linked to this device and network. <a href="' . esc_url( wp_login_url( get_permalink( $post_id ) ) ) . '">Log in first</a> to use it on any device.</p>';
-		}
-		if ( current_user_can( 'edit_post', $post_id ) ) {
-			$html .= '<p><a href="' . esc_url( get_edit_post_link( $post_id, 'raw' ) ) . '">Edit this page</a> (viewing it needs a code, as for everyone).</p>';
-		}
-		return $html;
 	}
 
 	/** Requests a gated page with no cookies, as a logged-out visitor would, and reports the result. */
@@ -2508,7 +3318,7 @@ final class BZJ_WC_CC {
 	public static function gate_shortcode( $atts, $content = '' ) {
 		$coupon_id = isset( $atts['coupon'] ) ? absint( $atts['coupon'] ) : ( isset( $atts['coupon_id'] ) ? absint( $atts['coupon_id'] ) : 0 );
 		$post_id   = (int) get_the_ID();
-		if ( $coupon_id && ( self::has_access( $coupon_id ) || self::editing( $post_id ) ) ) {
+		if ( $coupon_id && ( self::editing( $post_id ) || self::can_view( $coupon_id, 'p:' . self::target_post( $post_id ), self::post_rule( $coupon_id, $post_id ) ) ) ) {
 			return do_shortcode( $content );
 		}
 		if ( ! $coupon_id || ! $post_id ) {
@@ -2538,6 +3348,13 @@ final class BZJ_WC_CC {
 				}
 			}
 			$response->set_data( $data );
+		} elseif ( ! $edit && isset( $response->get_data()['content']['rendered'] ) ) {
+			$data = $response->get_data();
+			$data['content']['rendered'] = self::css_strip( $data['content']['rendered'] );
+			if ( isset( $data['excerpt']['rendered'] ) ) {
+				$data['excerpt']['rendered'] = self::css_strip( $data['excerpt']['rendered'] );
+			}
+			$response->set_data( $data );
 		}
 		return $response;
 	}
@@ -2552,7 +3369,7 @@ final class BZJ_WC_CC {
 			$status = self::ready() ? 'invalid' : 'unavailable';
 		} elseif ( 'active' !== $row['status'] || ! (int) $row['enabled'] ) {
 			$status = 'disabled';
-		} elseif ( $row['expires_at'] && $row['expires_at'] < self::now() ) {
+		} elseif ( self::is_expired( $row['coupon_id'], $row['expires_at'] ) ) {
 			$status = 'expired';
 		} elseif ( self::exhausted( $row ) ) {
 			$status = 'used';
@@ -2578,7 +3395,7 @@ final class BZJ_WC_CC {
 			$limits[ $key ] = (int) $cap['max_uses'];
 		}
 		foreach ( $limits as $key => $max ) {
-			if ( ! $max || self::count_uses( $row['id'], $key ) < $max ) {
+			if ( ! $max || self::count_uses( $row, $key ) < $max ) {
 				return false;
 			}
 		}
@@ -2588,48 +3405,68 @@ final class BZJ_WC_CC {
 	public static function handle_unlock() {
 		check_admin_referer( 'bzj_cc_unlock', '_bzj_nonce' );
 		$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
-		$back    = get_permalink( $post_id ) ? get_permalink( $post_id ) : home_url( '/' );
+		$css     = isset( $_POST['css'] ) ? sanitize_key( $_POST['css'] ) : '';
+		$back    = $post_id && get_permalink( $post_id ) ? get_permalink( $post_id ) : home_url( '/' );
+		if ( $css && ! empty( $_POST['back'] ) ) {
+			$back = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['back'] ) ), $back );
+		}
 		if ( ! self::rate_ok( 'unlock' ) ) {
 			self::flash_redirect( $back, 'Too many attempts. Please wait ten minutes.', false );
 		}
-		$code   = isset( $_POST['bzj_code'] ) ? sanitize_text_field( wp_unslash( $_POST['bzj_code'] ) ) : '';
-		$result = self::unlock( $code, $post_id );
+		$result = self::unlock( self::posted_code(), $post_id, $css, isset( $_POST['coupon_id'] ) ? absint( $_POST['coupon_id'] ) : 0 );
 		if ( ! $result[0] && ! empty( $_POST['go'] ) && wp_get_referer() ) {
 			$back = wp_get_referer(); // Failed from the hub: stay there.
 		}
 		self::flash_redirect( $back, $result[1], $result[0] );
 	}
 
-	private static function unlock( $code, $post_id ) {
+	/** Opens one post ($post_id) or one CSS section ($css of coupon $css_coupon). */
+	private static function unlock( $code, $post_id, $css = '', $css_coupon = 0 ) {
 		try {
 			$row = self::ready() ? self::find( $code, true ) : null;
 			if ( ! $row ) {
 				return array( false, self::ready() ? 'Invalid code.' : 'Access codes are temporarily unavailable.' );
 			}
 			$coupon_id = (int) $row['coupon_id'];
-			$post      = get_post( $post_id );
-			$inline    = $post
-				&& preg_match( '/\[bzj_(?:content|child_code)_gate[^\]]*coupon(?:_id)?=["\']?' . $coupon_id . '(?!\d)/', $post->post_content );
-			if ( ! $inline && ! in_array( $coupon_id, self::gates( $post_id ), true ) ) {
-				return array( false, 'This code does not open this content.' );
+			$wrong     = array( false, 'This code does not open this content.' );
+			if ( $css ) {
+				$found = array_filter( self::rules( $coupon_id )['css'], function ( $c ) use ( $css ) {
+					return $c['id'] === $css;
+				} );
+				if ( $coupon_id !== (int) $css_coupon || ! $found ) {
+					return $wrong;
+				}
+				$rule   = reset( $found );
+				$target = 'c:' . $css;
+			} else {
+				$post   = get_post( $post_id );
+				$inline = $post
+					&& preg_match( '/\[bzj_(?:content|child_code)_gate[^\]]*coupon(?:_id)?=["\']?' . $coupon_id . '(?!\d)/', $post->post_content );
+				if ( ! $inline && ! in_array( $coupon_id, self::gates( $post_id ), true ) ) {
+					return $wrong;
+				}
+				$rule   = self::post_rule( $coupon_id, $post_id );
+				$target = 'p:' . self::target_post( $post_id );
+			}
+			if ( $rule['tier'] ) {
+				return array( false, 'This content needs a tier. Use "Redeem for tier".' );
 			}
 
-			$cfg     = self::gate_config( $coupon_id );
 			$user_id = get_current_user_id();
-			$consume = self::gate_consumes( $row );
-			$ctx = array(
-				'channel' => 'gate', 'consume' => $consume, 'user_id' => $user_id,
+			$ctx     = array(
+				'channel' => 'gate', 'consume' => self::gate_consumes( $row ), 'user_id' => $user_id,
 				'email'   => $user_id ? wp_get_current_user()->user_email : '', 'own' => array(), 'codes' => array(),
 			);
 			if ( ! $user_id && '' === self::client_ip() ) {
 				return array( false, 'Your network address could not be read. Please log in and try again.' );
 			}
-			$rid = self::tx( function () use ( $row, $ctx, $cfg ) {
+			$days = self::access_days( $coupon_id );
+			$rid  = self::tx( function () use ( $row, $ctx, $days, $target ) {
 				// Same lock order as claim(), so a double submit cannot spend two uses.
 				self::row( 'SELECT coupon_id FROM wc_cc_campaigns WHERE coupon_id = ? FOR UPDATE', array( (int) $row['coupon_id'] ) );
 				self::row( 'SELECT id FROM wc_cc_codes WHERE id = ? FOR UPDATE', array( (int) $row['id'] ) );
 				// The same account, or the same IP when logged out, is not charged again.
-				$again = self::prior_unlock( $row['id'], $cfg['days'] );
+				$again = self::prior_unlock( $row['id'], $days );
 				if ( $again ) {
 					$ctx['consume'] = false;
 				}
@@ -2640,6 +3477,7 @@ final class BZJ_WC_CC {
 				if ( $rid ) {
 					self::consume( $rid );
 				}
+				self::run( 'INSERT IGNORE INTO wc_cc_unlocks (redemption_id, target, created_at) VALUES (?,?,?)', array( $rid ? $rid : $again, $target, self::now() ) );
 				return $rid;
 			} );
 			if ( $rid ) {
@@ -2647,7 +3485,7 @@ final class BZJ_WC_CC {
 			}
 
 			// Logged-in access follows the account, so no cookie: it must not survive logout or pass to another user.
-			$expires = time() + DAY_IN_SECONDS * (int) $cfg['days'];
+			$expires = time() + DAY_IN_SECONDS * $days;
 			setcookie( 'bzj_cc_g' . $coupon_id, $user_id ? '' : $expires . '.' . (int) $row['id'] . '.' . self::sign( $coupon_id, $expires, (int) $row['id'] ), array(
 				'expires'  => $user_id ? time() - DAY_IN_SECONDS : $expires,
 				'path'     => COOKIEPATH ? COOKIEPATH : '/',
@@ -2768,7 +3606,7 @@ final class BZJ_WC_CC {
 							$serial,
 							$c['code'],
 							self::csv_safe( $campaign['name'] ? $campaign['name'] : $campaign['parent_code'] ),
-							$c['expires_at'] ? get_date_from_gmt( $c['expires_at'], 'Y-m-d' ) : $expiry,
+							self::expiry_ts( $coupon_id ? $coupon_id : $c['coupon_id'], $c['expires_at'] ) ? wp_date( 'Y-m-d', self::expiry_ts( $coupon_id ? $coupon_id : $c['coupon_id'], $c['expires_at'] ) ) : $expiry,
 							$campaign['qr_url'] ? add_query_arg( 'bzj_code', rawurlencode( $c['code'] ), $campaign['qr_url'] ) : $c['code'],
 						) );
 					}
@@ -3059,6 +3897,13 @@ final class BZJ_WC_CC {
 		try {
 			self::gate_list();
 			self::dashboard_body();
+			$cid   = isset( $_GET['coupon_id'] ) ? absint( $_GET['coupon_id'] ) : 0;
+			$cpage = isset( $_GET['cpage'] ) ? max( 1, absint( $_GET['cpage'] ) ) : 1;
+			echo '<h2 id="contributors">Contributors and tiers</h2>';
+			$cpages = self::contributor_table( $cid, $cpage, 50 );
+			if ( $cpages > 1 ) {
+				echo '<p>' . paginate_links( array( 'base' => admin_url( 'admin.php?page=' . self::SLUG . '&coupon_id=' . $cid . '&cpage=%#%#contributors' ), 'format' => '', 'current' => $cpage, 'total' => $cpages ) ) . '</p>';
+			}
 		} catch ( Throwable $e ) {
 			echo '<div class="notice notice-error"><p>' . esc_html( $e->getMessage() ) . '</p></div>';
 		}
